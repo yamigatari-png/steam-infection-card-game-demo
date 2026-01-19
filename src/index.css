@@ -2,12 +2,8 @@
 @import "tailwindcss";
 
 /* ここからは任意の微調整（必要最低限） */
-html, body, #root {
-  margin: 0;
-  padding: 0;
-  width: 100vw;
-  height: 100vh;   /* 互換用 */
-  height: 100dvh;  /* スマホの実表示高に追従 */
+html, body {
+  background: black;
   overflow: hidden;
 }
 
