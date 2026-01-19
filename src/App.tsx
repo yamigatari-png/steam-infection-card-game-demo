@@ -34,6 +34,32 @@ import { DeckBuildScreen } from "./UI/DeckBuildScreen";
 import { KartekoScreen } from "./UI/KartekoScreen";
 import { loadStoryState, clearStoryState } from "./logic/story/storyStorage";
 
+// ★ スマホ横画面用：仮想キャンバス（基準解像度）
+const BASE_W = 1920;
+const BASE_H = 1080;
+
+function useViewportScale() {
+  const [scale, setScale] = React.useState(1);
+
+  React.useEffect(() => {
+    const update = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const s = Math.min(vw / BASE_W, vh / BASE_H);
+      setScale(s);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", update);
+    };
+  }, []);
+
+  return scale;
+}
+
 const asset = (p: string) => import.meta.env.BASE_URL + p.replace(/^\//, "");
 
 const IMG_BOOT_LOGO  = asset("assets/ui/boot_logo.png");
@@ -6518,7 +6544,32 @@ return next;
   backdropFilter: "blur(8px)",
 };
 
- return (
+ const scale = useViewportScale();
+
+return (
+  <div
+    style={{
+      position: "fixed",
+      inset: 0,
+      background: "#000",
+      overflow: "hidden",
+      // iPhoneのバー等でズレても隠す
+      touchAction: "manipulation",
+    }}
+  >
+    <div
+      style={{
+        position: "absolute",
+        left: "50%",
+        top: "50%",
+        width: BASE_W,
+        height: BASE_H,
+        transform: `translate(-50%, -50%) scale(${scale})`,
+        transformOrigin: "center center",
+        // ここが「ゲーム世界の100%」になる
+        background: "#000",
+      }}
+    >
   <ErrorBoundary>
 
 <div style={{ position: "fixed", top: 8, left: 8, zIndex: 100000, color: "#0f0", fontSize: 12 }}>
@@ -7213,6 +7264,8 @@ onBattle={() => {
     {mode !== "STORY" && mode !== "BATTLE" && mode !== "REWARD" && (
       <div style={{ color: "#fff", padding: 24 }}>MODE: {mode}</div>
     )}
-  </ErrorBoundary>
+ </ErrorBoundary>
+    </div>
+  </div>
 );
 }
