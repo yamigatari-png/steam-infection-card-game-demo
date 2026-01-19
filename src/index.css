@@ -66,3 +66,27 @@ button {
     opacity: 0;
   }
 }
+/* ===== スマホ横画面・縦横比固定・黒帯 ===== */
+
+#viewport {
+  position: fixed;
+  inset: 0;
+  background: black;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+}
+
+/* ゲーム本体：横画面 16:9 固定 */
+#game-root {
+  width: 100vw;
+  height: calc(100vw * 9 / 16);
+
+  max-height: 100vh;
+  max-width: calc(100vh * 16 / 9);
+
+  background: black;
+}
