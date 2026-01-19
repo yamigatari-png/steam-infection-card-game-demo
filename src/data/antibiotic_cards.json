@@ -1,0 +1,311 @@
+[
+  {
+    "id": "AMP",
+    "name": "アンピシリン",
+    "type": "antibiotic",
+    "cost": 1,
+    "deckLimit": 1,
+    "face_down": true,
+    "notes": "伏せカード",
+    "spectrum": {
+      "allow": ["SPN", "STREP", "ENTERO", "PEPTO", "SALM", "SYPH", "NMEN", "LEPT", "ACTINO", "LIST", "CPERF"],
+      "unless": {
+        "ENTERO": ["E_faecium", "VRE"], "SALM": ["TYPHOID"]
+      }
+    }
+  },
+  {
+    "id": "SBT_ABPC",
+    "name": "スルバクタム/アンピシリン",
+    "type": "antibiotic",
+    "cost": 2,
+    "deckLimit": 1,
+    "face_down": true,
+    "notes": "伏せカード。同名は2枚まで",
+    "spectrum": {
+      "allow": ["SPN", "STREP", "SAUR", "ENTERO", "ECOLI", "KLEB", "FUSO", "BFRAG", "SALM", "HINF", "MCAT", "PAST", "ACTINO", "ABAU"],
+      "unless": {
+        "ENTERO": ["E_faecium", "VRE"],
+        "SAUR": ["MRSA"],
+        "ECOLI": ["ESBL", "CRE"],
+        "KLEB": ["ESBL", "CRE"],
+        "PROT": ["ESBL", "CRE"],
+        "SERR": ["ESBL", "CRE"],
+        "ENB": ["ESBL", "CRE"],
+        "ABAU": ["CARB_RESIST"],
+        "SALM": ["TYPHOID"]
+      }
+    }
+  },
+  {
+    "id": "TAZ_PIPC",
+    "name": "タゾバクタム/ピペラシリン",
+    "type": "antibiotic",
+    "cost": 2,
+    "deckLimit": 1,
+    "face_down": true,
+    "notes": "伏せカード。同名は1枚まで",
+    "spectrum": {
+      "allow": ["PAE", "ENB", "SERR", "CFRE", "ABAU", "BFRAG"],
+      "unless": {
+        "ENB": ["ESBL", "CRE"],
+        "SERR": ["ESBL", "CRE"]
+      }
+    }
+  },
+  {
+    "id": "CEZ",
+    "name": "セファゾリン",
+    "type": "antibiotic",
+    "cost": 1,
+    "deckLimit": 1,
+    "face_down": true,
+    "notes": "伏せカード",
+    "spectrum": {
+      "allow": ["STREP", "SAUR", "ECOLI", "KLEB", "PROT"],
+      "unless": {
+        "SAUR": ["MRSA"],
+        "CONS": ["MR-CNS"],
+        "ECOLI": ["ESBL", "CRE"],
+        "KLEB": ["ESBL", "CRE"],
+        "PROT": ["ESBL", "CRE"]
+      }
+    }
+  },
+  {
+    "id": "CMZ",
+    "name": "セフメタゾール",
+    "type": "antibiotic",
+    "cost": 1,
+    "deckLimit": 1,
+    "face_down": true,
+    "spectrum": {
+      "allow": ["ECOLI", "KLEB", "PROT", "BFRAG"],
+      "unless": {
+        "SAUR": ["MRSA"],
+        "CONS": ["MR-CNS"],
+        "ECOLI": ["CRE"],
+        "KLEB": ["CRE"],
+        "PROT": ["CRE"]
+      }
+    }
+  },
+  {
+    "id": "CTRX",
+    "name": "セフトリアキソン",
+    "type": "antibiotic",
+    "cost": 2,
+    "deckLimit": 1,
+    "face_down": true,
+    "spectrum": {
+      "allow": ["SPN", "SAUR", "ECOLI", "KLEB", "HINF", "SALM", "SYPH", "NMEN", "NGON", "LEPT", "ACTINO", "MCAT","AERO","SHIG"],
+      "unless": {
+        "SAUR": ["MRSA"],
+        "CONS": ["MR-CNS"],
+        "ECOLI": ["ESBL", "CRE"],
+        "KLEB": ["ESBL", "CRE"],
+        "SERR": ["ESBL", "CRE"],
+        "PROT": ["ESBL", "CRE"]
+      }
+    }
+  },
+  {
+    "id": "CAZ",
+    "name": "セフタジジム",
+    "type": "antibiotic",
+    "cost": 1,
+    "deckLimit": 3,
+    "face_down": true,
+    "spectrum": {
+      "allow": ["PAE","ABAU"],
+      "unless": {
+        "ECOLI": ["ESBL", "CRE"],
+        "KLEB": ["ESBL", "CRE"],
+        "SERR": ["ESBL", "CRE"],
+        "PROT": ["ESBL", "CRE"],
+        "ABAU": ["CARB_RESIST"]
+      }
+    }
+  },
+  {
+    "id": "CFPM",
+    "name": "セフェピム",
+    "type": "antibiotic",
+    "cost": 1,
+    "deckLimit": 1,
+    "face_down": true,
+    "spectrum": {
+      "allow": ["PAE", "ENB", "SERR", "CFRE", "ABAU", "AERO"],
+      "unless": {
+        "SAUR": ["MRSA"],
+        "CONS": ["MR-CNS"],
+        "ENB": ["ESBL", "CRE"],
+        "ECOLI": ["ESBL", "CRE"],
+        "KLEB": ["ESBL", "CRE"],
+        "SERR": ["ESBL", "CRE"],
+        "PROT": ["ESBL", "CRE"],
+        "ABAU": ["CARB_RESIST"]
+      }
+    }
+  },
+  {
+  "id": "MEPM",
+  "name": "メロペネム",
+  "type": "antibiotic",
+  "cost": 3,
+  "deckLimit": 1,
+  "face_down": true,
+  "spectrum": {
+    "allow": ["PAE", "ECOLI", "KLEB", "PROT", "ENB", "SERR", "CFRE", "ABAU", "BFRAG", "LIST", "NOC"],
+    "unless": {
+      "PAE": ["CARB_RESIST"],
+      "ABAU": ["CARB_RESIST"],
+      "ECOLI": ["CRE"],
+      "KLEB": ["CRE"],
+      "PROT": ["CRE"],
+      "ENB": ["CRE"],
+      "SERR": ["CRE"]
+    },
+    "require": {
+      "ECOLI": ["ESBL"],
+      "KLEB": ["ESBL"],
+      "PROT": ["ESBL"]
+    }
+  }
+},
+  {
+    "id": "LVFX",
+    "name": "レボフロキサシン",
+    "type": "antibiotic",
+    "cost": 2,
+    "deckLimit": 1,
+    "face_down": true,
+    "tb_penalty_on_activate": true,
+    "spectrum": {
+      "allow": ["SPN","KLEB","HINF","PAE","ENB","SERR","ABAU","CFRE","PROT","SALM", "INF_STENOTROPHOMONAS", "LEGIO","CHLAM","MYCO","AERO"],
+      "unless": {
+        "ECOLI": ["ESBL","CRE"],
+        "KLEB": ["ESBL","CRE"],
+        "PROT": ["ESBL","CRE"],
+        "SERR": ["ESBL","CRE"],
+        "ENB": ["ESBL","CRE"],
+        "CFRE": ["ESBL","CRE"],
+        "PAE": ["CARB_RESIST"],
+        "SALM": ["TYPHOID"]
+      }
+    }
+  },
+  {
+    "id": "CPFX",
+    "name": "シプロフロキサシン",
+    "type": "antibiotic",
+    "cost": 2,
+    "deckLimit": 1,
+    "face_down": true,
+    "tb_penalty_on_activate": true,
+    "spectrum": {
+      "allow": ["KLEB","HINF","PAE","ENB","SERR","ABAU","CFRE","PROT","SALM","AERO","SHIG"],
+      "unless": {
+        "ECOLI": ["ESBL","CRE"],
+        "KLEB": ["ESBL","CRE"],
+        "PROT": ["ESBL","CRE"],
+        "SERR": ["ESBL","CRE"],
+        "ENB": ["ESBL","CRE"],
+        "CFRE": ["ESBL","CRE"],
+        "PAE": ["CARB_RESIST"],
+        "SALM": ["TYPHOID"]
+      }
+    }
+  },
+  {
+    "id": "VCM",
+    "name": "バンコマイシン",
+    "type": "antibiotic",
+    "cost": 2,
+    "deckLimit": 3,
+    "face_down": true,
+    "notes": "CDIには内服で",
+    "spectrum": {
+      "allow": ["ENTERO","STREP","SAUR","CONS","CORNY","CDI","BCER","STREP"],
+      "require": {
+    "SAUR": ["STACK_GE_2"],
+    "ENTERO": ["STACK_EQ_2"]
+    }
+  }
+},
+  {
+  "id": "MAC",
+  "name": "クラリスロマイシン/アジスロマイシン",
+  "type": "antibiotic",
+  "cost": 1,
+  "deckLimit": 3,
+  "face_down": true,
+  "spectrum": {
+    "allow": ["STREP","SALM","CHLAM","MCAT","SHIG","LEGIO","MYCO","PERT"],
+    "unless": { "MYCO": ["STACK_GE_2"] },
+    "require": { "SALM": ["TYPHOID"] }
+  }
+},
+  {
+    "id": "ST",
+    "name": "ST合剤",
+    "type": "antibiotic",
+    "cost": 1,
+    "deckLimit": 3,
+    "face_down": true,
+    "spectrum": {
+      "allow": ["SAUR","LIST","NOC","ECOLI","KLEB","ENB","PROT","SERR","CFRE","SALM","INF_STENOTROPHOMONAS","PCP","PERT"],
+      "unless": {
+        "ECOLI": ["ESBL","CRE"],
+        "KLEB": ["ESBL","CRE"],
+        "PROT": ["ESBL","CRE"],
+        "SERR": ["ESBL","CRE"],
+        "ENB": ["ESBL","CRE"],
+        "CFRE": ["ESBL","CRE"],
+        "SALM": ["TYPHOID"],
+        "SAUR": ["MRSA"] 
+      }
+    }
+  },
+  {
+    "id": "MINO",
+    "name": "ミノマイシン",
+    "type": "antibiotic",
+    "cost": 1,
+    "deckLimit": 3,
+    "face_down": true,
+    "spectrum": {
+    "allow": ["SAUR","AERO","INF_STENOTROPHOMONAS","MYCO","CHLAM","LEPT"],
+    "unless": {"SAUR": ["MRSA"] }
+    }
+  },
+  {
+    "id": "CLDM",
+    "name": "クリンダマイシン",
+    "type": "antibiotic",
+    "cost": 1,
+    "deckLimit": 3,
+    "face_down": true,
+    "spectrum": {
+    "allow": ["STREP","SAUR","CPERF","PEPTO","FUSO","BCER","ACTINO"],
+    "unless": {"SAUR": ["MRSA"] }
+    }
+  },
+  { "id": "MNZ", "name": "メトロニダゾール", "type": "antibiotic", "cost": 1, "deckLimit": 3, "face_down": true, "spectrum": { "allow": ["CDI","FUSO","BFRAG"] } },
+  {
+  "id": "AG",
+  "name": "アミノグリコシド系抗菌薬",
+  "type": "antibiotic",
+  "cost": 1,
+  "deckLimit": 1,
+  "face_down": true,
+  "notes": "βラクタム系と同一ターンに併用した場合、相手の手札にある感染カードを全てメディカルペールに捨てさせる（場は除菌しない）",
+  "spectrum": { "allow": ["*"] }
+},
+  { "id": "ANTI_TB", "name": "抗結核薬", "type": "antibiotic", "cost": 3, "deckLimit": 3, "face_down": true, "notes": "全臓器の TB を全除去。発動時に自手札1枚捨て", "spectrum": { "allow": ["TB"] } },
+  { "id": "ANTI_NTM", "name": "抗非結核性抗酸菌薬", "type": "antibiotic", "cost": 3, "deckLimit": 3, "face_down": true, "notes": "全臓器の NTM を全除去。発動時に自手札1枚捨て", "spectrum": { "allow": ["NTM"] } },
+  { "id": "FLCZ", "name": "フルコナゾール", "type": "antibiotic", "cost": 1, "deckLimit": 3, "face_down": true, "spectrum": { "allow": ["CAND","CRYP"]} },
+  { "id": "MCFG", "name": "ミカファンギン", "type": "antibiotic", "cost": 2, "deckLimit": 1, "face_down": true, "notes": "発動時に自手札1枚捨て", "spectrum": { "allow": ["CAND","ASPG"]} },
+  { "id": "VRCZ", "name": "ボリコナゾール", "type": "antibiotic", "cost": 2, "deckLimit": 1, "face_down": true, "notes": "発動時に自手札1枚捨て", "spectrum": { "allow": ["CAND","ASPG"]} },
+  { "id": "AMPHB", "name": "アムホテリシンB", "type": "antibiotic", "cost": 2, "deckLimit": 1, "face_down": true, "notes": "発動時に自手札1枚捨て", "spectrum": { "allow": ["CAND","CRYP","ASPG","MUCOR"] } }
+]

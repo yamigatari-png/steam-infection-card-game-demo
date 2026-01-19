@@ -1,0 +1,1566 @@
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import { stories } from "../../data/story";
+import type {
+  StoryGraph,
+  StoryNode,
+  StoryState,
+  Speaker,
+  StoryUI,
+  BattleRequest,
+} from "../../logic/story/storyTypes";
+import { advance, applyChoice, createInitialState, resolveBattleOutcome } from "../../logic/story/storyEngine";
+import { loadStoryState, saveStoryState, clearStoryState } from "../../logic/story/storyStorage";
+import { StoryTextBox } from "./StoryTextBox";
+import { getPortrait } from "./storyCast";
+import { SE_MAP, BGM_MAP } from "./soundMap";
+import type { StoryEffect } from "../../logic/story/storyTypes";
+import { BG_IMAGE, type BgKey } from "../../logic/story/storyTypes";
+
+// ★中央FX（渦/手など）
+const CENTER_FX_IMAGE: Record<string, string> = {
+  VORTEX: "/assets/ui/vortex.png",
+  HAND: "/assets/ui/hand.png",
+};
+
+function Portrait({
+  who,
+  side,
+  centerBias = 0,
+
+  // ★追加
+  y = 0,
+  scale = 1,
+  widthPct = 62,
+
+  isSpeaking = false,
+  dimEnabled = true,
+  blink = false,
+}: {
+  who?: Speaker;
+  side: "left" | "right";
+  centerBias?: number;
+
+  // ★追加
+  y?: number;
+  scale?: number;
+  widthPct?: number;
+
+  isSpeaking?: boolean;
+  dimEnabled?: boolean;
+  blink?: boolean;
+}) {
+
+  if (!who) return null;
+
+  let src: string | null;
+  try {
+    src = getPortrait(who);
+  } catch (e) {
+    console.error("[Portrait] getPortrait crashed:", who, e);
+    return null;
+  }
+
+  if (!src) {
+    console.warn("[Portrait] portrait missing for:", who);
+    return null;
+  }
+
+  const safeBias = Number.isFinite(centerBias) ? centerBias : 0;
+  const towardCenter = 240 * safeBias;
+
+  const style: React.CSSProperties = {
+  position: "absolute",
+  bottom: 0,
+
+  // ★ここ変更
+  width: `${widthPct}%`,
+
+  maxWidth: 800,
+  pointerEvents: "none",
+  zIndex: 2,
+  display: "flex",
+  justifyContent: side === "left" ? "flex-start" : "flex-end",
+  ...(side === "left" ? { left: towardCenter } : { right: towardCenter }),
+
+  // ★上下＋拡大縮小
+  transform: `translateY(${y}px) scale(${scale})`,
+  transformOrigin: side === "left" ? "bottom left" : "bottom right",
+};
+
+  // ★ 発話/非発話の見た目
+  const baseShadow = "drop-shadow(0 12px 22px rgba(0,0,0,0.40))";
+  const speakGlow = "drop-shadow(0 0 16px rgba(255,255,255,0.35))";
+
+  const filter = dimEnabled
+    ? isSpeaking
+      ? `${baseShadow} ${speakGlow}` // 発話：軽いハイライト
+      : `${baseShadow} brightness(0.60) saturate(0.40)` // 非発話：暗く＋彩度落とす
+    : baseShadow; // ナレーション：誰も暗くしない（通常影のみ）
+
+  return (
+    <div style={style}>
+      <img
+        src={src}
+        alt={who}
+        onError={(e) => {
+          console.error("[Portrait] img load failed:", who, src);
+          (e.currentTarget as HTMLImageElement).style.display = "none";
+        }}
+        style={{
+          width: "100%",
+          height: "auto",
+          objectFit: "contain",
+          filter,
+          transition: "filter 180ms ease",
+          // ★追加：点滅
+          animation: blink ? "blink 120ms steps(2,end) infinite" : undefined,
+        }}
+      />
+    </div>
+  );
+}
+
+function StoryStage(props: {
+  node: StoryNode;
+  children: React.ReactNode;
+  speaker?: Speaker;
+  onTap?: () => void;
+  glitchOn?: boolean;
+  twistOn?: boolean;
+  blinkLeft?: boolean;
+  blinkRight?: boolean;
+
+  // ★追加：画面フェード（0=透明, 1=黒）
+  screenFade?: number;
+
+  // ★追加：フェード時間（ms）
+  screenFadeMs?: number;
+}) {
+
+    // ★ ui を使えるノードだけ抽出（EFFECTも含める）
+  const ui: StoryUI | undefined =
+    props.node.kind === "LINE" ||
+    props.node.kind === "CHOICE" ||
+    props.node.kind === "BATTLE" ||
+    props.node.kind === "EFFECT"
+      ? ((props.node as any).ui as any)
+      : undefined;
+
+  const bgKey = ui?.bg;
+  const bgImg = bgKey ? BG_IMAGE[bgKey] : undefined;
+
+  const leftWho = ui?.left;
+  const rightWho = ui?.right;
+
+  const activeSpeaker = props.speaker;
+  const dimEnabled = activeSpeaker !== "ナレーション";
+
+  const toBias = (v?: number) =>
+    Number.isFinite(v) ? Math.max(0, Math.min(1, v!)) : 0;
+
+  const centerLeft = toBias(ui?.centerLeft);
+  const centerRight = toBias(ui?.centerRight);
+
+return (
+  <div
+    style={{
+      position: "relative",
+      width: "100%",
+      height: "100%",
+      overflow: "hidden",
+      cursor: props.onTap ? "pointer" : "default",
+
+      // ★ グリッチ（画面全体）
+      filter: props.glitchOn ? "contrast(1.12) saturate(1.25)" : undefined,
+      animation: props.glitchOn ? "glitchShake 90ms infinite" : undefined,
+      // transform は animation と競合するので入れない（重要）
+      willChange: props.glitchOn ? "transform, filter" : undefined,
+    }}
+    onClick={props.onTap}
+  >
+        {/* ★ グリッチ用CSS（StoryStage内で1回定義） */}
+    <style>
+      {`
+        @keyframes glitchShake {
+          0% { transform: translate(0px,0px); }
+          20% { transform: translate(2px,-1px); }
+          40% { transform: translate(-2px,1px); }
+          60% { transform: translate(1px,2px); }
+          80% { transform: translate(-1px,-2px); }
+          100% { transform: translate(0px,0px); }
+        }
+        @keyframes blink {
+          0% { opacity: 1; }
+          50% { opacity: 0; }
+          100% { opacity: 1; }
+        }
+      `}
+    </style>
+
+    {/* ★追加：背景ねじれ用 SVG filter defs（ここに1回だけ置く） */}
+    <svg width="0" height="0" style={{ position: "absolute" }}>
+      <filter id="twistFilter">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.012"
+          numOctaves="2"
+          seed="2"
+          result="noise"
+        />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="noise"
+          scale="35"
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      </filter>
+    </svg>
+
+    {/* 背景 */}
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        zIndex: 0,
+        background: bgImg
+          ? `url(${bgImg}) center/cover no-repeat`
+          : bgKey === "WHITE"
+            ? "#fff"
+          : bgKey === "BLACK"
+            ? "#000"
+            : "#111",
+        filter: props.twistOn ? "url(#twistFilter)" : undefined,
+        transform: props.twistOn ? "scale(1.03)" : undefined,
+      }}
+    />
+
+    {/* ★ 中央FX（渦/手） ←★ここが正しい場所（returnの中！） */}
+    {((ui as any)?.centerFx && CENTER_FX_IMAGE[(ui as any).centerFx]) ? (
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 5, // 立ち絵(2)より前に出すなら 5 / 後ろなら 1
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          pointerEvents: "none",
+        }}
+      >
+        <img
+          src={CENTER_FX_IMAGE[(ui as any).centerFx]}
+          alt={(ui as any).centerFx}
+          style={{
+            width: `${(ui as any).centerFxWidthPct ?? 55}%`,
+            height: "auto",
+            objectFit: "contain",
+            opacity: (ui as any).centerFxOpacity ?? 1,
+            transform: `translateY(${(ui as any).centerFxY ?? 0}px) scale(${(ui as any).centerFxScale ?? 1})`,
+            filter: "drop-shadow(0 10px 24px rgba(0,0,0,0.55))",
+          }}
+        />
+      </div>
+    ) : null}
+
+    {/* 立ち絵 */}
+    <Portrait
+      who={leftWho}
+      side="left"
+      centerBias={centerLeft}
+      y={(ui?.leftY ?? ui?.offsetLeftY ?? 0) as number}
+      scale={(ui?.leftScale ?? ui?.scaleLeft ?? 1) as number}
+      widthPct={(ui?.leftWidthPct ?? 62) as number}
+      dimEnabled={dimEnabled}
+      isSpeaking={dimEnabled && leftWho === activeSpeaker}
+      blink={!!props.blinkLeft}
+    />
+
+    <Portrait
+      who={rightWho}
+      side="right"
+      centerBias={centerRight}
+      y={(ui?.rightY ?? ui?.offsetRightY ?? 0) as number}
+      scale={(ui?.rightScale ?? ui?.scaleRight ?? 1) as number}
+      widthPct={(ui?.rightWidthPct ?? 62) as number}
+      dimEnabled={dimEnabled}
+      isSpeaking={dimEnabled && rightWho === activeSpeaker}
+      blink={!!props.blinkRight}
+    />
+
+    {/* 前景（ログ等） */}
+    <div style={{ position: "absolute", inset: 0, zIndex: 10 }}>
+      {props.children}
+
+      {/* 黒オーバーレイ（画面全体のフェード） */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 999,
+          background: "#000",
+          opacity: props.screenFade ?? 0,
+          transition: `opacity ${props.screenFadeMs ?? 350}ms ease`,
+          pointerEvents: "none",
+        }}
+      />
+    </div>
+  </div>
+);
+}
+
+function stepUntilRenderable(graph: StoryGraph, start: StoryState, run: (n?: StoryNode) => void): StoryState {
+  let s = start;
+
+  for (let i = 0; i < 80; i++) {
+    const n = (graph.nodes as any)[s.nodeId] as any;
+    if (!n) return s;
+
+    // 表示できるノードに来たら止める
+    if (
+  n.kind === "LINE" ||
+  n.kind === "CHOICE" ||
+  n.kind === "BATTLE" ||
+  n.kind === "EFFECT" || // ★入れる
+  n.kind === "END"
+) {
+  return s;
+}
+
+    // それ以外は NEXT で踏む（GOTOなど）
+    const res = advance(graph, s, { type: "NEXT" } as any);
+    s = res.state;
+
+    if (res.type === "END") return s;
+  }
+
+  console.warn("[Story] stepUntilRenderable exceeded guard. nodeId=", start.nodeId);
+  return s;
+}
+
+export function StoryPlayer(props: {
+  storyId: "WEEK1" | "WEEK2";
+  loopCount: number;
+  active?: boolean;
+  onStartBattle: (req: BattleRequest, onResult: (didWin: boolean) => void) => void;
+  onEndTo: (to: "TITLE" | "BABEL" | "KARTEKO") => void;
+  onOpenDeckBuild?: () => void;
+  playerName?: string;
+  bgmVolume?: number;
+  seVolume?: number;
+  onGoTitle: () => void;
+  onStopBgm?: () => void;
+  onStoryReward?: (reward: { kind: "SPECIAL_CARD"; cardId: string; once?: boolean }) => void;
+}) {
+  const active = props.active !== false; 
+  const bgmRef = React.useRef<HTMLAudioElement | null>(null);
+
+    type StoryLogItem = {
+    t: number;
+    nodeId: string;
+    speaker: string;
+    text: string;
+  };
+
+  const LOG_KEY = `icg_story_log_v1_${props.storyId}`;
+
+  // =========================
+  // Ctrl+F: PLAYER_NAME_RESOLVE
+  // ストーリー表示テキストの置換（〇〇先生 / {playerName}）
+  // =========================
+  const pn = (props.playerName ?? "").trim();
+
+  function resolveStoryText(raw: string): string {
+    if (!raw) return raw;
+    if (!pn) return raw;
+
+    // 旧形式：「〇〇先生」
+    let s = raw.replaceAll("〇〇先生", `${pn}先生`);
+
+    // 新形式：{playerName}
+    s = s.replaceAll("{playerName}", pn);
+
+    return s;
+  }
+
+// ★ その場でBGM/SEを鳴らす（タップハンドラ内で呼ぶ）
+const runEffectsNow = (node?: StoryNode) => {
+  if (!node) return;
+
+  const effects = (node as any).effects as StoryEffect[] | undefined;
+  if (!effects?.length) return;
+
+  for (const ef of effects) {
+    switch (ef.type) {
+      case "PLAY_BGM": {
+        const src = BGM_MAP[ef.key];
+        if (!src) { console.warn("[BGM] unknown key:", ef.key); break; }
+
+        // 既存停止
+        if (bgmRef.current) {
+          bgmRef.current.pause();
+          bgmRef.current = null;
+        }
+
+        const audio = new Audio(src);
+        audio.loop = true;
+        audio.volume = 0.6;
+
+        // iOS対策も一応（Chromeでも害なし）
+        (audio as any).playsInline = true;
+
+        audio.play().catch(err => console.warn("[BGM] play failed:", err));
+        bgmRef.current = audio;
+        break;
+      }
+
+      case "STOP_BGM": {
+  props.onStopBgm?.();   // ★ App 側に丸投げ
+  break;
+}
+
+      case "PLAY_SE": {
+  const src = SE_MAP[ef.key];
+  if (!src) { console.warn("[SE] unknown key:", ef.key); break; }
+
+  const se = new Audio(src);
+  se.volume = 0.8;
+  (se as any).playsInline = true;
+
+  // ★ 追跡しておく（後で止めるため）
+  seRefs.current.push(se);
+
+  // ★ 終了したら配列から外す
+  se.addEventListener("ended", () => {
+    seRefs.current = seRefs.current.filter(x => x !== se);
+  });
+
+  se.play().catch(err => console.warn("[SE] play failed:", err));
+  break;
+}
+
+case "STOP_SE": {
+  stopAllSE();   // ★すでにあなたのコードにある関数
+  break;
+}
+
+      case "FADE_IN": {
+  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 350;
+  setScreenFadeMs(ms);
+
+  // 黒→透明
+  setScreenFade(1);
+  requestAnimationFrame(() => setScreenFade(0));
+
+  // 文字もやるなら（必要なら）
+  setTextOpacity(0);
+  requestAnimationFrame(() => setTextOpacity(1));
+  break;
+}
+
+case "FADE_OUT": {
+  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 350;
+  setScreenFadeMs(ms);
+
+  // 透明→黒
+  setScreenFade(0);
+  requestAnimationFrame(() => setScreenFade(1));
+
+  setTextOpacity(1);
+  requestAnimationFrame(() => setTextOpacity(0));
+  break;
+}
+
+case "GLITCH": {
+  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 300;
+  clearGlitchTimer();
+  setGlitchOn(true);
+  glitchTimerRef.current = window.setTimeout(() => setGlitchOn(false), ms);
+  break;
+}
+
+case "TWIST": {
+  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 1200;
+  clearTwistTimer();
+  setTwistOn(true);
+  twistTimerRef.current = window.setTimeout(() => setTwistOn(false), ms);
+  break;
+}
+
+case "BLINK_LEFT": {
+  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 600;
+  clearBlinkLeftTimer();
+  setBlinkLeft(true);
+  blinkLeftTimerRef.current = window.setTimeout(() => setBlinkLeft(false), ms);
+  break;
+}
+
+case "BLINK_RIGHT": {
+  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 600;
+  clearBlinkRightTimer();
+  setBlinkRight(true);
+  blinkRightTimerRef.current = window.setTimeout(() => setBlinkRight(false), ms);
+  break;
+}
+
+case "BLINK_OFF": {
+  clearBlinkLeftTimer();
+  clearBlinkRightTimer();
+  setBlinkLeft(false);
+  setBlinkRight(false);
+  break;
+}
+
+case "WAIT": {
+  break;
+}
+      default:
+        break;
+    }
+  }
+};
+
+const pendingAudioNodeRef = useRef<StoryNode | null>(null);
+
+// Ctrl+F: DECKBUILD_ONCE_REF
+const deckbuildOnceRef = useRef<string | null>(null);
+
+// ★追加：ストーリー切替/ループが変わったら二重発火ガードを解除
+useEffect(() => {
+  deckbuildOnceRef.current = null;
+}, [props.storyId, props.loopCount]);
+
+const hasAnyAudioEffect = (node?: StoryNode) => {
+  const effects = (node as any)?.effects as any[] | undefined;
+  if (!effects?.length) return false;
+  return effects.some(e => e.type === "PLAY_BGM" || e.type === "PLAY_SE" || e.type === "STOP_BGM");
+};
+
+// ★ タップ用SE（キーはあなたのSE_MAPにあるものに合わせてください）
+const playTapSE = () => {
+  const key = "UI_TAP"; // ← ★ここだけ要調整（SE_MAPに存在するキー名にする）
+  const src = SE_MAP[key];
+  if (!src) return;
+
+  const se = new Audio(src);
+  se.volume = 0.8;
+  (se as any).playsInline = true;
+  se.play().catch(err => console.warn("[SE] tap play failed:", err));
+};
+
+// ★ SE管理：鳴っているSEを追跡して止められるようにする
+const seRefs = React.useRef<HTMLAudioElement[]>([]);
+
+const stopAllSE = () => {
+  const arr = seRefs.current;
+  seRefs.current = [];
+  for (const a of arr) {
+    try {
+      a.pause();
+      a.currentTime = 0;
+      a.src = ""; // 念のため切る（メモリ/デコード解放）
+    } catch {}
+  }
+};
+
+// =========================
+// Ctrl+F: STORY_STOP_ALL_AUDIO
+// active=false で止める対象を全部まとめる
+// =========================
+const stopAllAudio = () => {
+  // BGM
+  if (bgmRef.current) {
+    try { bgmRef.current.pause(); } catch {}
+    bgmRef.current = null;
+  }
+  // SE
+  stopAllSE();
+
+  // 保留中の「音付きノード」も破棄
+  pendingAudioNodeRef.current = null;
+};
+
+// =========================
+// Ctrl+F: STORY_ACTIVE_GUARD_EFFECT
+// 裏に回った瞬間に「完全停止」
+// =========================
+useEffect(() => {
+  if (active) return;
+
+  // 音を全停止
+  stopAllAudio();
+
+  // タイマーを全停止（裏で進行しない）
+  clearFadeTimer();
+  clearGlitchTimer();
+  clearTwistTimer();
+  clearEffectWait();
+
+  // 見た目系も安全側に戻す（任意だが事故が減る）
+  setGlitchOn(false);
+  setTwistOn(false);
+  setScreenFade(0);
+  setTextOpacity(1);
+  setTitleOn(false);
+  clearBlinkLeftTimer();
+  clearBlinkRightTimer();
+  setBlinkLeft(false);
+  setBlinkRight(false);
+}, [active]);
+
+  const graph: StoryGraph | undefined = (stories as any)?.[props.storyId];
+  if (!graph) {
+    return (
+      <div style={{ color: "#fff", padding: 24 }}>
+        Story graph not found: {props.storyId}
+      </div>
+    );
+  }
+
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+
+    const [logOpen, setLogOpen] = useState(false);
+  const [storyLog, setStoryLog] = useState<StoryLogItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(LOG_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const saveLog = (arr: StoryLogItem[]) => {
+    setStoryLog(arr);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(arr)); } catch {}
+  };
+
+  const clearLog = () => {
+    saveLog([]);
+  };
+
+  // ★重複防止：同じノードを二回足さない
+  const lastLoggedNodeIdRef = useRef<string | null>(null);
+
+  const [textOpacity, setTextOpacity] = useState(1);
+  const fadeTimerRef = useRef<number | null>(null);
+
+// ★追加：EFFECT待機タイマー
+const effectWaitRef = useRef<number | null>(null);
+const clearEffectWait = () => {
+  if (effectWaitRef.current != null) {
+    window.clearTimeout(effectWaitRef.current);
+    effectWaitRef.current = null;
+  }
+};
+
+const [screenFade, setScreenFade] = useState(0); 
+const [screenFadeMs, setScreenFadeMs] = useState(350);
+// 0 = 通常（透明） / 1 = 真っ黒
+
+const [glitchOn, setGlitchOn] = useState(false);
+const [twistOn, setTwistOn] = useState(false); 
+const [titleOn, setTitleOn] = useState(false);
+
+const glitchTimerRef = useRef<number | null>(null);
+
+const clearGlitchTimer = () => {
+  if (glitchTimerRef.current != null) {
+    window.clearTimeout(glitchTimerRef.current);
+    glitchTimerRef.current = null;
+  }
+};
+
+const twistTimerRef = useRef<number | null>(null);
+
+const clearTwistTimer = () => {
+  if (twistTimerRef.current != null) {
+    window.clearTimeout(twistTimerRef.current);
+    twistTimerRef.current = null;
+  }
+};
+
+const clearFadeTimer = () => {
+  if (fadeTimerRef.current != null) {
+    window.clearTimeout(fadeTimerRef.current);
+    fadeTimerRef.current = null;
+  }
+};
+
+// ★追加：立ち絵点滅
+const [blinkLeft, setBlinkLeft] = useState(false);
+const [blinkRight, setBlinkRight] = useState(false);
+
+const blinkLeftTimerRef = useRef<number | null>(null);
+const blinkRightTimerRef = useRef<number | null>(null);
+
+const clearBlinkLeftTimer = () => {
+  if (blinkLeftTimerRef.current != null) {
+    window.clearTimeout(blinkLeftTimerRef.current);
+    blinkLeftTimerRef.current = null;
+  }
+};
+
+const clearBlinkRightTimer = () => {
+  if (blinkRightTimerRef.current != null) {
+    window.clearTimeout(blinkRightTimerRef.current);
+    blinkRightTimerRef.current = null;
+  }
+};
+
+// FADE_IN / FADE_OUT を「文字」に適用
+const applyTextFade = (effects?: StoryEffect[]) => {
+  if (!effects?.length) return;
+
+  for (const ef of effects) {
+    if (ef.type === "FADE_IN") {
+  clearFadeTimer();
+  if (typeof (ef as any).ms === "number") setScreenFadeMs((ef as any).ms);
+
+  setScreenFade(1);
+  requestAnimationFrame(() => setScreenFade(0));
+
+  setTextOpacity(0);
+  requestAnimationFrame(() => setTextOpacity(1));
+}
+
+if (ef.type === "FADE_OUT") {
+  clearFadeTimer();
+  if (typeof (ef as any).ms === "number") setScreenFadeMs((ef as any).ms);
+
+  setScreenFade(0);
+  requestAnimationFrame(() => setScreenFade(1));
+
+  setTextOpacity(1);
+  requestAnimationFrame(() => setTextOpacity(0));
+}
+  }
+};
+
+const unlockAudio = async () => {
+  if (audioUnlocked) return true;
+  try {
+    const a = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=");
+    a.volume = 0;
+    await a.play();
+    a.pause();
+
+    setAudioUnlocked(true);
+
+    // ★保留してたBGM/SEをここで発火
+    if (pendingAudioNodeRef.current) {
+      runEffectsNow(pendingAudioNodeRef.current);
+      pendingAudioNodeRef.current = null;
+    }
+    return true;
+  } catch (e) {
+    console.warn("[Audio] unlock failed:", e);
+    return false;
+  }
+};
+
+  const [state, setState] = useState<StoryState>(() => {
+  const saved = loadStoryState(props.storyId);
+
+  // ✅ saved が同じストーリーでも nodeId が不整合なら捨てる
+  if (saved && saved.storyId === props.storyId) {
+    const rawId = saved.nodeId;
+
+    // ✅ 最後バトル “だけ” を判定（W1/W2対応：その週の最大stageId）
+    const isLastBattleNode = (nodeId: string): boolean => {
+      const n = (graph.nodes as any)[nodeId] as StoryNode | undefined;
+      if (!n || n.kind !== "BATTLE") return false;
+
+      let maxStageId = -Infinity;
+      for (const key of Object.keys(graph.nodes as any)) {
+        const nn = (graph.nodes as any)[key] as any;
+        if (!nn || nn.kind !== "BATTLE") continue;
+        const sid = Number(nn.stageId);
+        if (Number.isFinite(sid)) maxStageId = Math.max(maxStageId, sid);
+      }
+
+      const curSid = Number((n as any).stageId);
+      if (!Number.isFinite(curSid) || !Number.isFinite(maxStageId)) return false;
+
+      return curSid === maxStageId;
+    };
+
+    // ✅ セーブがBATTLEノードで止まっているなら、前回結果で“直後のストーリー”へ復元
+const n0 = (graph.nodes as any)[rawId] as any;
+if (n0?.kind === "BATTLE") {
+  try {
+    const ja = localStorage.getItem("icg_last_story_after_battle_v1");
+    if (ja) {
+      const o = JSON.parse(ja);
+      if (o?.storyId === props.storyId && o?.afterNodeId) {
+        if ((graph.nodes as any)[o.afterNodeId]) {
+          return {
+            ...saved,
+            nodeId: o.afterNodeId,
+          };
+        }
+      }
+    }
+  } catch {}
+}
+
+    // ✅ 1) nodeId を「そのまま」試す
+    if (typeof rawId === "string" && (graph.nodes as any)[rawId]) {
+      // ★最後バトル“だけ”先頭へ
+      if (isLastBattleNode(rawId)) {
+        console.warn("[Story] saved is LAST BATTLE. restart from start:", rawId);
+        return createInitialState(props.storyId, graph.start, props.loopCount);
+      }
+      return stepUntilRenderable(graph, saved, () => {});
+    }
+
+    // ✅ 2) "WEEK1:xxx" 形式なら suffix を試す
+    const maybe = typeof rawId === "string" ? rawId.split(":").pop() : null;
+    if (maybe && (graph.nodes as any)[maybe]) {
+      // ★最後バトル“だけ”先頭へ
+      if (isLastBattleNode(maybe)) {
+        console.warn("[Story] saved is LAST BATTLE. restart from start:", maybe);
+        return createInitialState(props.storyId, graph.start, props.loopCount);
+      }
+      return stepUntilRenderable(graph, { ...saved, nodeId: maybe }, () => {});
+    }
+
+    // ここに来たら壊れてるのでセーブ消して最初から
+    console.warn("[Story] saved nodeId invalid. clearing save:", rawId);
+    clearStoryState(props.storyId);
+  }
+
+  const s0 = createInitialState(props.storyId, graph.start, props.loopCount);
+// ★ 初期も「表示できるノード」まで踏む（GOTOで開始しない）
+return stepUntilRenderable(graph, s0, () => {});
+});
+
+const resetToStart = () => {
+  clearStoryState(props.storyId);
+ // localStorage を消す（あなたの storyStorage 実装に依存）
+  setState(createInitialState(props.storyId, graph.start, props.loopCount));
+};
+
+  const currentNode: StoryNode | undefined = useMemo(() => {
+    return graph.nodes[state.nodeId];
+  }, [graph.nodes, state.nodeId]);
+
+  // ====== NEXT / SKIP はここ（LINEブロックの外）に置く ======
+
+  const tapLockRef = useRef(false);
+
+    // ★追加：テキストが全文表示済みか（StoryTextBoxから通知）
+  const lineAllShownRef = useRef(true);
+
+  // ★追加：親から「全文表示せよ」シグナル
+  const [revealSignal, setRevealSignal] = useState(0);
+
+const goNext = async () => {
+  if (!active) return;
+  if (tapLockRef.current) return;
+  tapLockRef.current = true;
+  window.setTimeout(() => (tapLockRef.current = false), 180);
+
+  playTapSE();
+  await unlockAudio();
+
+    // ★追加：テキスト途中なら「進まずに全文表示」
+  if (
+    currentNode?.kind === "LINE" &&
+    currentNode.convo !== "quote" &&
+    currentNode.convo !== "opening_title" &&
+    !lineAllShownRef.current
+  ) {
+    setRevealSignal(s => s + 1);
+    return;
+  }
+
+  // ★ opening_title は「タップでフェードアウト→次へ」
+  if (currentNode?.kind === "LINE" && currentNode.convo === "opening_title") {
+    const uiAny = (currentNode as any).ui as any | undefined;
+    const ms = typeof uiAny?.titleTapFadeOutMs === "number" ? uiAny.titleTapFadeOutMs : 900;
+
+    setScreenFadeMs(ms);
+    setScreenFade(0);
+    requestAnimationFrame(() => setScreenFade(1));
+
+    window.setTimeout(() => {
+      setState(prev => {
+        const res = advance(graph, prev, { type: "NEXT" });
+        return res.state;
+      });
+    }, ms);
+
+    return;
+  }
+
+  // 通常LINE
+  setState(prev => {
+    try {
+      const res = advance(graph, prev, { type: "NEXT" });
+      return res.state;
+    } catch (e) {
+      console.error("[Story] advance crashed:", e,{
+      storyId: prev.storyId,
+      nodeId: prev.nodeId,
+      loopCount: prev.loopCount,
+      // あるなら：会話ID/フラグなど
+      // convoId: (prev as any).convoId,
+    });
+
+    // ついでに「今のノードが存在したか」も出すと強い
+    const existed = !!(graph.nodes as any)[prev.nodeId];
+    console.error("[Story] node existed?", existed, "nodeId=", prev.nodeId);
+
+      clearStoryState(props.storyId);
+      return createInitialState(props.storyId, graph.start, props.loopCount);
+    }
+  });
+};
+
+const skipConvo = async () => {
+  if (!active) return; 
+  playTapSE();  
+  await unlockAudio();
+
+  setState(prev => {
+    const res = advance(graph, prev, { type: "SKIP_CONVO" });
+
+    const nextNode =
+      res.type === "RENDER" || res.type === "BATTLE" || res.type === "END"
+        ? (graph.nodes as any)[res.state.nodeId]
+        : undefined;
+
+    runEffectsNow(nextNode);
+
+    return res.state;
+  });
+};
+
+const isNoAutosaveNode = (n?: StoryNode, nodeId?: string) => {
+  if (!n) return false;
+
+  const id = String((n as any).id ?? "");
+  const convo = String((n as any).convo ?? "");
+
+  // ★ GOTO は絶対に保存しない（中間ノード保存→即タイトル事故の原因）
+  if (n.kind === "GOTO") return true;
+  if (typeof nodeId === "string" && nodeId.includes(":GOTO")) return true;
+
+  // ★ defeat 系は保存しない（進行上書き防止）
+  if (id.includes("_defeat_")) return true;
+  if (convo.startsWith("defeat")) return true;
+
+  // ★ end_title（タイトルへ戻す演出）系も保存しない（「つづきから→即タイトル」事故の原因）
+  //    - 命名規則が違っても拾えるように広めに弾く
+  if (id.includes("_end_title_")) return true;
+  if (convo.includes("end_title")) return true;
+  if (id.includes("end_title")) return true;
+
+  // ENDも保存しない
+  if (n.kind === "END") return true;
+
+  return false;
+};
+
+  useEffect(() => {
+  setTextOpacity(1);
+}, [currentNode?.id]);
+
+  // =========================
+  // Ctrl+F: STORY_APPEND_LOG
+  // LINEに入ったら「最後のバトル後ログ」に追加
+  // =========================
+  useEffect(() => {
+    if (!currentNode) return;
+    if (!active) return;
+
+    if (currentNode.kind !== "LINE") return;
+
+    // タイトル/引用はログに入れない（好み）
+    if (currentNode.convo === "quote" || currentNode.convo === "opening_title") return;
+
+    // 重複防止
+    if (lastLoggedNodeIdRef.current === currentNode.id) return;
+    lastLoggedNodeIdRef.current = currentNode.id;
+
+    const text = resolveStoryText(currentNode.text ?? "");
+    const sp = currentNode.speaker ?? "ナレーション";
+
+    const item: StoryLogItem = {
+      t: Date.now(),
+      nodeId: currentNode.id,
+      speaker: sp,
+      text,
+    };
+
+    // 量が増えすぎるのを防ぐ（直近200件まで）
+    const next = [...storyLog, item].slice(-200);
+    saveLog(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentNode?.id, active]);
+
+  // ★ 現在表示しているノードに入った瞬間の effects を実行する
+// =========================
+// Ctrl+F: OPEN_DECK_BUILD_ANY_KIND
+// kind 不問で OPEN_DECK_BUILD を拾う（LINE/EFFECT/CHOICE/BATTLE でも拾う）
+// =========================
+useEffect(() => {
+  if (!currentNode) return;
+  if (!active) return; 
+
+  const effects = (((currentNode as any).effects ?? []) as StoryEffect[]);
+  if (!effects.some(e => e.type === "OPEN_DECK_BUILD")) return;
+
+  // 同一ノードで二重発火させない
+  if (deckbuildOnceRef.current === currentNode.id) return;
+  deckbuildOnceRef.current = currentNode.id;
+
+  // 1) App に「デッキ構築を開け」と通知
+  props.onOpenDeckBuild?.();
+
+  // 2) ストーリー側は先に次へ進めて「w1_battle_001（BATTLE）」で待機させる
+  //    ※App 側が DECKBUILD 中は mode !== STORY なので battle は開始されない
+  setState(prev => {
+    const res = advance(graph, prev, { type: "NEXT" } as any);
+    return stepUntilRenderable(graph, res.state, runEffectsNow);
+  });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [currentNode?.id, active]);
+
+useEffect(() => {
+  if (!currentNode) return;
+  if (!active) return;
+
+  // 見た目は常にOK
+  applyTextFade((currentNode as any).effects as StoryEffect[] | undefined);
+
+  // 音：未解禁なら「保留」しておく
+  if (!audioUnlocked) {
+    if (hasAnyAudioEffect(currentNode)) pendingAudioNodeRef.current = currentNode;
+    return;
+  }
+
+  // 解禁済みなら即実行
+  runEffectsNow(currentNode);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [currentNode?.id, audioUnlocked, active]);
+
+useEffect(() => {
+  if (!currentNode) return;
+  setTitleOn(false);
+
+  if (currentNode.kind === "LINE" && currentNode.convo === "opening_title") {
+    // 次フレームでONにしてCSSトランジションを走らせる
+    requestAnimationFrame(() => setTitleOn(true));
+  }
+}, [currentNode?.id]);
+
+useEffect(() => {
+  if (!currentNode) return;
+  if (!active) return; 
+
+  if (currentNode.kind !== "LINE") return;
+  if (currentNode.convo !== "quote") return;
+
+  clearFadeTimer();
+  // 3秒後にフェードアウト → その後進む
+  fadeTimerRef.current = window.setTimeout(async () => {
+    setTextOpacity(1);
+    requestAnimationFrame(() => setTextOpacity(0));
+    // フェード時間待ってから進行
+    window.setTimeout(() => {
+      goNext();
+    }, screenFadeMs);
+  }, 3000);
+
+  return clearFadeTimer;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [currentNode?.id, active]);
+
+useEffect(() => {
+  if (!currentNode) return;
+
+  // まずタイマー掃除
+  clearEffectWait();
+
+  if (!active) return;
+
+  // EFFECT だけは「待つ」
+if (currentNode.kind === "EFFECT") {
+  const effects = currentNode.effects ?? [];
+
+  // ★ OPEN_DECK_BUILD：Appに通知して「完全停止」
+  if (effects.some(e => e.type === "OPEN_DECK_BUILD")) {
+    props.onOpenDeckBuild?.();
+    return () => clearEffectWait();
+  }
+
+  // 通常のEFFECT処理
+  runEffectsNow(currentNode);
+
+  const fadeMs = Math.max(
+    0,
+    ...effects
+      .filter(e => e.type === "FADE_OUT" || e.type === "FADE_IN")
+      .map(e => (typeof (e as any).ms === "number" ? (e as any).ms : 0))
+  );
+
+  const glitchMs = Math.max(
+    0,
+    ...effects
+      .filter(e => e.type === "GLITCH")
+      .map(e => (typeof (e as any).ms === "number" ? (e as any).ms : 0))
+  );
+
+  const waitExtra = Math.max(
+    0,
+    ...effects
+      .filter(e => e.type === "WAIT")
+      .map(e => (typeof (e as any).ms === "number" ? (e as any).ms : 0))
+  );
+
+  const waitMs = Math.max(fadeMs, glitchMs, waitExtra);
+
+  effectWaitRef.current = window.setTimeout(() => {
+    setState(prev => {
+      const res = advance(graph, prev, { type: "NEXT" } as any);
+      return res.state;
+    });
+  }, waitMs);
+
+  return () => clearEffectWait();
+}
+
+  // ▼▼▼ 目印：currentNode.kind を見て「即スキップ」している部分 ▼▼▼
+// GOTO など“表示しないノード”は即スキップでOK
+if (
+  currentNode.kind === "GOTO"
+) {
+  setState((prev) => stepUntilRenderable(graph, prev, runEffectsNow));
+}
+
+  return () => clearEffectWait();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [currentNode?.kind, currentNode?.id, active]);
+
+ // Ctrl+F: START_BATTLE_USEEFFECT
+useEffect(() => {
+  if (!currentNode) return;
+
+  // ✅ inactive中は「ログすら出さない」＋「once解除」して復帰で詰まないようにする
+  if (!active) {
+    // inactiveの間にBATTLEノードに居ても、復帰時に再発火できるよう解除
+    battleStartOnceRef.current = null;
+    return;
+  }
+
+  // ✅ active時だけログ
+  if (currentNode.kind === "BATTLE") {
+    console.log("[Story] ENTER BATTLE node", {
+      storyId: props.storyId,
+      nodeId: currentNode.id,
+      active,
+    });
+  }
+
+  function pickSpecialRewardFromNode(graph: StoryGraph, nodeId: string) {
+    const n = (graph.nodes as any)[nodeId] as any | undefined;
+    const effects = (n?.effects ?? []) as any[];
+
+    const give = effects.find((e) => e?.type === "GIVE_SPECIAL_CARD" && e?.cardId);
+    if (!give) return null;
+
+    return {
+      kind: "SPECIAL_CARD" as const,
+      cardId: String(give.cardId),
+      once: !!give.once,
+    };
+  }
+
+  if (currentNode.kind !== "BATTLE") return;
+
+  // ✅ 同じBATTLEノードで二重発火させない（StrictMode対策）
+  if (battleStartOnceRef.current === currentNode.id) return;
+  battleStartOnceRef.current = currentNode.id;
+
+  // ★ stageId 吸い上げ（表記揺れ保険込み）
+  const rawStage =
+    (currentNode as any).stageId ??
+    (currentNode as any).stageID ??
+    (currentNode as any).stage ??
+    (currentNode as any).stageIndex ??
+    (currentNode as any).id;
+
+  const stageId = Number.isFinite(Number(rawStage)) ? Number(rawStage) : 0;
+
+  const req: BattleRequest = {
+    enemyId: (currentNode as any).enemyId,
+    stageId,
+    convo: (currentNode as any).convo,
+    winGoto: (currentNode as any).winGoto,
+    loseGoto: (currentNode as any).loseGoto,
+    reward: (currentNode as any).reward,
+    pre: ((currentNode as any).pre ?? "none") as BattleRequest["pre"],
+  };
+
+  console.log("[Story] CALL onStartBattle", req);
+
+  props.onStartBattle(req, (didWin) => {
+    const afterState = resolveBattleOutcome(state, currentNode as any, didWin);
+
+    try {
+      localStorage.setItem(
+        "icg_last_story_after_battle_v1",
+        JSON.stringify({
+          storyId: props.storyId,
+          afterNodeId: afterState.nodeId,
+          t: Date.now(),
+        })
+      );
+    } catch {}
+
+    // ✅ 敗北：セーブしない
+    if (!didWin) {
+      clearLog();
+      lastLoggedNodeIdRef.current = null;
+      setState(stepUntilRenderable(graph, afterState, runEffectsNow));
+      return;
+    }
+
+    // ✅ 勝利：ここだけセーブ
+    try {
+      saveStoryState(afterState);
+    } catch {}
+
+    // ✅ SPECIAL_CARD
+    const r = pickSpecialRewardFromNode(graph, afterState.nodeId);
+    if (r) props.onStoryReward?.(r);
+
+    clearLog();
+    lastLoggedNodeIdRef.current = null;
+    setState(stepUntilRenderable(graph, afterState, runEffectsNow));
+  });
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [currentNode?.id, currentNode?.kind, active, props.storyId]);
+
+// Ctrl+F: BATTLE_START_ONCE_RESET
+useEffect(() => {
+  if (currentNode?.kind !== "BATTLE") {
+    battleStartOnceRef.current = null;
+  }
+}, [currentNode?.id, currentNode?.kind]);
+
+// Ctrl+F: BATTLE_START_ONCE_REF
+const battleStartOnceRef = useRef<string | null>(null);
+
+// =========================
+// Ctrl+F: END_TO_EFFECT
+// END到達時の onEndTo は render中に呼ばない（React警告の犯人）
+// =========================
+const endToOnceRef = useRef<string | null>(null);
+
+useEffect(() => {
+  if (!active) return;
+  if (!currentNode) return;
+
+  if (currentNode.kind !== "END") {
+    endToOnceRef.current = null;
+    return;
+  }
+
+  const to = String((currentNode as any).endTo ?? "TITLE") as "TITLE" | "BABEL" | "KARTEKO";
+  const sig = `${props.storyId}|${currentNode.id}|${to}`;
+
+  // StrictMode/再レンダ対策：同じENDで二重発火しない
+  if (endToOnceRef.current === sig) return;
+  endToOnceRef.current = sig;
+
+  // ✅ さらに安全：次tickに逃がす
+  const t = window.setTimeout(() => {
+    props.onEndTo(to);
+  }, 0);
+
+  return () => window.clearTimeout(t);
+}, [active, currentNode?.id, currentNode?.kind, props.storyId]);
+
+  if (!currentNode) {
+    return (
+      <div style={{ color: "#fff", padding: 24 }}>
+        Node not found: {state.nodeId}
+        <div style={{ marginTop: 12 }}>
+          <button
+  onClick={() => {
+    clearStoryState();
+    setState(createInitialState(props.storyId, graph.start, props.loopCount));
+  }}
+>
+  debug clear
+</button>
+        </div>
+      </div>
+    );
+  }
+
+  // END（遷移は useEffect(END_TO_EFFECT) で行う）
+if (currentNode.kind === "END") {
+  return <div style={{ color: "#fff", padding: 24 }} />;
+}
+
+  // CHOICE
+  if (currentNode.kind === "CHOICE") {
+    return (
+      <StoryStage node={currentNode} screenFade={screenFade} screenFadeMs={screenFadeMs} glitchOn={glitchOn} twistOn={twistOn} blinkLeft={blinkLeft} blinkRight={blinkRight}>
+        <StoryTextBox
+          speaker="ナレーション"
+          text={currentNode.prompt}
+          onNext={() => {}}
+          onSkipConvo={() => {}}
+          canSkip={false}
+          typeMs={130}
+          revealSignal={revealSignal}
+          onAllShownChange={(all) => { lineAllShownRef.current = all; }}
+        />
+        <div style={{ position: "absolute", left: 24, right: 24, bottom: 120, display: "flex", gap: 8 }}>
+          {currentNode.options.map((o, idx) => (
+            <button
+  key={idx}
+  onClick={async (e) => {
+  e.stopPropagation();
+
+  playTapSE();
+  await unlockAudio(); // ★追加：CHOICEでも音を解禁する
+
+  const next = applyChoice(graph, state, currentNode.id, idx);
+  setState(next);
+}}
+>
+  {o.label}
+</button>
+          ))}
+        </div>
+      </StoryStage>
+    );
+  }
+
+  // BATTLE（useEffectで開始するので表示は待機だけ）
+  if (currentNode.kind === "BATTLE") {
+    return <div style={{ color: "#fff", padding: 24 }}>戦闘準備中…</div>;
+  }
+
+  // ▼▼▼ 目印：BATTLEの下に追加（LINEの前） ▼▼▼
+
+// EFFECT（ここで“画面として”出す）
+if (currentNode.kind === "EFFECT") {
+  return (
+    <StoryStage
+      node={currentNode}
+      screenFade={screenFade}
+      screenFadeMs={screenFadeMs}
+      glitchOn={glitchOn}
+      twistOn={twistOn}
+      blinkLeft={blinkLeft}
+      blinkRight={blinkRight}
+      onTap={undefined}
+    >
+      {null}
+    </StoryStage>
+  );
+}
+
+// LINE
+if (currentNode.kind === "LINE") {
+  const canSkip = !!currentNode.convo;
+  const isQuote = currentNode.convo === "quote";
+  const isOpeningTitle = currentNode.convo === "opening_title";
+  const uiAny = (currentNode as any).ui as any | undefined;
+
+  return (
+    <StoryStage
+      node={currentNode}
+      speaker={currentNode.speaker}
+      onTap={goNext}
+      screenFade={screenFade}
+      screenFadeMs={screenFadeMs}
+      glitchOn={glitchOn}
+      twistOn={twistOn}
+      blinkLeft={blinkLeft}
+      blinkRight={blinkRight}
+    >
+      {/* ★ログパネル（画面上） */}
+      {logOpen && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: "absolute",
+            left: 12,
+            right: 12,
+            top: 64,
+            maxWidth: 1200,
+            marginLeft: "auto",
+            marginRight: "auto",
+            zIndex: 40,
+            background: "rgba(0,0,0,0.72)",
+            borderRadius: 16,
+            padding: 14,
+            color: "#fff",
+            maxHeight: "44%",
+            overflow: "auto",
+            boxShadow: "0 10px 30px rgba(0,0,0,0.35)",
+          }}
+        >
+          <div style={{ fontWeight: 900, fontSize: 20, marginBottom: 10, opacity: 0.95 }}>
+            会話ログ
+          </div>
+
+          {storyLog.length === 0 ? (
+            <div style={{ opacity: 0.85, fontSize: 18 }}>（ログなし）</div>
+          ) : (
+            storyLog.map((it, idx) => (
+              <div key={idx} style={{ marginBottom: 10, lineHeight: 1.55 }}>
+                <div style={{ fontWeight: 900, fontSize: 18, opacity: 0.95 }}>{it.speaker}</div>
+                <div style={{ whiteSpace: "pre-wrap", fontSize: 18, opacity: 0.95 }}>{it.text}</div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* ★ 最初へボタン：絶対に消さない */}
+      <div style={{ position: "absolute", top: 12, right: 12, zIndex: 30 }}>
+        <button
+          onClick={(e) => {
+  e.stopPropagation();
+  props.onGoTitle();
+}}
+          style={{
+            whiteSpace: "nowrap",
+            overflow: "visible",
+            textOverflow: "clip",
+            maxWidth: "none",
+            fontSize: 25,
+            fontWeight: 800,
+            padding: "8px 12px",
+            borderRadius: 12,
+            cursor: "pointer",
+          }}
+        >
+          タイトル画面へ
+        </button>
+      </div>
+
+      {isOpeningTitle ? (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 20,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            pointerEvents: "none",
+          }}
+        >
+          <img
+            src={uiAny?.titleImage}
+            alt="opening_title"
+            onError={() => console.warn("[TitleImage] load failed:", uiAny?.titleImage)}
+            style={{
+              width: `${typeof uiAny?.titleWidthPct === "number" ? uiAny.titleWidthPct : 78}%`,
+              height: "auto",
+              objectFit: "contain",
+              transform: `translateY(${typeof uiAny?.titleY === "number" ? uiAny.titleY : 0}px)`,
+              opacity: titleOn ? 1 : 0,
+              transition: `opacity ${
+                typeof uiAny?.titleFadeInMs === "number" ? uiAny.titleFadeInMs : 1200
+              }ms ease`,
+              filter: "drop-shadow(0 12px 30px rgba(0,0,0,0.55))",
+            }}
+          />
+        </div>
+      ) : isQuote ? (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 20,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 48,
+            pointerEvents: "none",
+          }}
+        >
+          <div
+            style={{
+              color: "#fff",
+              whiteSpace: "pre-wrap",
+              fontSize: 34,
+              lineHeight: 1.7,
+              textAlign: "left",
+              width: "fit-content",
+              maxWidth: "92%",
+            }}
+          >
+            {resolveStoryText(currentNode.text)}
+          </div>
+        </div>
+      ) : (
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 20 }}>
+          <StoryTextBox
+            speaker={currentNode.speaker}
+            text={resolveStoryText(currentNode.text)}
+            onNext={goNext}
+            onSkipConvo={skipConvo}
+            canSkip={canSkip}
+            onTapSE={playTapSE}
+            typeMs={130}
+            topRightSlot={
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLogOpen((v) => !v);
+                  }}
+                  style={{
+                    whiteSpace: "nowrap",
+                    fontSize: 28,
+                    fontWeight: 900,
+                    padding: "10px 30px",
+                    borderRadius: 10,
+                    cursor: "pointer",
+                  }}
+                >
+                  会話ログ
+                </button>
+              </div>
+            }
+          />
+        </div>
+      )}
+    </StoryStage>
+  );
+}
+
+  // GOTO/EFFECT が表示に残った場合（基本はadvanceが踏む）
+  return (
+    <div style={{ color: "#fff", padding: 24 }}>
+      …
+      <button
+        onClick={() => {
+          const res = advance(graph, state, { type: "NEXT" });
+          if (res.type === "RENDER") setState(res.state);
+          if (res.type === "BATTLE") setState(res.state);
+          if (res.type === "END") {
+  setState(res.state);
+  props.onEndTo((res.node as any).endTo ?? "TITLE");
+}
+        }}
+      >
+        next
+      </button>
+      <button onClick={() => clearStoryState(props.storyId)}>debug clear</button>
+    </div>
+  );
+}

@@ -1,0 +1,215 @@
+[
+  {
+  "id": "SEV_ABSCESS",
+  "name": "膿瘍化",
+  "type": "state",
+  "subtype": "severity",
+  "cost": 2,
+  "is": 1,
+  "effect": "この臓器の感染を膿瘍化し、ISを+1する。一部の病原体（ウイルス/百日咳/梅毒/淋菌/カンピロバクター/CDIなど）は膿瘍化できない。",
+  "conditions": []
+},
+  {
+    "id": "SEV_ESBL",
+    "name": "ESBL産生",
+    "type": "state",
+    "subtype": "resistance",
+    "cost": 1,
+    "effect": "腸内細菌科（大腸菌／クレブシエラ／セラチア・マルセッセンス／エンテロバクター／プロテウス）のスタック1つにESBL特性を付与する（IS変化なし）。",
+    "targeting": {
+      "byTaxonAnyOf": ["大腸菌", "クレブシエラ", "セラチア・マルセッセンス", "エンテロバクター", "プロテウス"]
+    },
+    "applyTraits": ["ESBL"]
+  },
+  {
+    "id": "SEV_PERITONITIS",
+    "name": "腹膜炎",
+    "type": "state",
+    "subtype": "severity",
+    "cost": 1,
+    "is": 1,
+    "once": true,
+   "tags": ["field_limit_1"],
+   "effect": "腸管感染が場に存在するならIS+1（1回のみ）。グローバル効果。"
+  },
+  {
+    "id": "SEV_BACTEREMIA_SIMPLE",
+    "name": "菌血症",
+    "type": "state",
+    "subtype": "severity",
+    "cost": 1,
+    "is": 0,
+    "tags": ["sets_flag:bacteremiaActive", "field_limit_1"],
+    "effect": "このターン中、心臓・中枢神経・骨・関節・筋肉への感染が可能になる（血液に感染している場合も含む）。"
+},
+ {
+  "id": "SEV_SEPSIS",
+  "name": "敗血症",
+  "type": "state",
+  "subtype": "severity",
+  "cost": 1,
+  "is": 1,
+  "once": true, 
+  "conditions": ["field_limit_1"], 
+  "effect": "プレイヤーのISを+1する重症化カード。フィールドには1枚まで。"
+},
+ {
+  "id": "STATE_MIX",
+  "name": "混合感染",
+  "type": "state",
+  "subtype": "severity",
+  "cost": 1,
+  "is": 0,
+  "effect": "指定臓器の同時感染可能菌種数を+1。CNS、心臓、骨・関節・筋肉には置けない。"
+},
+ {
+  "id": "SEV_ASPIRATION",
+  "name": "誤嚥性肺炎",
+  "type": "state",
+  "subtype": "severity",
+  "cost": 3,
+  "is": 0,
+  "conditions": ["field_limit_1"],
+  "applyTraits": ["lung_mix_cap_3"],
+  "effect": "肺の同時感染可能菌種数の上限を最大3に引き上げる（3固定、4以上にはならない）。フィールドには１枚まで。"
+},
+ {
+  "id": "SEV_STRING_TEST",
+  "name": "String test",
+  "type": "state",
+  "subtype": "severity",
+  "cost": 3,
+  "is": 0,
+  "effect": "自分の場に存在するKlebsiellaの枚数分だけISを追加で+1する。"
+ },
+ {
+  "id": "SEV_PROSTATITIS",
+  "name": "前立腺炎",
+  "type": "state",
+  "subtype": "severity",
+  "cost": 1,
+  "is": 1,
+  "once": true,
+  "tags": ["field_limit_1"],
+  "effect": "尿路感染が場に存在するならIS+1（1回のみ）。グローバル効果。"
+ },
+ {
+  "id": "SEV_PLEURITIS",
+  "name": "胸膜炎",
+  "type": "state",
+  "subtype": "severity",
+  "cost": 1,
+  "is": 1,
+  "once": true,
+  "tags": ["field_limit_1"],
+  "effect": "肺感染が場に存在するあいだISが1点増える。フィールドには1枚まで。グローバル効果。"
+ },
+ {
+    "id": "STATE_HIV",
+    "name": "HIV",
+    "type": "state",
+    "subtype": "severity",
+    "cost": 2,
+    "is": 0,
+    "conditions": ["requires_STD_on_field", "field_limit_1"],
+    "applyTraits": ["IS_down_all_organs_by_1", "infection_cost_down_all_by_1_min0", "immunodeficiency_state"],
+    "effect": "STDカードが場に出ている時のみ使用可。全感染臓器のISを−1。全感染カードのコストを−1（コスト1は0）。フィールドには１枚まで。"
+  },
+  {
+    "id": "immunodeficiency",
+    "name": "免疫不全",
+    "type": "state",
+    "subtype": "severity",
+    "cost": 2,
+    "is": 1,
+    "conditions": ["field_limit_1"],
+    "applyTraits": ["immunodeficiency_state"],
+    "effect": "免疫不全状態になる。フィールドには１枚まで。"
+  },
+  {
+    "id": "STATE_CVC",
+    "name": "血管内カテーテル",
+    "type": "state",
+    "subtype": "severity",
+    "cost": 1,
+    "is": 0,
+    "conditions": ["field_limit_1"],
+    "applyTraits": ["CVC_allows_Blood", "CVC_allows_Heart"],
+    "effect": "菌血症カードなしで血流感染および心臓感染を起こすことができるようになる。フィールドには１枚まで。"
+},
+  {
+    "id": "STATE_POST_OP",
+    "name": "外科手術",
+    "type": "state",
+    "subtype": "severity",
+    "cost": 1,
+    "is": 0,
+    "conditions": ["field_limit_1"],
+    "applyTraits": ["enable_post_op_infections"],
+    "effect": "術後感染症が可能になる。フィールドには１枚まで。"
+  },
+  {
+    "id": "STATE_TRAVEL_ABROAD",
+    "name": "海外渡航歴",
+    "type": "state",
+    "subtype": "severity",
+    "cost": 1,
+    "is": 0,
+    "conditions": ["field_limit_1"],
+    "applyTraits": ["enable_imported_infections"],
+    "effect": "輸入感染症が可能になる。フィールドには１枚まで。"
+  },
+  {
+    "id": "STATE_STD",
+    "name": "性感染症",
+    "type": "state",
+    "subtype": "severity",
+    "cost": 1,
+    "is": 0,
+    "conditions": ["field_limit_1"],
+    "applyTraits": ["enable_std_infections"],
+    "effect": "性感染症が可能になる。フィールドには１枚まで。"
+  },
+  {
+    "id": "STATE_ANIMAL_EXPOSURE",
+    "name": "動物接触歴",
+    "type": "state",
+    "subtype": "severity",
+    "cost": 1,
+    "is": 0,
+    "conditions": ["field_limit_1"],
+    "applyTraits": ["enable_pasteurella", "enable_bartonella", "enable_leptospira", "enable_salmonella_bloodstream"],
+    "effect": "パスツレラ、バルトネラ、レプトスピラが感染可能になる。サルモネラは血流感染が可能になる。フィールドには１枚まで。"
+  },
+  {
+  "id": "SEV_ASPLENIA",
+  "name": "脾臓摘出歴",
+  "type": "state",
+  "subtype": "severity",
+  "cost": 1,
+  "is": 1,
+  "conditions": ["requires_opsi_pathogen"]
+},
+  {
+    "id": "STATE_RAW_FOOD",
+    "name": "生もの摂取歴",
+    "type": "state",
+    "subtype": "severity",
+    "cost": 2,
+    "is": 0,
+    "conditions": ["field_limit_1"],
+    "applyTraits": ["enable_food_poisoning_zero_cost_CAMP_ECOLI_SALM_SAUR_VIBR"],
+    "effect": "食中毒（カンピロバクター、大腸菌、サルモネラ、黄色ブドウ球菌、ビブリオ、エロモナス）をコスト0で腸管感染できる。フィールドには１枚まで。"
+  },
+  {
+    "id": "STATE_HCAP",
+    "name": "医療ケア関連肺炎",
+    "type": "state",
+    "subtype": "severity",
+    "cost": 1,
+    "is": 0,
+    "conditions": ["field_limit_1"],
+    "applyTraits": ["HCAP_state"],
+    "effect": "医療ケア関連肺炎（緑膿菌、アシネトバクター、セラチア、エンテロバクター、シトロバクター）を発症可能。フィールドには１枚まで。"
+  }
+]

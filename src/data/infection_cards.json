@@ -1,0 +1,554 @@
+[
+  {
+    "id": "TB",
+    "name": "結核菌",
+    "category": "抗酸菌",
+    "type": "infection",
+    "cost": 3,
+    "is": 1,
+    "organs": ["肺・気管支","中枢神経","骨・関節・筋肉","腸管"],
+    "tags": ["miliary:+3(immune_deficit+bacteremia)","miliary_cost_reduction:1"],
+    "maxCopies": 3,
+    "notes": "免疫不全+菌血症で粟粒結核(IS+3)。以後、結核はコスト1。"
+  },
+    {
+    "id": "NTM",
+    "name": "非結核性抗酸菌",
+    "category": "抗酸菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 0,
+    "organs": ["肺・気管支","皮膚"],
+    "tags": ["stack_2:+1","stack_3:+4"],
+    "maxCopies": 3,
+    "notes": "2枚でIS+1、3枚でIS+4。"
+  },
+  {
+  "id": "SPN",
+  "name": "肺炎球菌",
+  "category": "細菌",
+  "type": "infection",
+  "cost": 1,
+  "is": 1,
+  "organs": ["肺・気管支", "中枢神経", "血液", "耳・鼻"],
+  "tags": [
+    "stack3_is_plus1",
+    "post_viral_cost_minus1"
+  ],
+  "maxCopies": 3
+},
+{
+  "id": "HINF",
+  "name": "インフルエンザ菌",
+  "category": "細菌",
+  "type": "infection",
+  "cost": 1,
+  "is": 1,
+  "organs": ["肺・気管支", "中枢神経", "咽頭・頸部", "眼", "耳・鼻"],
+  "tags": ["stack3_is_plus1"],
+  "maxCopies": 3
+},
+  {
+    "id": "MCAT",
+    "name": "モラクセラ",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支","耳・鼻"],
+    "maxCopies": 3
+  },
+  {
+    "id": "ECOLI",
+    "name": "大腸菌",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["尿路","腸管","肝胆道","血液"],
+    "maxCopies": 3
+  },
+  {
+    "id": "KLEB",
+    "name": "クレブシエラ",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支","尿路","腸管","肝胆道","血液","眼"],
+    "maxCopies": 3
+  },
+  {
+  "id": "SAUR",
+  "name": "黄色ブドウ球菌",
+  "category": "細菌",
+  "type": "infection",
+  "cost": 1,
+  "is": 1,
+  "organs": ["血液","皮膚","肺・気管支","眼","骨・関節・筋肉"],
+  "tags": [
+    "stack_2:MRSA",
+    "bacteremia_allows_Heart",
+    "CVC_allows_Heart",
+    "blood_presence_allows_Heart",
+    "heart_disease_allows_Heart",
+    "raw_food_allows_Abdomen",
+    "post_viral_lung_ok"
+  ],
+  "maxCopies": 3,
+  "notes": "血液・皮膚・肺・眼に感染。生もの摂取で腸管感染可能。菌血症・CVC・心疾患・血液感染で心臓感染可。"
+},
+  {
+  "id": "CONS",
+  "name": "コアグラーゼ陰性ブドウ球菌",
+  "category": "細菌",
+  "type": "infection",
+  "cost": 1,
+  "is": 1,
+  "organs": ["血液","皮膚","眼"],
+  "tags": [
+    "CVC_allows_Blood",
+    "heart_disease_allows_Heart",
+    "surgery_allows_Skin"
+  ],
+  "maxCopies": 3,
+  "notes": "CVCまたは皮膚損傷で感染。"
+},
+  {
+  "id": "ENTERO",
+  "name": "エンテロコッカス",
+  "category": "細菌",
+  "type": "infection",
+  "cost": 1,
+  "is": 1,
+  "organs": ["血液","尿路","肝胆道","腸管","心臓"],
+  "tags": ["stack_2:RESIST_ALL_EXCEPT_VCM"],
+  "maxCopies": 3
+},
+  {
+    "id": "FUSO",
+    "name": "フゾバクテリウム",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["咽頭・頸部","肺・気管支"],
+    "tags": ["anaerobe","abscess+bacteremia:Lemierre(+3)"],
+    "maxCopies": 3
+  },
+  {
+  "id": "MYCO",
+  "name": "マイコプラズマ",
+  "category": "細菌",
+  "type": "infection",
+  "cost": 1,
+  "is": 1,
+  "organs": ["肺・気管支"],
+  "tags": ["stack_2:macrolide_resistant"],
+  "maxCopies": 3
+},
+  {
+  "id": "CHLAM",
+  "name": "クラミジア",
+  "category": "細菌",
+  "type": "infection",
+  "cost": 0,
+  "is": 1,
+  "organs": ["尿路","咽頭・頸部","眼","生殖器"],
+  "tags": ["STD_trachomatis_cost0:PharynxNeck|Urine|UterineAdnexa|Eye"],
+  "maxCopies": 3,
+  "notes": "性感染症カードがある場合に出せる。"
+},
+  {
+    "id": "LEGIO",
+    "name": "レジオネラ",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 2,
+    "is": 2,
+    "organs": ["肺・気管支"],
+    "tags": ["pontiac_non_specific_if_lung_coinfected"],
+    "maxCopies": 3
+  },
+  {
+    "id": "PAE",
+    "name": "緑膿菌",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 2,
+    "organs": ["肺・気管支","尿路","血液","眼","耳・鼻"],
+    "tags": ["immune_deficit_ok","trap_face_down_cost0_on_abx","post_surgery_allows_Skin|Abdomen|CNS"],
+    "maxCopies": 3
+  },
+  {
+    "id": "ENB",
+    "name": "エンテロバクター",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支", "尿路","腸管","肝胆道"],
+    "maxCopies": 3
+  },
+  {
+    "id": "SERR",
+    "name": "セラチア",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支","尿路"],
+    "maxCopies": 3
+  },
+  {
+    "id": "ABAU",
+    "name": "アシネトバクター",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 0,
+    "is": 1,
+    "organs": ["肺・気管支","皮膚"],
+    "tags": ["surgery_allows_Skin"],
+    "maxCopies": 3
+  },
+  {
+    "id": "CFRE",
+    "name": "シトロバクター",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支","尿路"],
+    "maxCopies": 3
+  },
+  {
+    "id": "BFRAG",
+    "name": "バクテロイデス",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["腸管","肝胆道"],
+    "tags": ["anaerobe"],
+    "maxCopies": 3
+  },
+  {
+    "id": "STREP",
+    "name": "溶連菌",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["皮膚","咽頭・頸部","血液"],
+    "tags": ["stack_3:GroupA+TSS_like(+2)"],
+    "maxCopies": 3
+  },
+  {
+    "id": "PEPTO",
+    "name": "ペプトストレプトコッカス",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支","中枢神経","咽頭・頸部","皮膚"],
+    "tags": ["anaerobe","animal_bite_allows_Skin"],
+    "maxCopies": 3
+  },
+  {
+  "id": "SALM",
+  "name": "サルモネラ",
+  "category": "細菌",
+  "type": "infection",
+  "cost": 1,
+  "is": 1,
+  "organs": ["腸管","血液"],
+  "tags": [
+    "subtype:TYPHOID",             
+    "reptile_contact_allows_Blood",
+    "stack_2:AORTITIS(+2)"],
+  "maxCopies": 3
+},
+  {
+    "id": "NGON",
+    "name": "淋菌",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["尿路","咽頭・頸部","眼","生殖器"],
+    "tags": ["STD_required"],
+    "maxCopies": 3
+  },
+  {
+    "id": "CAMP",
+    "name": "カンピロバクター",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 0,
+    "is": 1,
+    "organs": ["腸管"],
+    "tags": ["raw_food_required"],
+    "maxCopies": 3
+  },
+  {
+    "id": "SYPH",
+    "name": "梅毒",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["生殖器","中枢神経","皮膚","心臓"],
+    "tags": ["STD_required"],
+    "maxCopies": 3
+  },
+  {
+    "id": "BCER",
+    "name": "バチルス",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["血液","腸管","眼"],
+    "tags": ["raw_food_allows_Abdomen"],
+    "maxCopies": 3
+  },
+  {
+    "id": "NOC",
+    "name": "ノカルジア",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支","皮膚","中枢神経"],
+    "maxCopies": 3
+  },
+  {
+    "id": "ACTINO",
+    "name": "アクチノマイセス",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支","咽頭・頸部"],
+    "maxCopies": 3
+  },
+  {
+    "id": "PERT",
+    "name": "百日咳",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支"],
+    "maxCopies": 3
+  },
+  {
+    "id": "NMEN",
+    "name": "髄膜炎菌",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 2,
+    "is": 2,
+    "organs": ["中枢神経"],
+    "tags": ["travel_cost1"],
+    "maxCopies": 3
+  },
+  {
+    "id": "LIST",
+    "name": "リステリア",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 3,
+    "is": 2,
+    "organs": ["中枢神経","血液","腸管"],
+    "maxCopies": 3
+  },
+  {
+    "id": "CORNY",
+    "name": "コリネバクテリウム",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 0,
+    "is": 1,
+    "organs": ["血液"],
+    "tags": ["immune_deficit_or_CVC_required"],
+    "maxCopies": 3
+  },
+  {
+  "id": "CDI",
+  "name": "クロストリジオイデス",
+  "category": "細菌",
+  "type": "infection",
+  "cost": 0,
+  "is": 2,
+  "organs": ["腸管"],
+  "tags": ["requires_opponent_abx_resolved", "not_removed_by_alcohol"],
+  "maxCopies": 3,
+  "notes": "抗菌薬使用後に発動。混合可。アルコール消毒では除去されない。"
+},
+{
+  "id": "CPERF",
+  "name": "クロストリジウム",
+  "category": "細菌",
+  "type": "infection",
+  "cost": 1,
+  "is": 1,
+  "organs": ["皮膚", "腸管"],
+  "tags": [
+    "Skin_stack3:gas_gangrene(+2)",
+    "raw_food_allows_Abdomen"
+  ],
+  "maxCopies": 3,
+  "notes": "皮膚に3枚でガス壊疽(IS+2)。生もの摂取歴があれば腸管に感染可（食中毒）。"
+},
+  {
+    "id": "PROT",
+    "name": "プロテウス",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["尿路"],
+    "maxCopies": 3
+  },
+  {
+    "id": "AERO",
+    "name": "エロモナス",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["腸管","皮膚"],
+    "tags": ["raw_fish_history_allows_Abdomen","Skin_stack3:necrotizing_fasciitis(+1)"],
+    "maxCopies": 3
+  },
+  {
+    "id": "PAST",
+    "name": "パスツレラ",
+    "category": "細菌",
+    "type": "infection",
+    "cost": 0,
+    "is": 1,
+    "organs": ["皮膚","骨・関節・筋肉"],
+    "tags": ["animal_contact_required"],
+    "maxCopies": 3
+  },
+  {
+  "id": "CAND",
+  "name": "カンジダ",
+  "category": "真菌",
+  "type": "infection",
+  "cost": 1,
+  "is": 1,
+  "organs": ["咽頭・頸部","血液","生殖器"],
+  "tags": [
+    "post_bacteremia_allows_Eye|Heart|BoneJointMuscle",
+    "CVC_allows_Blood",
+    "bacteremia_allows_Heart",
+    "CVC_allows_Heart",
+    "blood_presence_allows_Heart",
+    "heart_disease_allows_Heart"
+  ],
+  "maxCopies": 3,
+  "notes": "菌血症後に眼・心臓・骨関節感染可。菌血症・CVC・心疾患・血液感染で心臓感染可。"
+},
+  {
+    "id": "ASPG",
+    "name": "アスペルギルス",
+    "category": "真菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支","耳・鼻"],
+    "tags": ["Lung_stack3:IPA(+2)"],
+    "maxCopies": 3
+  },
+  {
+    "id": "CRYP",
+    "name": "クリプトコッカス",
+    "category": "真菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支","中枢神経"],
+    "maxCopies": 3
+  },
+  {
+    "id": "PCP",
+    "name": "ニューモシスチス",
+    "category": "真菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 2,
+    "organs": ["肺・気管支"],
+    "tags": ["immune_deficit_required"],
+    "maxCopies": 3
+  },
+  {
+    "id": "MUCOR",
+    "name": "ムーコル",
+    "category": "真菌",
+    "type": "infection",
+    "cost": 1,
+    "is": 2,
+    "organs": ["肺・気管支","耳・鼻"],
+    "tags": ["immune_deficit_required"],
+    "maxCopies": 3
+  },
+  {
+    "id": "FLU",
+    "name": "インフルエンザウイルス",
+    "category": "ウイルス",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["咽頭・頸部","肺・気管支","中枢神経","心臓"],
+    "tags": ["immediate_combo:SPN|HINF|SAUR_cost-1_to_lung","unique_on_board:1"],
+    "maxCopies": 3
+  },
+  {
+    "id": "COVID",
+    "name": "COVID-19",
+    "category": "ウイルス",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["咽頭・頸部","肺・気管支","心臓"],
+    "tags": ["immediate_combo:ASPG_cost-1_to_lung","unique_on_board:1"],
+    "maxCopies": 3
+  },
+  {
+    "id": "DENGUE",
+    "name": "デング熱ウイルス",
+    "category": "ウイルス",
+    "type": "infection",
+    "cost": 0,
+    "is": 1,
+    "organs": ["血液"],
+    "tags": ["travel_required","unique_on_board:1"],
+    "maxCopies": 3
+  },
+  {
+    "id": "CMV",
+    "name": "サイトメガロウイルス",
+    "category": "ウイルス",
+    "type": "infection",
+    "cost": 1,
+    "is": 1,
+    "organs": ["肺・気管支","眼","腸管","肝胆道"],
+    "tags": ["immune_deficit_required","unique_on_board:1"],
+    "maxCopies": 3
+  },
+  {
+  "id": "INF_STENOTROPHOMONAS",
+  "name": "マルトフィリア",
+  "category": "細菌",
+  "type": "infection",
+  "cost": 1,
+  "is": 1,
+  "organs": ["肺・気管支", "血液"],
+  "tags": ["immune_deficit_required"],
+  "notes": "免疫不全状態でのみ場に出せる。βラクタム系全般に耐性を持ち、ST合剤およびミノマイシンに感受性を示す。"
+}
+]

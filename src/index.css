@@ -1,0 +1,67 @@
+/* === Tailwind v4: これだけでOK === */
+@import "tailwindcss";
+
+/* ここからは任意の微調整（必要最低限） */
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  /* 画面を中央固定してしまう旧CSSを撤去して、アプリ全体を伸ばせるようにする */
+  /* place-items: center; ← これがUI崩れの主因なので削除 */
+  /* 共有の下地色（お好みで）： */
+  background-color: #f8fafc; /* = tailwindのslate-50 に近い */
+  color: #0f172a; /* = slate-900 に近い */
+}
+
+/* Tailwindを使うので、ボタン見た目はユーティリティで作るのが基本。
+   ただしブラウザ初期値に合わせたいなら最低限のリセットだけ。 */
+button {
+  font: inherit;
+}
+
+@keyframes hit-shake-left {
+  0%   { transform: translateX(0); }
+  20%  { transform: translateX(-8px); }
+  40%  { transform: translateX(8px); }
+  60%  { transform: translateX(-6px); }
+  80%  { transform: translateX(6px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes hit-shake-right {
+  0%   { transform: translateX(0); }
+  20%  { transform: translateX(8px); }
+  40%  { transform: translateX(-8px); }
+  60%  { transform: translateX(6px); }
+  80%  { transform: translateX(-6px); }
+  100% { transform: translateX(0); }
+}
+
+.hit-shake-left {
+  animation: hit-shake-left 0.4s ease-in-out;
+}
+
+.hit-shake-right {
+  animation: hit-shake-right 0.4s ease-in-out;
+}
+
+.cure-pop {
+  animation: cure-pop 0.8s ease-out forwards;
+}
+
+@keyframes cure-pop {
+  0% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}

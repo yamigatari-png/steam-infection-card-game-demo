@@ -1,0 +1,129 @@
+[
+  { "id": "ASSIST_DRAINAGE", "name": "ドレナージ", "type": "assist", "cost": 2,
+  "face_down": false,
+  "effect": "膿瘍化／胆道炎／ガス壊疽のいずれかがあればISを2下げる。さらに胸膜炎と腹膜炎を捨てる。"
+},
+  { "id": "ASSIST_HOSPITAL_INFECTION_CONTROL", "name": "院内感染対策", "type": "assist", "cost": 1,
+    "face_down": false,
+    "effect": "互いの手札にあるブドウ球菌/ＣＤＩを捨てる（場の感染は不変）。"
+  },
+  { "id": "ASSIST_NEEDLE_STICK", "name": "針刺し事故", "type": "assist", "cost": 1,
+    "face_down": false,
+    "effect": "自分の手札を全て捨て、同数ドロー。"
+  },
+  { "id": "ASSIST_ANTIBIOGRAM", "name": "アンチバイオグラム", "type": "assist", "cost": 1,
+    "face_down": false,
+    "effect": "山上5枚を引き、その中の細菌/ウイルスだけ手札へ。残りは戻してシャッフル。"
+  },
+  {
+  "id": "ASSIST_KILLED_GERM",
+  "name": "死菌",
+  "type": "assist",
+  "cost": 2,
+  "deckLimit": 1,
+  "face_down": false,
+  "effect": "自分の場の感染カード1枚を選び、メディカルペールに捨てる。"
+},
+  { "id": "ASSIST_HAND_WASHING", "name": "手洗い", "type": "assist", "cost": 1,
+    "face_down": false,
+    "effect": "相手の伏せカード1枚をランダムに除去。"
+  },
+  { "id": "ASSIST_ALCOHOL", "name": "アルコール消毒", "type": "assist", "cost": 2,
+    "face_down": false,
+    "effect": "相手の手札から感染カード1枚を除去（相手は手札公開）。"
+  },
+  { "id": "VACCINE_SPN", "name": "肺炎球菌ワクチン", "type": "assist", "cost": 0,
+    "face_down": true,
+    "effect": "1度だけ相手の肺炎球菌(SPN)の感染を無効化。使用後捨て札。"
+  },
+  { "id": "VACCINE_FLU", "name": "インフルエンザワクチン", "type": "assist", "cost": 0,
+    "face_down": true,
+    "effect": "1度だけ相手のインフルエンザ(FLU)の感染を無効化。使用後捨て札。"
+  },
+  { "id": "VACCINE_COVID", "name": "COVID-19ワクチン", "type": "assist", "cost": 0,
+    "face_down": true,
+    "effect": "1度だけ相手のCOVID-19(COVID)の感染を無効化。使用後捨て札。"
+  },
+  { "id": "ASSIST_ICU", "name": "ICU入室", "type": "assist", "cost": 3,
+    "face_down": false,"deckLimit": 1,
+    "effect": "自分の任意の感染臓器1つを治癒。"
+  },
+  { "id": "ASSIST_ISOLATION", "name": "病原体隔離", "type": "assist", "cost": 0,
+    "face_down": true,
+    "effect": "次に相手が出す感染カード1枚を無効化し捨てる（強制発動）。"
+  },
+  { "id": "ASSIST_ABX_STEWARDSHIP", "name": "抗菌薬適正使用", "type": "assist", "cost": 1,
+    "face_down": false,
+    "effect": "互いに山札の抗菌薬カードをランダムに１枚選び、手札に加える。"
+  },
+  { "id": "ASSIST_CULTURE", "name": "培養検査", "type": "assist", "cost": 2,
+    "face_down": false,
+    "effect": "山上3枚を見て感染1枚を手札へ。残り戻してシャッフル。"
+  },
+  { "id": "ASSIST_PROLONGED_HOSP", "name": "入院延長", "type": "assist", "cost": 1,
+    "face_down": false,
+    "effect": "相手の山上2枚を捨てる。"
+  },
+  { "id": "ASSIST_INFECTION_CONTROL_MONTH", "name": "感染制御強化月間", "type": "assist", "cost": 1, "deckLimit": 1,
+    "face_down": false,
+    "effect": "相手は次のターンのみ感染カードを出せない。"
+  },
+  {
+  "id": "ASSIST_HEALTHCARE_COLLAPSE",
+  "name": "医療崩壊",
+  "type": "assist",
+  "cost": 3,
+  "face_down": false,
+  "tags": ["once_per_game_global", "all_organs_is_plus1"],
+  "effect": "全プレイヤーの重症化カードによるISを＋1する。このカードは、両プレイヤーを通じて1ゲームに1回のみ使用できる。"
+},
+  {
+  "id": "ASSIST_STEROID_PULSE",
+  "name": "ステロイド治療",
+  "type": "assist",
+  "cost": 1,
+  "face_down": false,
+  "effect": "自身のISを−1。"
+},
+  { "id": "ASSIST_HOSPITAL_CLUSTER", "name": "院内クラスター", "type": "assist", "cost": 2,
+    "face_down": false,
+    "effect": "両プレイヤーの伏せている抗菌薬カードをすべて除去する。"
+  },
+  { "id": "ASSIST_CONFERENCE", "name": "カンファレンス", "type": "assist", "cost": 1,
+    "face_down": false,
+    "effect": "2ドロー。今ターンは感染カードを出せない。"
+  },
+  {
+  "id": "ASSIST_TBCAT",
+  "name": "てべ猫",
+  "type": "assist",
+  "face_down": false,
+  "deckLimit": 1,
+  "effect": "効果なし。",
+  "tags": ["unplayable"]
+},
+  {
+  "id": "ASSIST_MASTER_CORE",
+  "name": "老師の魔素核",
+  "type": "assist",
+  "cost": 3,
+  "face_down": false,
+  "effect": "互いの重症化ゾーンにあるカードをすべてリセットする。"
+},
+{
+  "id": "ASSIST_DR",
+  "name": "遊んでないで仕事しなさい！",
+  "type": "assist",
+  "face_down": false,
+  "deckLimit": 1,
+  "effect": "このカードが出された時点で先手プレイヤー（人間側）の負けとなる。"
+},
+{
+  "id": "ASSIST_REVIVE",
+  "name": "死者蘇生",
+  "type": "assist",
+  "cost": 3,
+  "face_down": false,
+  "effect": "効果なし。"
+}
+]

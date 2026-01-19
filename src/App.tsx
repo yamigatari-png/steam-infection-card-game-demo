@@ -1,0 +1,7206 @@
+import React, { useEffect, useRef, useState, useLayoutEffect } from "react";
+import infectionCards from "./data/infection_cards.json";
+import severityCards from "./data/severity_cards.json";
+import allergyCards from "./data/allergy_cards.json";
+import antibioticCards from "./data/antibiotic_cards.json";
+import assistCards from "./data/assist_cards.json";
+import {
+  isAbxEffectiveAgainstTrap,
+  isAbxEffectiveAgainstInfection,
+} from "./logic/abx_spectrum";
+import type { AssistId, AssistTargetKind, PendingAssist } from "./types/assist.ts";
+
+// 🔹 型だけを import（こちらは type 専用）
+import type {
+  Organ,Card,CardType,Slot,PlayerFlags,Player,Winner,InitStep,PendingTrap, Game,
+} from "./types/game";
+
+import {
+  ORGANS,
+  ORG_CODE_TO_JP,
+  ORG_JP_TO_CODE,
+} from "./types/game";
+
+// ✅ UI
+import GameBoardWithModals from "./UI/GameBoardWithModals";
+
+import { StoryTestScreen } from "./UI/story/StoryTestScreen";
+import { StoryPlayer } from "./UI/story/StoryPlayer";
+import type { BattleRequest } from "./logic/story/storyTypes";
+import { cardImagePathByType, withBase } from "./UI/assets";
+import { getStage } from "./config/stages";
+import { getEnemyDeck } from "./config/enemyDecks";
+import { DeckBuildScreen } from "./UI/DeckBuildScreen";
+import { KartekoScreen } from "./UI/KartekoScreen";
+import { loadStoryState, clearStoryState } from "./logic/story/storyStorage";
+
+const asset = (p: string) => import.meta.env.BASE_URL + p.replace(/^\//, "");
+
+const IMG_BOOT_LOGO  = asset("assets/ui/boot_logo.png");
+const IMG_TITLE_BG   = asset("assets/ui/title_bg.png");
+const IMG_TITLE_LOGO = asset("assets/ui/title_logo.png");
+const BGM_OPENING = asset("assets/bgm/オープニング.wav");
+const SE_UI_TAP   = asset("assets/se/UI_TAP.wav");
+const LS_AUDIO_UNLOCKED = "regulea_audio_unlocked_v1";
+const LS_ACTIVE_DECK_INDEX = "icg_active_deck_index_v1";
+
+type AppMode =
+  | "BOOT"
+  | "TITLE"
+  | "NAME"
+  | "EASY_PROMPT"
+  | "STORY"
+  | "TUTORIAL"
+  | "DECKBUILD"
+  | "BATTLE"
+  | "REWARD"
+  | "BABEL"
+  | "KARTEKO" 
+  | "SETTINGS";
+
+//デバック用
+const AI_DISABLED = false;
+
+// App.tsx（上の方）に追加
+const ALL_CARDS_BY_ID: Record<string, any> = (() => {
+  const lists: any[] = [];
+  try { lists.push(...(infectionCards as any[])); } catch {}
+  try { lists.push(...(severityCards as any[])); } catch {}
+  try { lists.push(...(antibioticCards as any[])); } catch {}
+  try { lists.push(...(assistCards as any[])); } catch {}
+  try { lists.push(...(allergyCards as any[])); } catch {}
+
+  const map: Record<string, any> = {};
+  for (const c of lists) {
+    const id = String(c?.id ?? "");
+    if (!id) continue;
+    map[id] = c;
+  }
+  return map;
+})();
+
+// ===== Title / Profile / Loop =====
+const LS_PLAYER_NAME = "regulea_player_name_v1";     // string
+const LS_EASY_MODE   = "regulea_easy_mode_v1";       // "1" | "0"
+const LS_HAS_BOOTED  = "regulea_has_booted_v1";      // "1" = 2回目以降
+const LS_LOOP_COUNT  = "regulea_loop_count_v1";      // number(string)
+
+// ===== Story save (週ごとに分ける：事故防止) =====
+const LS_STORY_W1 = "regulea_story_state_w1_v1";
+const LS_STORY_W2 = "regulea_story_state_w2_v1";
+
+// === Collection / NEW persistence (A案) ===
+const LS_OWNED = "regulea_owned_v1";
+const LS_NEW   = "regulea_new_v1";
+const LS_DECKS = "regulea_decks_v1"; // 任意（デッキ保存）
+
+// ===== Karteko (re-battle unlocks) =====
+const LS_KARTEKO_UNLOCKED = "regulea_karteko_unlocked_v1"; // number[]
+
+const STARTER_IDS: string[] = [
+  // ここに「最初に所持させたいカードID」
+  "SPN","SPN","SPN", "HINF", "HINF","HINF","SAUR","SAUR","SAUR","STREP","STREP","STREP","ECOLI","ECOLI","ECOLI","KLEB","KLEB","KLEB","PAE","PAE","PAE","CAND","CAND","CAND",
+  "AMP","CEZ","CTRX",
+  "SEV_ABSCESS","SEV_ABSCESS","SEV_ABSCESS","SEV_BACTEREMIA_SIMPLE","STATE_MIX","STATE_MIX","immunodeficiency",
+  "ASSIST_NEEDLE_STICK","ASSIST_NEEDLE_STICK","ASSIST_NEEDLE_STICK","ASSIST_HAND_WASHING","ASSIST_HAND_WASHING","ASSIST_HAND_WASHING",
+];
+const DEFAULT_DECK_NAME = "Starter Deck";
+
+// Ctrl+F: STARTER_DECK / initialDeck / createInitialDeck あたりの近くに置く
+
+const STARTER_DECK_COUNTS: Record<string, number> = {
+  // === 3枚（重要10菌）===
+  SPN: 3,
+  SAUR: 3,
+  ECOLI: 3,
+  KLEB: 3,
+  HINF: 3,
+  STREP: 3,
+  PAE: 3,
+  CAND: 3,
+
+  // === 1-2枚（あなたの指定）===
+  AMP: 1,
+  CEZ: 1,
+  CTRX: 1,
+  SEV_ABSCESS: 3,
+  SEV_BACTEREMIA_SIMPLE: 1,
+  STATE_MIX: 2,
+  immunodeficiency: 1,
+
+  // === assist ===
+  ASSIST_NEEDLE_STICK: 3,
+  ASSIST_HAND_WASHING: 3,
+};
+
+// 既存の「idからカード実体を作る関数」を使ってOK
+// 例: makeCardById(id) / getCardById(id) / createCardFromId(id) 等
+function buildStarterDeck(makeCardById: (id: string) => Card): Card[] {
+  const deck: Card[] = [];
+
+  for (const [id, n] of Object.entries(STARTER_DECK_COUNTS)) {
+    for (let i = 0; i < n; i++) deck.push(makeCardById(id));
+  }
+
+  if (deck.length !== 40) {
+    throw new Error(`Starter deck must be 40 cards, got ${deck.length}`);
+  }
+
+  return deck;
+}
+
+function buildStarterDeckSeeded(makeCardById: (id: string) => Card, seed: number): Card[] {
+  const deck = buildStarterDeck(makeCardById);
+  const rand = makeRand(seed);
+  shuffleInPlace(deck, rand);
+  return deck;
+}
+
+type OwnedMap = Record<string, number>;
+type NewMap = Record<string, true>;
+type DeckDef = { name: string; ids: string[] };
+
+function safeJsonParse<T>(raw: string | null, fallback: T): T {
+  try {
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function loadOwned(): OwnedMap {
+  return safeJsonParse<OwnedMap>(localStorage.getItem(LS_OWNED), {});
+}
+function saveOwned(m: OwnedMap) {
+  localStorage.setItem(LS_OWNED, JSON.stringify(m));
+}
+
+function loadNewMap(): NewMap {
+  return safeJsonParse<NewMap>(localStorage.getItem(LS_NEW), {});
+}
+function saveNewMap(m: NewMap) {
+  localStorage.setItem(LS_NEW, JSON.stringify(m));
+}
+
+function loadDecks(): DeckDef[] {
+  return safeJsonParse<DeckDef[]>(localStorage.getItem(LS_DECKS), []);
+}
+function loadActiveDeckIndex(): number {
+  const n = Number(localStorage.getItem(LS_ACTIVE_DECK_INDEX) ?? "0");
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+}
+function saveDecks(list: DeckDef[]) {
+  localStorage.setItem(LS_DECKS, JSON.stringify(list));
+}
+
+function loadKartekoUnlocked(): number[] {
+  return safeJsonParse<number[]>(localStorage.getItem(LS_KARTEKO_UNLOCKED), []);
+}
+function saveKartekoUnlocked(list: number[]) {
+  localStorage.setItem(LS_KARTEKO_UNLOCKED, JSON.stringify(list));
+}
+function markKartekoUnlocked(stageId: number) {
+  const cur = loadKartekoUnlocked();
+  if (cur.includes(stageId)) return;
+  saveKartekoUnlocked([...cur, stageId]);
+}
+
+// Ctrl+F: ensureStarterInitialized
+// Ctrl+F: ensureStarterInitialized
+// Ctrl+F: ensureStarterInitialized
+function ensureStarterInitialized() {
+  // 1) Owned（所持枚数）
+  const owned = (loadOwned() ?? {}) as OwnedMap;
+
+  // ✅ 重要：Owned が空でなくても「スターター分が欠けてたら補完」する
+  //    - 既存の獲得枚数は維持（上書きしない）
+  //    - 欠けてるIDだけ追加
+  let ownedChanged = false;
+  for (const [id, n] of Object.entries(STARTER_DECK_COUNTS)) {
+    const need = Math.max(0, Number(n) || 0);
+    const cur = Math.max(0, Number((owned as any)[id]) || 0);
+    if (cur < need) {
+      (owned as any)[id] = need; // ★最低保証（スターターより少ない場合のみ底上げ）
+      ownedChanged = true;
+    }
+  }
+  if (ownedChanged) {
+    saveOwned(owned);
+  }
+
+  // 2) NEW（初回だけスターターを new 扱いにしたいなら）
+  //    ※「スターターが表示されない」原因が NEW フィルタの可能性もあるので、
+  //      “NEWが空なら”だけ立てる（既存のNEWは壊さない）
+  const newMap = (loadNewMap?.() ?? {}) as NewMap; // loadNewMap が無い場合はこの行を消してOK
+  const newIsEmpty = !newMap || Object.keys(newMap).length === 0;
+
+  if (newIsEmpty) {
+    const initNew: NewMap = {};
+    for (const id of Object.keys(STARTER_DECK_COUNTS)) {
+      initNew[id] = true;
+    }
+    saveNewMap(initNew);
+  }
+
+  // 3) Decks（保存デッキ）も最低限保証する（壊れてたら修復）
+  const decks = loadDecks();
+
+  const makeStarterIds = (): string[] => {
+    const ids: string[] = [];
+    for (const [id, n] of Object.entries(STARTER_DECK_COUNTS)) {
+      for (let i = 0; i < (Number(n) || 0); i++) ids.push(id);
+    }
+    // ★ 40枚固定の前提があるならここでチェック（違ったら STARTER_DECK_COUNTS が壊れてる）
+    // if (ids.length !== 40) console.warn("[Starter] ids.length=", ids.length);
+    return ids;
+  };
+
+  const starterIds = makeStarterIds();
+
+  if (!decks || decks.length === 0) {
+    saveDecks([{ name: DEFAULT_DECK_NAME, ids: starterIds }]);
+    return;
+  }
+
+  const idx = decks.findIndex(d => d?.name === DEFAULT_DECK_NAME);
+  if (idx >= 0) {
+    const cur = decks[idx];
+    const bad = !Array.isArray(cur?.ids) || cur.ids.length === 0;
+    if (bad) {
+      const next = [...decks];
+      next[idx] = { ...cur, name: DEFAULT_DECK_NAME, ids: starterIds };
+      saveDecks(next);
+    }
+    return;
+  }
+
+  // Starter Deck が無いなら先頭に追加
+  saveDecks([{ name: DEFAULT_DECK_NAME, ids: starterIds }, ...decks]);
+}
+
+function addOwnedCard(id: string, add = 1) {
+  const owned = loadOwned();
+
+  const prev = Math.max(0, owned[id] ?? 0);
+  const next = Math.max(0, prev + add);
+  owned[id] = next;
+  saveOwned(owned);
+
+  // NEW: 0→>0 になった瞬間だけ立てる
+  if (prev === 0 && next > 0) {
+    const nw = loadNewMap();
+    nw[id] = true;
+    saveNewMap(nw);
+  }
+}
+
+function pickRewardCardId(rand: () => number): string {
+  // 例：rewardは infection/antibiotic/assist/severity を混ぜる（allergyは除外）
+  const pool = CARD_POOL_ALL.filter((c: any) => {
+    const id = String(c?.id ?? "");
+    if (!id) return false;
+    if (c?.type === "allergy") return false;
+
+    // system hidden を雑に除外（タグ or subtype）
+    const tags = c?.tags ?? [];
+    if (Array.isArray(tags) && tags.includes("system_hidden")) return false;
+    if (c?.subtype === "system") return false;
+
+    return true;
+  });
+
+  if (pool.length === 0) return "SPN"; // 最悪の保険
+
+  const idx = Math.floor(rand() * pool.length);
+  return String((pool[idx] as any).id);
+}
+
+function grantBattleRewardCards(n: number, seed: number) {
+  const rand = makeRand(seed);
+  for (let i = 0; i < n; i++) {
+    const id = pickRewardCardId(rand);
+    addOwnedCard(id, 1);
+  }
+}
+
+function isCardNew(id: string): boolean {
+  const nw = loadNewMap();
+  return !!nw[id];
+}
+
+function clearCardNew(id: string) {
+  const nw = loadNewMap();
+  if (nw[id]) {
+    delete nw[id];
+    saveNewMap(nw);
+  }
+}
+function clearAllNew() {
+  saveNewMap({});
+}
+
+type PlayerIndex = 0 | 1;
+
+function otherPlayer(i: PlayerIndex): PlayerIndex {
+  return i === 0 ? 1 : 0;
+}
+
+// === AI PROFILE SETTINGS ===
+type AIProfile = {
+  greed_infect: number;
+  use_severity: number;
+  use_state_mix: number;
+  abx_aggression: number;
+  save_cost_for_abx: number;
+  trap_awareness: number;
+  denial_weight: number;
+  rollout_depth: 0 | 1 | 2;
+  randomness: number;
+};
+
+// ==============================
+// Ctrl+F: EASY_MODE_DELTA
+// ==============================
+const EASY_DELTA: Pick<AIProfile, "greed_infect" | "use_severity" | "abx_aggression" | "denial_weight" | "randomness"> = {
+  greed_infect: -0.20,
+  use_severity: -0.20,
+  abx_aggression: -0.20,
+  denial_weight: -0.10,
+  randomness: +0.10,
+};
+
+function clamp01(x: number): number {
+  if (!Number.isFinite(x)) return 0;
+  return Math.max(0, Math.min(1, x));
+}
+
+function applyEasyDelta(base: AIProfile, isEasy: boolean): AIProfile {
+  if (!isEasy) return base;
+
+  return {
+    ...base,
+    greed_infect: clamp01(base.greed_infect + EASY_DELTA.greed_infect),
+    use_severity: clamp01(base.use_severity + EASY_DELTA.use_severity),
+    abx_aggression: clamp01(base.abx_aggression + EASY_DELTA.abx_aggression),
+    denial_weight: clamp01(base.denial_weight + EASY_DELTA.denial_weight),
+    randomness: clamp01(base.randomness + EASY_DELTA.randomness),
+  };
+}
+
+// Ctrl+F: AI_PROFILE_FROM_GAME
+function getAIProfileFromGame(g: Game, isEasyModeOn: boolean): AIProfile {
+  const lvl = Number((g as any)?.aiLevel ?? 10);
+  const base = getAIProfile(Number.isFinite(lvl) ? lvl : 10);
+  return applyEasyDelta(base, isEasyModeOn);
+}
+
+function getAIProfile(level: number): AIProfile {
+  const base: AIProfile = {
+    greed_infect: 0.6,
+    use_severity: 0.3,
+    use_state_mix: 0.2,
+    abx_aggression: 0.2,
+    save_cost_for_abx: 0.3,
+    trap_awareness: 0.1,
+    denial_weight: 0.1,
+    rollout_depth: 0,
+    randomness: 0.2,
+  };
+
+  switch (level) {
+  case 1:  return { ...base, greed_infect: 0.40, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.40 };
+  case 2:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.35 };
+  case 3:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.30 };
+  case 4:  return { ...base, greed_infect: 0.55, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.25 };
+  case 5:  return { ...base, greed_infect: 0.55, use_severity: 0.10, abx_aggression: 0.20, denial_weight: 0.05, randomness: 0.25 };
+  case 6:  return { ...base, greed_infect: 0.60, use_severity: 0.20, abx_aggression: 0.25, denial_weight: 0.05, randomness: 0.20 };
+  case 7:  return { ...base, greed_infect: 0.60, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.10 };
+  case 8:  return { ...base, greed_infect: 0.65, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.05 };
+  case 9:  return { ...base, greed_infect: 0.65, use_severity: 0.20, abx_aggression: 0.40, denial_weight: 0.05, randomness: 0.05 };
+  case 10: return { ...base, greed_infect: 0.65, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.10, randomness: 0.05, rollout_depth: 1 };
+  case 11: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 12: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 13: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 14: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 15: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 16: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 17: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 18: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 19: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 20: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 21: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 22: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 23: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 24: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 25: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 26: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 27: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 28: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  
+
+
+
+
+
+  case 99: return { ...base, greed_infect: 0.95, use_severity: 0.85, abx_aggression: 0.90, denial_weight: 0.60, randomness: 0.00, rollout_depth: 2 };
+  default: return base;
+}
+}
+
+// --- RNG（決定論） ---
+function mulberry32(a: number) {
+  return function () {
+    let t = (a += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeRand(seed: number): () => number {
+  return mulberry32(seed >>> 0);
+}
+function shuffleInPlace<T>(arr: T[], rand: () => number) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+function cloneGame(g: Game): Game {
+  const c = JSON.parse(JSON.stringify(g)) as Game;
+  c.rand = g.rand;
+  return c;
+}
+
+// ② organs の文字列が「英/日」どちらで来ても内部コードに正規化
+function normalizeOrganString(s: string):
+  keyof typeof ORG_CODE_TO_JP | null {
+  if (s in ORG_CODE_TO_JP) return s as keyof typeof ORG_CODE_TO_JP;
+  const hit = Object.entries(ORG_CODE_TO_JP)
+    .find(([_, jp]) => jp === s)?.[0];
+  return (hit ?? null) as any;
+}
+
+// ③ 日本語の Organ を内部コード配列に変換（比較用）
+function toCodeArray(organs: (Organ | string)[] | undefined):
+  (keyof typeof ORG_CODE_TO_JP)[] {
+  if (!organs) return [];
+  const arr = organs
+    .map(x => normalizeOrganString(String(x)))
+    .filter((v): v is keyof typeof ORG_CODE_TO_JP => !!v);
+  return arr;
+}
+
+// 《膿瘍化(SEV_ABSCESS)の対象外リスト》
+const ABSCESS_EXCLUDED_IDS = new Set<string>([
+  "FLU","COVID","DENGUE","CMV","TET","PERT","SYPH","NGON","LEPT","CAMP","CDI",
+]);
+
+// 血液スロットに感染が1枚でもあるか
+function hasAnyBloodInfection(p: Player): boolean {
+  return (p.field["血液"]?.infections?.length ?? 0) > 0;
+}
+
+// ✅ 追加：血液に「指定ID」の感染があるか
+function hasBloodInfectionOf(p: Player, id: string): boolean {
+  return (p.field["血液"]?.infections ?? []).some((c: any) => String(c?.id ?? "") === id);
+}
+
+// ✅ 追加：「この菌」に対して血流感染が成立しているか
+// - 菌血症カード(bacteremiaActive)があれば全体許可（既存仕様）
+// - それ以外は「血液に同じ菌がいる」時だけ
+function hasBloodstreamFor(p: Player, cardOrId: Card | string): boolean {
+  const id = typeof cardOrId === "string" ? cardOrId : String((cardOrId as any)?.id ?? "");
+  if (!id) return false;
+  return !!p.flags?.bacteremiaActive || hasBloodInfectionOf(p, id);
+}
+
+// === mix capacity helpers ===
+function distinctSpeciesCount(slot: Slot): number {
+  const ids = new Set(slot.infections.map(ic => ic.id));
+  return ids.size;
+}
+
+function getMixCapacity(p: Player, organJP: Organ): number {
+  const slot = p.field[organJP];
+
+  // ベース：通常は2種まで、肝胆道だけ∞
+  let cap: number;
+  if (organJP === "肝胆道") {
+    cap = Infinity;
+  } else {
+    cap = 2;
+  }
+
+  // ★ 誤嚥性肺炎（SEV_ASPIRATION）があるなら肺の上限を3に
+if (organJP === "肺・気管支") {
+  const hasAspirationOnOrgan =
+    (slot.states ?? []).some((s: any) => String(s?.id ?? "") === "SEV_ASPIRATION");
+
+  const hasAspirationOnZone =
+    ((p.severityZone ?? []) as any[]).some((s: any) => String(s?.id ?? "") === "SEV_ASPIRATION");
+
+  if (hasAspirationOnOrgan || hasAspirationOnZone) {
+    cap = 3;
+  }
+}
+return cap;
+}
+
+// ===== LEGIO 同居ロック（内部state） =====
+const LEGIO_LOCK_PREFIX = "STATE_LEGIO_LOCK:";
+
+function getLegioLockId(slot: any): string | null {
+  const st = (slot.states ?? []).find((s: any) =>
+    typeof s?.id === "string" && s.id.startsWith(LEGIO_LOCK_PREFIX)
+  );
+  return st?.id ?? null;
+}
+
+function setLegioLock(slot: any, allowId: string) {
+  const states = (slot.states ??= []);
+
+  // 既存ロックがあれば消す（上書き）
+  for (let i = states.length - 1; i >= 0; i--) {
+    const id = String(states[i]?.id ?? "");
+    if (id.startsWith(LEGIO_LOCK_PREFIX)) states.splice(i, 1);
+  }
+
+  // 表示しない「内部state」を注入
+  states.push({
+    id: `${LEGIO_LOCK_PREFIX}${allowId}`,
+    name: "レジオネラ同居ロック",
+    type: "state",
+    subtype: "system",
+    cost: 0,
+    is: 0,
+    tags: ["system_hidden"],
+  } as any);
+}
+
+// ★ 溶連菌(STREP)スタックによる追加ISを計算
+function extraISFromStrepStacks(p: Player): number {
+  let bonus = 0;
+
+  for (const organ of ORGANS) {
+    const slot = p.field[organ];
+    if (!slot) continue;
+
+    const strepCount =
+      (slot.infections ?? []).filter(ic => ic.id === "STREP").length;
+
+    // 同じ臓器に STREP が3枚以上スタックしていれば +2
+    if (strepCount >= 3) {
+      bonus += 2;
+    }
+  }
+
+  return bonus;
+}
+
+// ★ レプトスピラ2枚スタック → IS +2（Weil 症）
+function extraISFromLeptStacks(p: Player): number {
+  let extra = 0;
+  for (const o of ORGANS) {
+    const cnt =
+      p.field[o]?.infections?.filter(ic => ic.id === "LEPT").length ?? 0;
+    if (cnt >= 2) {
+      // 2枚以上あればその臓器で +2（多臓器にあればそのぶん加算）
+      extra += 2;
+    }
+  }
+  return extra;
+}
+
+// ★ フゾバクテリウム（FUSO）
+//    咽頭・頸部での「膿瘍化 + 菌血症」→ Lemierre症候群（IS +3）
+function extraISFromFusoLemierre(p: Player): number {
+  const organ: Organ = "咽頭・頸部";
+  const slot = p.field[organ];
+  if (!slot) return 0;
+
+  // ① 咽頭・頸部に FUSO がいる
+  const hasFuso =
+    (slot.infections ?? []).some(ic => ic.id === "FUSO");
+
+  if (!hasFuso) return 0;
+
+  // ② 同じ臓器に SEV_ABSCESS（膿瘍化）が乗っている
+  const hasAbscess =
+    (slot.states ?? []).some(st => st.id === "SEV_ABSCESS");
+
+  if (!hasAbscess) return 0;
+
+  // ③ 菌血症あり（フラグ or 血液に感染）
+  const hasBacteremia =
+    !!p.flags?.bacteremiaActive || hasAnyBloodInfection(p);
+
+  if (!hasBacteremia) return 0;
+
+  // ★ Lemierre 症候群成立
+  return 3;
+}
+
+// ★ サルモネラ：生もの + 海外渡航歴 + 腸管SALM → IS +2
+function extraISFromSalmonellaTravel(p: Player): number {
+  // フラグが両方立っていないなら何もしない
+  if (!(p.flags?.ateRawFood && p.flags?.hasOverseasTravel)) {
+    return 0;
+  }
+
+  // 腸管にSALMが1枚以上あるか？
+  const hasGutSalmonella =
+    p.field["腸管"]?.infections?.some(ic => ic.id === "SALM") ?? false;
+
+  return hasGutSalmonella ? 2 : 0;
+}
+
+// ★ サルモネラ：血液にSALM2枚以上スタック → IS +2
+function extraISFromSalmonellaBacteremia(p: Player): number {
+  const bloodSlot = p.field["血液"];
+  if (!bloodSlot) return 0;
+
+  const salmCount =
+    bloodSlot.infections?.filter(ic => ic.id === "SALM").length ?? 0;
+
+  // 2枚以上スタックしていたら +2（何枚でも +2 固定）
+  return salmCount >= 2 ? 2 : 0;
+}
+
+function extraISFromAeroStacks(p: Player): number {
+  const skin = p.field?.["皮膚"];
+  const infections = skin?.infections ?? [];
+  const aeroCount = infections.filter(ic => ic?.id === "AERO").length;
+
+  // 皮膚で3枚以上のときだけ発動
+  return aeroCount >= 3 ? 2 : 0;
+}
+
+// ★ CPERF 皮膚3枚スタック → IS +2（ガス壊疽）
+function extraISFromCperfStacks(p: Player): number {
+  const skinSlot = p.field["皮膚"];
+  if (!skinSlot) return 0;
+
+  const count =
+    (skinSlot.infections ?? []).filter(ic => ic.id === "CPERF").length;
+
+  // 皮膚に CPERF が3枚以上あれば +2
+  if (count >= 3) {
+    return 2;
+  }
+  return 0;
+}
+
+// ★ プレイヤーの場に出ている KLEB 感染カードの枚数を数える（仕様：id === "KLEB" のみ）
+function countKlebOnField(p: Player): number {
+  let n = 0;
+  const field = (p as any).field ?? {};
+  for (const slot of Object.values(field) as any[]) {
+    const infs = slot?.infections ?? [];
+    for (const ic of infs) {
+      if (String(ic?.id ?? "") === "KLEB") n++;
+    }
+  }
+  return n;
+}
+
+// ★ String test：設置時にカードへ保存したスナップショット分だけ IS を加算（以後は増減しない）
+function extraISFromStringTestSnapshot(p: Player): number {
+  let bonus = 0;
+  for (const c of (p.severityZone ?? []) as any[]) {
+    if (String(c?.id ?? "") !== "SEV_STRING_TEST") continue;
+    bonus += Number(c?._stringTestKlebSnap ?? 0) || 0;
+  }
+  return Math.max(0, bonus);
+}
+
+function hasTraitOnFieldOrZone(p: Player, trait: string): boolean {
+  // severityZone
+  for (const s of (p.severityZone ?? [])) {
+    const tr = (s as any)?.applyTraits ?? [];
+    if (Array.isArray(tr) && tr.includes(trait)) return true;
+  }
+  // 各臓器の states
+  for (const o of ORGANS) {
+    for (const s of (p.field?.[o]?.states ?? [])) {
+      const tr = (s as any)?.applyTraits ?? [];
+      if (Array.isArray(tr) && tr.includes(trait)) return true;
+    }
+  }
+  return false;
+}
+
+function hasImmuneDeficit(p: Player): boolean {
+  const flags = (p.flags ??= {} as any);
+
+  // applyTraits（免疫不全カードなど）
+  if (hasTraitOnFieldOrZone(p, "immunodeficiency_state")) return true;
+
+  // フラグ互換
+  if (flags.immunodeficiency || flags.HIV) return true;
+  if (flags.immuneDeficit) return true;
+
+  return false;
+}
+
+
+// ★ 腸管の食中毒5種＋エロモナスをフラグで0化 + HIVで全感染コスト-1
+function getEffectiveCostForInfection(
+  p: Player,
+  card: Card,
+  organJP: Organ
+): number {
+  let cost = card.cost ?? 1;
+
+  // 生もの摂取歴あり + 腸管 + 特定菌なら 0 コスト
+  if (p?.flags?.ateRawFood && organJP === "腸管") {
+    const id = card.id;
+    if (
+      id === "CAMP" ||
+      id === "ECOLI" ||
+      id === "SALM" ||
+      id === "SAUR" ||
+      id === "CPERF" 
+    ) {
+      cost = 0;
+    }
+  }
+
+  // ✅ ウイルス直後1回コンボ（臓器非依存）：FLU→SPN/HINF/SAUR、COVID→ASPG
+const flags = (p.flags as any) ?? {};
+const comboTargets: string[] = flags.comboNextTargets ?? [];
+if (comboTargets.includes(card.id)) {
+  cost = Math.max(0, cost - 1);
+}
+
+  // ★ 粟粒結核/コスト軽減：TB は条件を満たせば cost=1（HIVで0になり得る）
+if (card.id === "TB") {
+  // 1) 既にアンロック済みなら常に cost<=1
+  if (p.flags?.tbMiliaryUnlocked) {
+    cost = Math.min(cost, 1);
+  } else {
+    // 2) 未アンロックでも「免疫不全＋菌血症」が揃っていれば cost<=1 で置ける
+    const bact =
+      !!p.flags?.bacteremiaActive ||
+      hasAnyBloodInfection(p) ||
+      (p.severityZone ?? []).some((c: any) => c?.id === "SEV_BACTEREMIA_SIMPLE"); // あるなら保険
+
+    if (hasImmuneDeficit(p) && bact) {
+      cost = Math.min(cost, 1);
+    }
+  }
+}
+
+  // ★ 海外渡航歴があると cost=1 で出せる菌
+  // return しない（他の補正も効かせる）
+  if (card.tags?.includes("travel_cost1") && p.flags?.hasOverseasTravel) {
+    cost = Math.min(cost, 1);
+  }
+
+  // ✅ 直後1回だけ肺コンボ：pending がある時だけ cost-1
+  if (organJP === "肺・気管支") {
+    const targets = p.flags?.lungComboNextTargets ?? [];
+    if (targets.includes(card.id)) {
+      cost = Math.max(0, cost - 1);
+    }
+  }
+
+  // HIV 基礎疾患が場にある場合：全感染カードのコスト -1（最低0）
+  const hasHIVState = (p.severityZone ?? []).some((c) => c.id === "STATE_HIV");
+  if (hasHIVState) {
+    cost = Math.max(0, cost - 1);
+  }
+
+  return cost;
+}
+
+/// JSONから読み込んだカードプール
+const CARD_POOL_INFECTION: Card[] = infectionCards as unknown as Card[];
+const CARD_POOL_SEVERITY:  Card[] = severityCards  as unknown as Card[];
+const CARD_POOL_ALLERGY:   Card[] = allergyCards   as unknown as Card[];
+const CARD_POOL_ABX:       Card[] = antibioticCards as unknown as Card[]; 
+const CARD_POOL_ASSIST:    Card[] = assistCards    as unknown as Card[];
+
+const CARD_POOL_ALL: Card[] = [
+  ...CARD_POOL_INFECTION,
+  ...CARD_POOL_SEVERITY,
+  ...CARD_POOL_ALLERGY,
+  ...CARD_POOL_ABX,
+  ...CARD_POOL_ASSIST,
+];
+
+// ★ アシストカードを一度きりで消費する共通関数
+function consumeAssistOnce(p: Player, source: "hand" | "facedown", index: number) {
+  let card: Card | undefined;
+
+  if (source === "hand") {
+    card = p.hand.splice(index, 1)[0];
+  } else {
+    card = p.facedown.splice(index, 1)[0];
+  }
+
+  if (card) {
+    // 効果を使い終わったら必ずメディカルペールへ
+    p.discard.push(card);
+  }
+}
+
+function deepClone<T>(obj: T): T {
+  try {
+    // @ts-ignore
+    if (typeof structuredClone === "function") return structuredClone(obj);
+  } catch (_) {}
+  return JSON.parse(JSON.stringify(obj));
+}
+
+// Ctrl+F: makeCardById
+function makeCardById(id: string): Card {
+  const src = ALL_CARDS_BY_ID[id];
+  if (!src) {
+    // ここで落としておくと「どのIDが間違ってるか」即わかる
+    throw new Error(`makeCardById: unknown card id '${id}'`);
+  }
+  return deepClone(src) as Card;
+}
+
+function buildDeck(seed: number): Card[] {
+  const deck: Card[] = [];
+  for (const card of CARD_POOL_ALL) {
+    const copies = Math.min((card as any).maxCopies ?? 3, 3);
+    for (let i = 0; i < copies; i++) {
+      deck.push(deepClone(card));
+    }
+  }
+  const rand = makeRand(seed);
+  shuffleInPlace(deck, rand);
+  return deck;
+}
+
+function buildDeckFromIds(ids: string[], seed: number): Card[] {
+  const deck: Card[] = [];
+  for (const id of ids) {
+    const src = ALL_CARDS_BY_ID[id];
+    if (!src) {
+      throw new Error(`buildDeckFromIds: unknown card id '${id}'`);
+    }
+    deck.push(deepClone(src));
+  }
+  const rand = makeRand(seed);
+  shuffleInPlace(deck, rand);
+  return deck;
+}
+
+function emptyField(): Record<Organ, Slot> {
+  const obj: Record<Organ, Slot> = {} as any;
+  for (const o of ORGANS) {
+    obj[o] = { infections: [], states: [] };
+  }
+  return obj;
+}
+
+// ★ 医療崩壊ボーナス用：「重症化として数える state か？」を判定
+function isSeverityStateForCollapse(s: any): boolean {
+  if (!s) return false;
+
+  // 混合感染は対象外
+  if (s.id === "STATE_MIX") return false;
+
+  const subtype: string | undefined = s.subtype;
+  const isResistance = subtype === "resistance";
+
+  // computeIS と同じ判定ロジックに合わせる
+  const isSeverityCard =
+    subtype === "severity" ||
+    s.severity === true ||
+    (typeof s.id === "string" && s.id.startsWith("SEV_") && !isResistance);
+
+  if (!isSeverityCard || isResistance) return false;
+
+  return true;
+}
+
+// ===============================
+// ✅ IS計算はここだけ（純関数）
+// ===============================
+function computeIS(p: Player): number {
+  let sum = 0;
+
+  // ✅ 医療崩壊：重症化カード1枚ごとに +1（両プレイヤー共通の永続効果）
+  const hcBonusPerSeverity = (p.flags?.healthcareCollapseGlobal ? 1 : 0);
+
+  // ① 各臓器スロットの感染 + 重症化（耐性は0）
+  for (const o of ORGANS) {
+    const slot = p.field[o];
+    if (!slot) continue;
+
+    // --- 感染カード ---
+    for (const inf of slot.infections ?? []) {
+      const any = inf as any;
+      let v = (typeof any.is === "number") ? any.is : 1;
+      if (!Number.isFinite(v)) v = 0;
+      if (v < 0) v = 0;
+      sum += v;
+    }
+
+    // --- 臓器に乗っている重症化（耐性は0） ---
+    for (const st of slot.states ?? []) {
+      const any = st as any;
+      const subtype: string | undefined = any.subtype;
+      const isResistance = subtype === "resistance";
+
+      const isSeverityCard =
+        subtype === "severity" ||
+        any.severity === true ||
+        (typeof any.id === "string" && any.id.startsWith("SEV_") && !isResistance);
+
+      if (!isSeverityCard || isResistance) continue;
+
+      let add = Number.isFinite(any.is) ? (any.is ?? 0) : 0;
+
+      // ステロイドパルス中：重症化の加点を -1（下限0）
+      if (p.flags?.steroidPulseActive) add = Math.max(0, add - 1);
+
+      // ✅ 医療崩壊：重症化カード1枚ごとに +1（ステロイド補正後に上乗せ）
+      sum += add + hcBonusPerSeverity;
+    }
+  }
+
+  // ② 重症化ゾーン（グローバル）
+  if (Array.isArray(p.severityZone)) {
+    for (const sev of p.severityZone) {
+      const any = sev as any;
+      const subtype: string | undefined = any.subtype;
+      if (subtype === "resistance") continue;
+
+      // SEV_SEPSIS / SEV_PROSTATITIS / SEV_PLEURITIS は
+      // 「シナジー加点」側だけで扱う（基礎isは数えない）
+      if (any.id === "SEV_SEPSIS" || any.id === "SEV_PROSTATITIS" || any.id === "SEV_PLEURITIS") {
+        continue;
+      }
+
+      let add = Number.isFinite(any.is) ? (any.is ?? 0) : 0;
+
+      // ステロイドパルス中：重症化の加点を -1（下限0）
+      if (p.flags?.steroidPulseActive) add = Math.max(0, add - 1);
+
+      // ✅ 医療崩壊：重症化カード1枚ごとに +1（ステロイド補正後に上乗せ）
+      sum += add + hcBonusPerSeverity;
+    }
+
+    // ③ シナジー（元のロジック踏襲）
+    if (p.severityZone.some(c => c.id === "SEV_SEPSIS")) sum += 1;
+
+    const hasUrineInfx = (p.field["尿路"]?.infections?.length ?? 0) > 0;
+    if (hasUrineInfx && p.severityZone.some(c => c.id === "SEV_PROSTATITIS")) sum += 1;
+
+    const hasLungInfx = (p.field["肺・気管支"]?.infections?.length ?? 0) > 0;
+    if (hasLungInfx && p.severityZone.some(c => c.id === "SEV_PLEURITIS")) sum += 1;
+  }
+
+  // ④ 4臓器以上感染ボーナス
+  const infectedOrgans = ORGANS.filter(o => (p.field[o]?.infections?.length ?? 0) > 0).length;
+  if (infectedOrgans >= 4) sum += 1;
+
+  // ⑤ 心臓 / 中枢神経に感染があればそれぞれ +1
+  const heartInfCount = p.field["心臓"]?.infections?.length ?? 0;
+  const cnsInfCount   = p.field["中枢神経"]?.infections?.length ?? 0;
+  if (heartInfCount > 0) sum += 1;
+  if (cnsInfCount > 0) sum += 1;
+
+  // ★ NTM スタックボーナス
+  for (const o of ORGANS) {
+    const ntmCount = p.field[o]?.infections?.filter(c => c.id === "NTM").length ?? 0;
+    if (ntmCount === 2) sum += 1;
+    else if (ntmCount >= 3) sum += 4;
+  }
+
+  // ★ アスペルギルス肺スタックボーナス
+  {
+    const aspCount = p.field["肺・気管支"]?.infections?.filter(ic => ic.id === "ASPG").length ?? 0;
+    if (aspCount >= 3) sum += 2;
+  }
+
+  // ⑪ HIV 効果：感染臓器ごとに IS を −1
+  {
+    const hasHIVState = (p.severityZone ?? []).some((c: any) => c.id === "STATE_HIV");
+    if (hasHIVState) sum -= infectedOrgans;
+  }
+
+  // ★ 追加：同一臓器に同一菌3枚で IS +1（SPN/HINF）
+  for (const organ of ORGANS) {
+    const infs = p.field[organ]?.infections ?? [];
+    if (infs.length === 0) continue;
+    const spnCount  = infs.filter(ic => (ic as any)?.id === "SPN").length;
+    const hinfCount = infs.filter(ic => (ic as any)?.id === "HINF").length;
+    if (spnCount >= 3)  sum += 1;
+    if (hinfCount >= 3) sum += 1;
+  }
+
+  // ★ 追加ボーナス群（既存ヘルパー）
+  sum += extraISFromStrepStacks(p);
+  sum += extraISFromLeptStacks(p);
+  sum += extraISFromAeroStacks(p);
+  sum += extraISFromFusoLemierre(p);
+  sum += extraISFromCperfStacks(p);
+  sum += extraISFromSalmonellaBacteremia(p);
+  sum += extraISFromStringTestSnapshot(p);
+
+// ⑫ ステロイド治療による永続 IS デバフ（スタック可）
+{
+  const offset = Math.max(0, p.flags?.steroidISOffset ?? 0);
+  if (offset > 0) sum -= offset;
+}
+
+// ✅ 追加：ドレナージによる永続 IS デバフ（スタック可）
+{
+  const offset = Math.max(0, p.flags?.drainageISOffset ?? 0);
+  if (offset > 0) sum -= offset;
+}
+
+  if (sum < 0) sum = 0;
+  
+  return sum;
+}
+
+// 互換：既存呼び出しが effectiveIS(p) のままでも動くようにする
+const effectiveIS = computeIS;
+
+// ===============================
+// ✅ 盤面由来の永続アンロック更新（副作用OK）
+//    ※ IS計算から分離することが目的
+// ===============================
+function updateUnlocksFromBoard(p: Player) {
+  if (!p.flags) p.flags = {} as any;
+
+  // ✅ bacteremiaActive は「菌血症カード（全体許可）」だけを表す
+const bacteremiaNow =
+  (p.severityZone ?? []).some((c: any) => c?.id === "SEV_BACTEREMIA_SIMPLE") ||
+  ORGANS.some(o => (p.field[o]?.infections ?? []).some(ic => ic?.id === "BACTEREMIA")); // もし「菌血症」感染カードを別途持つ仕様なら残す
+
+p.flags.bacteremiaActive = !!bacteremiaNow;
+
+  // 粟粒結核：TBが場にあり、免疫不全＋菌血症なら「一度だけ」IS+3 し、以後TBはcost1
+  const hasTB = ORGANS.some(o => (p.field[o]?.infections ?? []).some(ic => ic.id === "TB"));
+
+  const bact =
+    !!p.flags.bacteremiaActive ||
+    hasAnyBloodInfection(p) ||
+    (p.severityZone ?? []).some((c: any) => c?.id === "SEV_BACTEREMIA_SIMPLE"); // あるなら保険
+
+  if (hasTB && hasImmuneDeficit(p) && bact) {
+    // 以後TBはcost1（戻さない）
+    p.flags.tbMiliaryUnlocked = true;
+
+    // 「一度だけIS+3」＝一度だけ severityZone に +3 重症化を注入
+    if (!p.flags.tbMiliaryBonusApplied) {
+      p.flags.tbMiliaryBonusApplied = true;
+
+      if (!Array.isArray(p.severityZone)) p.severityZone = [];
+
+      // 既に同等カードがあるなら二重に入れない
+      const exists = p.severityZone.some((c: any) => c?.id === "SEV_TB_MILIARY");
+      if (!exists) {
+        p.severityZone.push({
+          id: "SEV_TB_MILIARY",
+          name: "粟粒結核",
+          type: "state",
+          subtype: "severity",
+          is: 3,
+          cost: 0,
+        } as any);
+      }
+    }
+  }
+
+  // ★ サルモネラ：生もの + 海外渡航歴 + 腸管SALM → IS +2（1回だけ）
+{
+  const hasBothFlags = !!p.flags.ateRawFood && !!p.flags.hasOverseasTravel;
+  const hasGutSalmonella =
+    p.field["腸管"]?.infections?.some((ic: any) => ic.id === "SALM") ?? false;
+
+  // ✅ この条件が「真のときだけ」ボーナスが存在してよい
+  const shouldHaveBonus = hasBothFlags && hasGutSalmonella;
+
+  if (!Array.isArray(p.severityZone)) p.severityZone = [];
+
+  const exists = p.severityZone.some((c: any) => c?.id === "SEV_SALM_TRAVEL");
+
+  if (shouldHaveBonus) {
+    // ① 条件成立 → まだ無ければ追加（1回だけ）
+    if (!p.flags.salmTravelBonusApplied) {
+      p.flags.salmTravelBonusApplied = true;
+    }
+
+    if (!exists) {
+      p.severityZone.push({
+        id: "SEV_SALM_TRAVEL",
+        name: "腸チフス/輸入感染症ボーナス",
+        type: "state",
+        subtype: "severity",
+        is: 2,
+        cost: 0,
+      } as any);
+    }
+  } else {
+    // ② 条件不成立（例：ABXでSALMが全除去）→ ボーナス撤去＆フラグ巻き戻し
+    if (exists) {
+      p.severityZone = p.severityZone.filter((c: any) => c?.id !== "SEV_SALM_TRAVEL");
+    }
+    p.flags.salmTravelBonusApplied = false;
+  }
+}
+}
+
+// ✅ “IS更新”は必ずこの関数を通す（統一ポイント）
+function recomputeIS(p: Player) {
+  updateUnlocksFromBoard(p);   // ← 副作用はここに隔離
+  p.IS = computeIS(p);         // ← 純関数
+}
+
+function applySteroidPulse(p: Player, next: Game) {
+  const current = Math.max(0, p.flags?.steroidISOffset ?? 0);
+  p.flags.steroidISOffset = current + 1;
+
+  recomputeIS(p); // 本人のISを更新（重要）
+
+  next.log.push(
+    `💊 ステロイド治療：${p.name} の ISを 1 点軽減（合計 −${p.flags.steroidISOffset}）`
+  );
+}
+
+function createPlayer(name: string, seed: number): Player {
+  const decks = loadDecks();
+  const activeIdx = loadActiveDeckIndex();
+  const use = decks?.[activeIdx] ?? decks?.[0] ?? null;
+  const deckIds = (use?.ids ?? []).filter(Boolean);
+
+  // ✅ 追加：保存デッキが「40枚」でないなら信用しない（旧18枚スターター対策）
+  const shouldUseSavedDeck = Array.isArray(deckIds) && deckIds.length === 40;
+
+  const deck: Card[] = shouldUseSavedDeck
+    ? buildDeckFromIds(deckIds, seed)
+    : buildStarterDeckSeeded(makeCardById, seed);
+
+  return {
+    name,
+    IS: 0,
+    cost: 0,
+    hand: [],
+    deck,
+    discard: [],
+    field: emptyField(),
+    facedown: [],
+    pendingABX: [],
+    severityZone: [],
+    rngSeed: seed,
+    flags: {
+      hasHeartDisease: false,
+      hasCVC: false,
+      postSurgery: false,
+      ateRawFood: false,
+      animalBite: false,
+      viralRecent: false,
+      dentalHistory: false,
+      bacteremiaActive: false,
+      forbidInfectionThisTurn: false,
+      turnUsedBetaLactam: false,
+      healthcareCollapseStacks: 0,
+      steroidPulseActive: false,
+      hasOverseasTravel: false,
+      immunodeficiency: false,
+      everEffectiveAbxFromOpponent: false,
+      everAbxFromOpponent: false,
+      hasAsplenia: false,
+      hasSTD: false,
+      hcap: false,
+      tbMiliaryUnlocked: false,
+      tbMiliaryBonusApplied: false,
+      salmTravelBonusApplied: false,
+      immuneDeficit: false,
+      animalContact: false,
+      reptileContact: false,
+      comboNextTargets: [],
+      lungComboNextTargets: [],
+      everAbxResolvedFromOpponent: false,
+      drainageISOffset: 0,
+    },
+    isAI: false,
+  };
+}
+
+const CHLAM_ID   = "CHLAM"; // 非クラミジアトラコマチス（id が違えばここを修正）
+const CANDIDA_ID = "CAND";  // カンジダ（id が違えばここを修正）
+const PEPT_ID    = "PEPTO";  // ペプトストレプトコッカス
+
+// ★ CNS で効果を認める ABX の ID 一覧
+const CNS_ALLOWED_ABX = new Set<string>([
+  "AMP", "SBT_ABPC", "PIPC", "TAZ_PIPC",
+  "CTRX", "CAZ", "CFPM",
+  "MEPM",
+  "VCM",
+  "ANTI_TB",
+  "AMPHB","FLCZ",
+]);
+
+// カンジダ（CAND の ID は実際の JSON に合わせてください）
+const CANDIDA_IDS = new Set<string>(["CAND"]);
+
+// カンピロバクター
+const CAMPY_IDS = new Set<string>(["CAMP"]);  // JSON の id に合わせる
+
+// 緑膿菌
+const PAE_IDS = new Set<string>(["PAE"]);
+
+// ペプトストレプトコッカス
+const PEPT_IDS = new Set<string>(["PEPTO"]);
+
+// --- MAC専用：同一菌スタック数チェック
+function countSameSpecies(slot: { infections: Card[] }, speciesId: string): number {
+  return (slot?.infections ?? []).filter(ic => ic?.id === speciesId).length;
+}
+
+// 結核菌（JSON の id に合わせて必要なら中身を書き換えてください）
+const TB_IDS = new Set<string>(["TB"]);
+const NTM_IDS = new Set<string>(["NTM"]); // 実際の JSON の id に合わせる
+
+// ★ プレイヤー場に結核菌（TB）がいるかどうか
+function hasTbOnField(p: Player): boolean {
+  for (const organJP of ORGANS) {
+    const slot = p.field[organJP];
+    if (!slot || !slot.infections) continue;
+    if (slot.infections.some(ic => ic.id === "TB")) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// --- MAC専用：対象菌が「2枚以上スタック」のときはマクロライド無効
+function isMacIneffectiveByStack(abxId: string, speciesId: string, stackCount: number): boolean {
+  if (abxId !== "MAC") return false;
+
+  // ★「SPN/HINFの耐性化はやめる」ので削除。
+  // ★ MYCO だけ「2枚以上でマクロライド耐性」を残す（あなたの方針に合う）
+  if (speciesId !== "MYCO") return false;
+
+  return stackCount >= 2;
+}
+
+// --- タグ×スタック数での動的耐性判定
+function isResistantByStackAndTags(slot: any, inf: any, abxId: string): boolean {
+  const tags = (inf.tags ?? []);
+  const stack = countSameSpecies(slot, inf.id);
+
+  // 3枚スタック → 全ABXに対して完全耐性
+  if (stack >= 3 && tags.includes("stack_3:RESIST_ALL")) return true;
+
+  // 2枚スタック → VCM以外に耐性（従来の RESIST_ALL_EXCEPT_VCM のみ）
+  if (stack >= 2 && tags.includes("stack_2:RESIST_ALL_EXCEPT_VCM")) {
+    return abxId !== "VCM";
+  }
+
+  // ★ MR-CNS の「スタックで耐性化」は廃止（ここに何も書かない）
+  return false;
+}
+
+// ★ ESBL （共通で使う）
+//   ※ ここで定義することで、validateOrganTargetedSeverity と
+//      isResistantBySeverityStates の両方から参照できるようにする
+const ESBL_TARGETS = new Set<string>(["ECOLI", "KLEB", "SERR", "ENB", "PROT", "CFRE"]);
+
+// ★ ABX クラス（耐性判定用）
+//   ペニシリン系 / セフェム系 / カルバペネム系
+const ABX_PEN_CLASS  = new Set<string>(["AMP", "SBT_ABPC", "PIPC", "TAZ_PIPC"]);
+const ABX_CEPH_CLASS = new Set<string>(["CEZ", "CMZ", "CTRX", "CAZ", "CFPM"]);
+const ABX_CARB_CLASS = new Set<string>(["MEPM"]);
+
+// ✅ 追加：βラクタム判定
+const isBetaLactamABX = (abx: any) =>
+  ABX_PEN_CLASS.has(abx.id) || ABX_CEPH_CLASS.has(abx.id) || ABX_CARB_CLASS.has(abx.id);
+
+// ✅ AG は antibiotic_cards.json の id が "AG"
+const ABX_AG_CLASS = new Set<string>(["AG"]);
+const isAminoglycosideABX = (abx: any) => ABX_AG_CLASS.has(abx.id);
+
+// ✅ ESBLでも効く扱いにしたいABX（ゲーム仕様）
+const ESBL_BYPASS_ABX_LOCAL = new Set<string>([
+  "CMZ",
+  "MEPM",
+]);
+
+function isResistantBySeverityStates(
+  slot: { infections: Card[]; states?: Card[] },
+  inf: Card,
+  abxId: string
+): boolean {
+  const states = slot.states ?? [];
+  const stateIds = new Set(states.map(s => s.id));
+
+  // ESBL: 対象菌
+  if (stateIds.has("SEV_ESBL") && ESBL_TARGETS.has(inf.id)) {
+    // ✅ ESBL貫通ABXは耐性にしない
+    if (ESBL_BYPASS_ABX_LOCAL.has(abxId)) return false;
+
+    // それ以外のペニシリン/セフェム系は耐性
+    if (ABX_PEN_CLASS.has(abxId) || ABX_CEPH_CLASS.has(abxId)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// ★ AG＋βラクタムコンボ：相手の感染手札を全てメディカルペール
+function applyAgBetaComboDiscardAll(next: Game, actorIdx: 0 | 1) {
+  const targetIdx = (1 - actorIdx) as 0 | 1;
+  const target = next.players[targetIdx];
+  const hand = target.hand ?? [];
+
+  const kept: Card[] = [];
+  const removed: Card[] = [];
+
+  for (const c of hand) {
+    if (c?.type === "infection") removed.push(c);
+    else kept.push(c);
+  }
+
+  if (removed.length === 0) {
+    next.log.push("💉 AG併用：相手手札に感染カードが無く不発");
+    target.hand = kept;
+    return;
+  }
+
+  target.hand = kept;
+  target.discard.push(...removed);
+
+  next.log.push(`💉 AG併用：相手の手札の感染カード ${removed.length}枚を全てメディカルペールへ`);
+}
+
+// ✅ ESBL対象（あなたのSEV_ESBLのbyTaxonAnyOfに対応）
+const ESBL_TARGET_IDS = new Set<string>([
+  "ECOLI", "KLEB", "SERR", "ENB", "PROT",
+]);
+
+/**
+ * ✅ 感染が消えた結果、臓器ターゲット state が「適応ゼロ」になったら自動除去
+ * 対象：
+ *  - SEV_ABSCESS：その臓器の感染が0なら除去
+ *  - STATE_MIX：その臓器の感染が0なら除去
+ *  - SEV_ESBL：その臓器に ESBL対象菌が0なら除去
+ *
+ * 戻り値：除去した state 枚数
+ */
+function cleanupOrphanedOrganStates(
+  owner: Player,
+  organJP: string,
+  slot: any,
+  log?: string[]
+): number {
+  const states: any[] = Array.isArray(slot?.states) ? slot.states : [];
+  if (states.length === 0) return 0;
+
+  const infections: any[] = Array.isArray(slot?.infections) ? slot.infections : [];
+  const infCount = infections.length;
+
+  const hasEsblTarget = infections.some(ic => ESBL_TARGET_IDS.has(String(ic?.id ?? "")));
+
+  const removed: any[] = [];
+  const kept: any[] = [];
+
+  for (const st of states) {
+    const sid = String(st?.id ?? "");
+
+    // ① 膿瘍化：感染が0なら意味がないので消す
+    if (sid === "SEV_ABSCESS") {
+      if (infCount === 0) {
+        removed.push(st);
+        continue;
+      }
+    }
+
+    // ② 混合感染：感染が0なら意味がないので消す
+    if (sid === "STATE_MIX") {
+      if (infCount === 0) {
+        removed.push(st);
+        continue;
+      }
+    }
+
+    // ③ ESBL：対象菌が0なら消す（感染が0でもここで消える）
+    if (sid === "SEV_ESBL") {
+      if (!hasEsblTarget) {
+        removed.push(st);
+        continue;
+      }
+    }
+
+    kept.push(st);
+  }
+
+  if (removed.length > 0) {
+    slot.states = kept;
+    owner.discard.push(...removed);
+
+    if (log) {
+      log.push(
+        `🧹 ${owner.name} の ${organJP}：適応感染が無くなったため ` +
+          removed.map(s => s.name ?? s.id ?? "不明").join(" / ") +
+          " を除去"
+      );
+    }
+  }
+
+  return removed.length;
+}
+
+// ★ 抗菌薬効果の本体ロジック
+//  - target: 感染している側のプレイヤー（ABXを食らう側）
+//  - abx   : 発動したABXカード
+//  - log   : ログ配列
+function resolveABX(target: Player, abx: Card, log: string[]) {
+  const abxName = abx.name ?? "不明ABX";
+  let totalRemoved = 0;
+
+  // ★ 相手がどんなABXでも1回撃ったら必ず立つフラグ（CDI用）
+  if (!target.flags) target.flags = {} as any;
+  target.flags.everAbxFromOpponent = true;
+
+  // ✅ 追加：相手のABXが「効果処理まで到達」した履歴（不発でも true）
+  //    PAEの感染許可で使う
+  (target.flags as any).everAbxResolvedFromOpponent = true;
+
+  const isAntiTb  = abx.id === "ANTI_TB";
+  const isAntiNtm = abx.id === "ANTI_NTM";
+
+  // ================================
+  // ① 抗結核薬 / 抗非結核性抗酸菌薬：TB / NTM を全て除去
+  // ================================
+  if (isAntiTb || isAntiNtm) {
+    for (const organJP of ORGANS) {
+      const slot = target.field[organJP];
+      if (!slot || !slot.infections || slot.infections.length === 0) continue;
+
+      const survived: Card[] = [];
+      const removedThisOrgan: string[] = [];
+
+      for (const inf of slot.infections) {
+        const id = inf.id as string;
+
+        const isTbTarget  = isAntiTb  && TB_IDS.has(id);  // TB_IDS = new Set(["TB"])
+        const isNtmTarget = isAntiNtm && NTM_IDS.has(id); // NTM_IDS = new Set(["NTM", ...])
+
+        if (isTbTarget || isNtmTarget) {
+          removedThisOrgan.push(inf.name ?? id);
+          totalRemoved++;
+        } else {
+          survived.push(inf);
+        }
+      }
+
+      if (removedThisOrgan.length > 0) {
+        slot.infections = survived;
+
+// ✅ 追加：感染が減った臓器の state を掃除
+cleanupOrphanedOrganStates(target, organJP, slot, log);
+
+        log.push(
+          `💊 ABX『${abxName}』: ${organJP} から ${removedThisOrgan.join(
+            " / "
+          )} を全て除去`
+        );
+      }
+    }
+
+    if (totalRemoved === 0) {
+      log.push(
+        `💊 ABX『${abxName}』は有効な結核/NTM感染がなく不発（除去0枚）`
+      );
+    } else {
+      if (!target.flags) target.flags = {} as any;
+      target.flags.everEffectiveAbxFromOpponent = true;
+    }
+    return totalRemoved;
+  }
+
+  // ================================
+  // ② 通常の ABX：全臓器を走査して、各臓器ごとに
+  //    「感受性のある同一菌種を1枚ずつ除去」
+  // ================================
+  for (const organJP of ORGANS) {
+    const slot = target.field[organJP];
+    if (!slot || !slot.infections || slot.infections.length === 0) continue;
+
+    const organCode = ORG_JP_TO_CODE[organJP];
+
+    const survived: Card[] = [];
+    const removedNames: string[] = [];
+    const alreadyRemovedIds = new Set<string>(); // 同じ臓器内では「同一菌種1枚だけ」除去
+
+    for (const inf of slot.infections) {
+      const infId = inf.id as string;
+      // ✅ この臓器内の同一菌スタック数（require/特殊ルールで使い回す）
+const stackCount = countSameSpecies(slot, infId);
+      let susceptible = true;
+
+      // 0) CNS は CNS_ALLOWED_ABX 以外は即 NG
+      if (organCode === "CNS" && !CNS_ALLOWED_ABX.has(abx.id as string)) {
+        susceptible = false;
+      }
+
+       // 1) ベースの感受性（※SPN/HINFの擬似耐性化は廃止：speciesKeyは常にinfId）
+if (susceptible) {
+  const speciesKey = infId;
+
+// この臓器スロットに乗っている state（ESBL）を渡す
+const extraStateIds = (slot.states ?? []).map((s: any) => String(s?.id ?? ""));
+
+// ✅ サルモネラ：渡航歴がある時だけ腸チフス相当の状態を ABX 判定に渡す
+//   - ここでは「感染している側(target)の渡航歴」を採用
+if (infId === "SALM" && !!target.flags?.hasOverseasTravel) {
+  if (!extraStateIds.includes("STATE_TYPHOID")) extraStateIds.push("STATE_TYPHOID");
+}
+
+// 通常感染カードは “Infection” 用の判定関数を使う
+susceptible = isAbxEffectiveAgainstInfection(
+  abx.id as string,
+  speciesKey,
+  organJP,
+  extraStateIds,
+  stackCount
+);
+}
+
+      // 2) MAC：同一菌2枚以上スタックでマクロライド無効
+      if (susceptible) {
+  if (isMacIneffectiveByStack(abx.id as string, infId, stackCount)) {
+    susceptible = false;
+  }
+}
+      // 2.5) バクテロイデス・フラジリス：
+      //      同一臓器に BFRAG が2枚以上スタックしている場合、
+      //      クリンダマイシン(CLDM)は無効
+      if (susceptible && abx.id === "CLDM" && infId === "BFRAG") {
+  if (stackCount >= 2) {
+    susceptible = false;
+  }
+}
+
+      // 3) 重症化状態（ESBL ）による耐性
+      //    ※ファイル上部で定義済みの isResistantBySeverityStates を使う
+      if (susceptible) {
+        if (isResistantBySeverityStates(slot as any, inf as any, abx.id as string)) {
+          susceptible = false;
+        }
+      }
+
+      // 4) stack タグ（stack_3:RESIST_ALL / stack_2:RESIST_ALL_EXCEPT_VCM）による耐性
+      if (susceptible) {
+        if (isResistantByStackAndTags(slot, inf, abx.id as string)) {
+          susceptible = false;
+        }
+      }
+
+      // 5) MRSA特殊ルール：
+      //    黄色ブドウ球菌（SAUR）が同一臓器で2枚以上スタックしている場合は
+      //    「MRSA」とみなし、バンコマイシン(VCM)以外の ABX では効かない
+      if (susceptible) {
+  if (infId === "SAUR" && stackCount >= 2) {
+    if (abx.id !== "VCM") {
+      susceptible = false;
+    }
+  }
+}
+
+      // === 最終判定 ===
+      if (susceptible && !alreadyRemovedIds.has(infId)) {
+        alreadyRemovedIds.add(infId);
+        removedNames.push(inf.name ?? String(infId));
+        totalRemoved++;
+        // この1枚は除去（survived には入れない）
+      } else {
+        survived.push(inf);
+      }
+    }
+
+    if (removedNames.length > 0) {
+      slot.infections = survived;
+
+// ✅ 追加：感染が減った臓器の state を掃除
+cleanupOrphanedOrganStates(target, organJP, slot, log);
+
+      log.push(
+        `💊 ABX『${abxName}』: ${organJP} から ${removedNames.join(
+          " / "
+        )} を1枚ずつ除去`
+      );
+    }
+  }
+
+  if (totalRemoved === 0) {
+    log.push(`💊 ABX『${abxName}』は有効な感染がなく不発（除去0枚）`);
+  } else {
+    if (!target.flags) target.flags = {} as any;
+    target.flags.everEffectiveAbxFromOpponent = true;
+  }
+  return totalRemoved;
+}
+
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; msg?: string }
+> {
+  constructor(props: any) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError(err: any) {
+    return { hasError: true, msg: err?.message ?? String(err) };
+  }
+  componentDidCatch(err: any, info: any) {
+    console.error("ErrorBoundary caught", err, info);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-4 border rounded bg-red-50">
+          <div className="font-bold text-red-700">画面で例外が発生しました</div>
+          <div className="text-sm text-red-700/80 break-all">{this.state.msg}</div>
+          <div className="text-xs mt-2">コンソールに詳細を出力しました。</div>
+        </div>
+      );
+    }
+    return this.props.children as any;
+  }
+}
+
+export default function App() {
+
+  // Ctrl+F: PLAYER_NAME_STATE
+const [playerName, setPlayerName] = useState<string>(() => {
+  return (localStorage.getItem(LS_PLAYER_NAME) ?? "").trim();
+});
+const [nameError, setNameError] = useState<string>("");
+
+  const [mode, setMode] = useState<AppMode>("BOOT");
+
+  // =========================
+// Ctrl+F: SETMODE_TRACER
+// “誰が mode を変えたか” を stack trace で可視化する
+// =========================
+const setModeTraced = (next: AppMode, reason: string) => {
+  // ここは毎回出るので、必要ならフィルタしてOK
+  console.log("[Mode] setMode ->", next, "reason =", reason, "from =", mode);
+  console.trace("[Mode] trace");
+  setMode(next);
+};
+
+  const openingBgmRef = useRef<HTMLAudioElement | null>(null);
+const uiTapRef = useRef<HTMLAudioElement | null>(null);
+const [audioUnlocked, setAudioUnlocked] = useState<boolean>(() => {
+  return localStorage.getItem(LS_AUDIO_UNLOCKED) === "1";
+});
+
+// Ctrl+F: MODE_REF
+const modeRef = useRef<AppMode>(mode);
+useEffect(() => {
+  modeRef.current = mode;
+}, [mode]);
+
+// Ctrl+F: SET_MODE_TRACE
+const setModeTrace = (next: AppMode, reason?: string) => {
+  const from = modeRef.current;
+  console.log("[setMode]", { from, to: next, reason });
+
+  // ★TITLEへ飛ぶ瞬間はスタックを必ず出す（犯人特定用）
+  if (next === "TITLE") {
+    console.trace("[TRACE] setMode('TITLE')", { from, reason });
+  }
+
+  setMode(next);
+};
+
+const [battleSessionId, setBattleSessionId] = useState(0);
+
+  const [bgmUnlocked, setBgmUnlocked] = useState(false);
+  // Ctrl+F: TITLE_REVEALED
+  const [titleRevealed, setTitleRevealed] = useState(false);
+
+  // Ctrl+F: STORY_STATE
+const [storyId, setStoryId] = useState<"WEEK1" | "WEEK2">("WEEK1");
+const [loopCount, setLoopCount] = useState<number>(() => {
+  const n = Number(localStorage.getItem(LS_LOOP_COUNT) ?? "0");
+  return Number.isFinite(n) ? n : 0;
+});
+
+// Ctrl+F: STORY_RESET_KEY
+const [storyResetKey, setStoryResetKey] = useState<number>(0);
+
+// ===== Boot / Title flow =====
+// 例：show/fade から変更
+const [bootPhase, setBootPhase] = useState<"in" | "hold" | "out">("in");
+const [titleLogoVisible, setTitleLogoVisible] = useState(false);
+const [playerNameDraft, setPlayerNameDraft] = useState("");
+
+// Ctrl+F: EASY_MODE_STATE
+const [isEasyModeOn, setIsEasyModeOn] = useState<boolean>(() => {
+  return localStorage.getItem(LS_EASY_MODE) === "1";
+});
+
+// 2週目判定（loopCount宣言より後に置いたのでts(2448)は消える）
+const isLoop2 = (loopCount ?? 0) >= 1;
+
+useEffect(() => {
+  if (mode !== "TITLE") setTitleRevealed(false);
+}, [mode]);
+
+// =========================
+// Ctrl+F: TITLE_LOGO_VISIBLE_EFFECT
+// タイトルロゴは TITLE に入ったら必ず出す
+// （今の不具合は setTitleLogoVisible(true) が無くて opacity=0 のまま）
+// =========================
+useEffect(() => {
+  if (mode !== "TITLE") {
+    setTitleLogoVisible(false);
+    return;
+  }
+
+  // いったん消してから、次フレーム相当で出す（フェードイン用）
+  setTitleLogoVisible(false);
+  const t = window.setTimeout(() => setTitleLogoVisible(true), 30);
+
+  return () => window.clearTimeout(t);
+}, [mode]);
+
+// Ctrl+F: AUDIO_SETTINGS_STATE
+const [bgmVolume, setBgmVolume] = useState<number>(() => {
+  const v = Number(localStorage.getItem("LS_BGM_VOL") ?? "0.8");
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.8;
+});
+const [seVolume, setSeVolume] = useState<number>(() => {
+  const v = Number(localStorage.getItem("LS_SE_VOL") ?? "0.8");
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.8;
+});
+
+// Ctrl+F: BATTLE_BGM_GUARD
+useEffect(() => {
+  const inBattleAudioZone = (mode === "BATTLE" || mode === "REWARD");
+
+  if (inBattleAudioZone) {
+    // ✅ タイトルBGMはバトル系に入ったら必ず止める（重なり防止）
+    stopOpeningBgm();
+    return;
+  }
+
+  // ✅ バトル系ゾーンを抜けた時だけ止める（報酬中は止めない）
+  stopBgm();
+  battleBgmStartedKeyRef.current = null;
+}, [mode]);
+
+// ✅ 表示用：現在バトルで使っている stageId（ref じゃなく state で持つ）
+const [activeStageId, setActiveStageId] = useState<number>(0);
+
+// ✅ バトルごとの強制再マウント用
+const [battleMountKey, setBattleMountKey] = useState<number>(0);
+
+/// Ctrl+F: TITLE_BGM
+useEffect(() => {
+  if (mode !== "TITLE") {
+    stopOpeningBgm();
+    setBgmUnlocked(false);
+    return;
+  }
+
+  // ✅ TITLEに入った瞬間に「自然再生」を試みる（audioUnlocked済みなら通る）
+  if (audioUnlocked) {
+    playOpeningBgm();
+    setBgmUnlocked(true);
+  } else {
+    // 未解禁なら「まだ鳴らせない」だけ（初回は後述のBOOTタップ等で解禁させる）
+    setBgmUnlocked(false);
+  }
+}, [mode, audioUnlocked]);
+
+// ✅ 音量変更を即反映（TITLE滞在中）
+useEffect(() => {
+  if (mode !== "TITLE") return;
+  if (!openingBgmRef.current) return;
+  openingBgmRef.current.volume = bgmVolume;
+}, [bgmVolume, mode]);
+
+// Ctrl+F: BOOT_FLOW
+useEffect(() => {
+  if (mode !== "BOOT") return;
+
+  // ✅ BOOT開始時点で、過去のBOOTタイマーを全殺し＆無効化
+  clearBootTimers();
+
+  // ✅ 今回のBOOTセッション用トークン（これ以外は発火させない）
+  const token = bootTokenRef.current;
+
+  // 初期化
+  setBootPhase("in");
+
+  const FADE_IN_MS  = 500;
+  const HOLD_MS     = 1500;
+  const FADE_OUT_MS = 700;
+
+  const guard = (fn: () => void) => {
+  // ✅ 1) token が違えば無視
+  if (bootTokenRef.current !== token) return;
+
+  // ✅ 2) 「いま実際に BOOT 中」じゃなければ無視（幽霊タイマー完全封殺）
+  if (modeRef.current !== "BOOT") return;
+
+  fn();
+};
+
+  const t1 = window.setTimeout(() => guard(() => setBootPhase("hold")), FADE_IN_MS);
+  const t2 = window.setTimeout(() => guard(() => setBootPhase("out")),  FADE_IN_MS + HOLD_MS);
+  const t3 = window.setTimeout(
+  () => guard(() => setModeTrace("TITLE", "BOOT_FLOW t3")),
+  FADE_IN_MS + HOLD_MS + FADE_OUT_MS
+);
+
+  bootTimersRef.current = [t1, t2, t3];
+
+  return () => clearBootTimers();
+}, [mode]);
+
+const bootTimersRef = useRef<number[]>([]);
+
+// Ctrl+F: BOOT_TOKEN_REF
+const bootTokenRef = useRef(0);
+
+// Ctrl+F: CLEAR_BOOT_TIMERS
+function clearBootTimers() {
+  // ✅ これが本丸：過去のBOOTで作られたタイマーを“論理的に全無効化”
+  bootTokenRef.current++;
+
+  // ✅ 追跡できているIDも物理的に止める
+  for (const t of bootTimersRef.current) window.clearTimeout(t);
+  bootTimersRef.current = [];
+}
+
+function skipBootToTitle() {
+  // ✅ 先に幽霊タイマーを全殺し（この順番が重要）
+  clearBootTimers();
+
+  playUiTap(seVolume);
+
+  if (!audioUnlocked) {
+    localStorage.setItem(LS_AUDIO_UNLOCKED, "1");
+    setAudioUnlocked(true);
+  }
+
+  try {
+    const a = ensureOpeningBgm();
+    a.volume = bgmVolume;
+    a.play().catch(() => {});
+  } catch {}
+
+  setBootPhase("out");
+  setModeTrace("TITLE", "skipBootToTitle()");
+}
+
+useEffect(() => {
+  ensureStarterInitialized();
+}, []);
+
+// セーブ有無（唯一の真実：storyStorage）
+const [hasSaveW1, setHasSaveW1] = useState<boolean>(() => !!loadStoryState("WEEK1"));
+const [hasSaveW2, setHasSaveW2] = useState<boolean>(() => !!loadStoryState("WEEK2"));
+
+function refreshSaveFlags() {
+  setHasSaveW1(!!loadStoryState("WEEK1"));
+  setHasSaveW2(!!loadStoryState("WEEK2"));
+}
+
+// ✅ TITLEに入った瞬間：描画前にセーブ有無を確定
+useLayoutEffect(() => {
+  if (mode !== "TITLE") return;
+  refreshSaveFlags();
+}, [mode]);
+
+// ✅ ロゴ演出後に表示を切り替える場合も：描画前に確定
+useLayoutEffect(() => {
+  if (mode !== "TITLE") return;
+  if (!titleRevealed) return;
+  refreshSaveFlags();
+}, [mode, titleRevealed]);
+
+function markBooted() {
+  localStorage.setItem(LS_HAS_BOOTED, "1");
+}
+
+// ===== Title actions =====
+function startNewWeek1() {
+  clearBootTimers(); // ★追加：BOOT残骸でTITLEへ戻される事故防止
+  clearStoryState("WEEK1");
+  setHasSaveW1(false);
+  setStoryResetKey(k => k + 1);
+  setStoryId("WEEK1");
+  setMode("STORY");
+}
+
+function startNewWeek2() {
+  clearBootTimers(); // ★追加
+  clearStoryState("WEEK2");
+  setHasSaveW2(false);
+  setStoryResetKey(k => k + 1);
+  setStoryId("WEEK2");
+  setMode("STORY");
+}
+
+function continueWeek(sid: "WEEK1" | "WEEK2") {
+  clearBootTimers(); // ★追加：押してもTITLEのまま対策（残骸タイマーkill）
+  const saved = loadStoryState(sid);
+  refreshSaveFlags();
+
+  if (!saved) {
+    if (sid === "WEEK1") startNewWeek1();
+    else startNewWeek2();
+    return;
+  }
+
+  setStoryId(sid);
+  setMode("STORY");
+}
+
+function startBattleFromKarteko(stageId: number) {
+  if (pendingBattle) return;
+
+  const st = getStage(stageId);
+  const enemyId = String(st.enemyDeckId ?? "").trim();
+  if (!enemyId) {
+    console.warn("[KARTEKO] missing enemyDeckId for stage:", stageId);
+    return;
+  }
+
+  const req: BattleRequest = {
+    enemyId,
+    stageId,
+    convo: "karteko",
+    // winGoto/loseGoto は不要（Storyを通らない）
+  } as any;
+
+    battleOriginRef.current = "KARTEKO";
+    rewardReturnRef.current = "KARTEKO";
+    battleResultCbRef.current = null;
+    storyBattleResultCbRef.current = null;
+    activeBattleReqRef.current = req;
+
+  // ✅ いきなりBATTLEに行かず、まずデッキ構築へ
+  deckbuildReturnRef.current = "KARTEKO";
+  setPendingBattle(req);
+  queuedBattleRef.current = null;
+  setMode("DECKBUILD");
+}
+
+useEffect(() => { localStorage.setItem("LS_BGM_VOL", String(bgmVolume)); }, [bgmVolume]);
+useEffect(() => { localStorage.setItem("LS_SE_VOL", String(seVolume)); }, [seVolume]);
+
+function onPressStartFromTitle() {
+  if (!playerName) {
+    setPlayerNameDraft("");
+    setMode("NAME");
+    return;
+  }
+  if (isLoop2) startNewWeek2();
+  else startNewWeek1();
+}
+
+function onSubmitName() {
+  const nm = (playerNameDraft ?? "").trim();
+
+  if (!nm) {
+    setNameError("名前を入力してください。");
+    return;
+  }
+  if (nm === "イッチ") {
+    setNameError("「イッチ」は使用できません。別の名前にしてください。");
+    return;
+  }
+
+  setNameError("");
+
+  // ✅ ここで保存（setPlayerNameが無くてもOK）
+localStorage.setItem(LS_PLAYER_NAME, nm);
+setPlayerName(nm);
+setMode("EASY_PROMPT");
+}
+
+function setEasyModeOnly(v: boolean) {
+  localStorage.setItem(LS_EASY_MODE, v ? "1" : "0");
+  setIsEasyModeOn(v);
+}
+
+// Ctrl+F: onChooseEasyMode
+function onChooseEasyMode(v: boolean) {
+  localStorage.setItem(LS_EASY_MODE, v ? "1" : "0");
+  setIsEasyModeOn(v); // ★追加：state更新
+
+  startNewWeek1();
+}
+
+// Ctrl+F: BATTLE_BRIDGE
+const battleResultCbRef = useRef<((didWin: boolean) => void) | null>(null);
+const battleResolvedRef = useRef<boolean>(false);
+
+// ✅ 追加：ストーリー導線専用（こっちは報酬まで保持して絶対落とさない）
+const storyBattleResultCbRef = useRef<((didWin: boolean) => void) | null>(null);
+
+// ★ 追加：開始した戦闘リクエストを保持（pendingBattle は開始時に null になるため）
+const activeBattleReqRef = useRef<BattleRequest | null>(null);
+
+// Ctrl+F: BATTLE_ORIGIN_REF
+// ✅ 「どこから開始したバトルか」を識別（DeckBuild/Storyなど）
+const battleOriginRef = useRef<"STORY" | "DECKBUILD" | "KARTEKO" | null>(null);
+
+// ✅ DECKBUILDをどこから開いたか（戻り先制御）
+const deckbuildReturnRef = useRef<AppMode>("STORY");
+
+// ★ 追加：勝敗確定時に表示する結果モーダル用
+const [battleResultWinner, setBattleResultWinner] = useState<Winner | null>(null);
+
+// Ctrl+F: REWARD_WINNER_REF
+const rewardWinnerRef = useRef<Winner | null>(null);
+
+// ✅ 報酬画面が終わるまで「どこへ戻るか」を保持
+const rewardReturnRef = useRef<"KARTEKO" | "STORY">("STORY");
+
+// ✅ ストーリー導線の「勝敗」を報酬後に確実に返すためのバッファ
+const pendingStoryBattleOutcomeRef = useRef<{ didWin: boolean } | null>(null);
+
+// Ctrl+F: STEP6_GUARD_REF
+const lastWinnerSigRef = useRef<string>("");
+
+  // Story側から要求される“次に開始すべきバトル”
+const [pendingBattle, setPendingBattle] = useState<BattleRequest | null>(null);
+
+// ✅ DECKBUILDなどで握り潰さないためのキュー
+const queuedBattleRef = useRef<{
+  req: BattleRequest;
+  onResult: (didWin: boolean) => void;
+} | null>(null);
+
+const bgmRef = useRef<HTMLAudioElement | null>(null);
+const bgmKeyRef = useRef<string | null>(null);
+const lastBgmStartRef = useRef<{ key: string; t: number } | null>(null);
+
+function playBgmOnce(src: string, key: string) {
+  const now = Date.now();
+
+  // ✅ 150ms以内の同一key連打は無視（マウント/エフェクト多重対策）
+  const last = lastBgmStartRef.current;
+  if (last && last.key === key && (now - last.t) < 150) return;
+  lastBgmStartRef.current = { key, t: now };
+
+  // 同じBGMを二重起動しない
+  if (bgmKeyRef.current === key && bgmRef.current && !bgmRef.current.paused) return;
+
+  // 前のBGMを必ず止める
+  if (bgmRef.current) {
+    bgmRef.current.pause();
+    try { bgmRef.current.currentTime = 0; } catch {}
+  }
+
+  const a = new Audio(src);
+  a.loop = true;
+  a.volume = bgmVolume; // ← ついでに設定画面と一致させる
+  (a as any).playsInline = true;
+
+  bgmRef.current = a;
+  bgmKeyRef.current = key;
+
+  a.play().catch(() => {});
+}
+
+function stopBgm() {
+  if (!bgmRef.current) return;
+  bgmRef.current.pause();
+  try { bgmRef.current.currentTime = 0; } catch {}
+  bgmRef.current = null;
+  bgmKeyRef.current = null;
+}
+
+function playUiTap(vol?: number) {
+  // vol 未指定なら最新 seVolume を使う
+  const v = Math.min(1, Math.max(0, Number.isFinite(vol as any) ? (vol as number) : seVolume));
+
+  if (!uiTapRef.current) {
+    const a = new Audio(SE_UI_TAP);
+    a.volume = v;
+    (a as any).playsInline = true;
+    uiTapRef.current = a;
+  }
+
+  const a = uiTapRef.current!;
+  a.volume = v;
+  try { a.currentTime = 0; } catch {}
+  a.play().catch(() => {});
+}
+
+// ✅ タイトルBGM（opening）を「存在させて」「鳴らす」共通関数
+function ensureOpeningBgm() {
+  if (!openingBgmRef.current) {
+    const a = new Audio(BGM_OPENING);
+    a.loop = true;
+    a.volume = bgmVolume;
+    (a as any).playsInline = true;
+    openingBgmRef.current = a;
+  }
+  return openingBgmRef.current!;
+}
+
+function playOpeningBgm() {
+  const a = ensureOpeningBgm();
+  a.volume = bgmVolume;
+
+  // ✅ すでに再生中なら何もしない（タップで巻き戻らない）
+  if (!a.paused && !a.ended) return;
+
+  a.play().catch(() => {});
+}
+
+function stopOpeningBgm() {
+  const a = openingBgmRef.current;
+  if (!a) return;
+  a.pause();
+  try { a.currentTime = 0; } catch {}
+}
+
+// ✅ “ユーザー操作”として呼ばれる想定：音を解禁する
+function unlockAudioByUserGesture() {
+  if (audioUnlocked) return;
+
+  localStorage.setItem(LS_AUDIO_UNLOCKED, "1");
+  setAudioUnlocked(true);
+
+  // ✅ 解禁SEだけ（BGMはTITLEのuseEffectが担当）
+  playUiTap(seVolume);
+}
+
+// ==============================
+// ★ REWARD_STATE（★ここが正解）
+// ==============================
+type RewardCard = {
+  id: string;
+  card: Card;
+  isNew: boolean;
+};
+
+const [rewardCards, setRewardCards] = useState<RewardCard[] | null>(null);
+
+function makeFixedReward(cardId: string): RewardCard[] {
+  const owned = loadOwned();
+  const card = (ALL_CARDS_BY_ID as any)[cardId];
+  if (!card) {
+    console.warn("[Reward] card not found:", cardId);
+    return [];
+  }
+  return [{
+    id: String(card.id),
+    card,
+    isNew: (owned[String(card.id)] ?? 0) === 0,
+  }];
+}
+
+const onStoryReward = (r: { kind:"SPECIAL_CARD"; cardId:string; once?:boolean }) => {
+  // once: 既に持ってるなら出さない
+  if (r.once) {
+    const owned = loadOwned();
+    if ((owned[r.cardId] ?? 0) > 0) return;
+  }
+
+  setRewardCards(makeFixedReward(r.cardId));
+  rewardReturnRef.current = "STORY";
+  setMode("REWARD");
+};
+
+// ==============================
+// ④ REWARD_LOGIC
+// ==============================
+const EXCLUDED_REWARD_IDS = new Set([
+  "SPN","HINF","SAUR","STREP","ECOLI","KLEB","PAE","CAND",
+  "AMP","CEZ","CTRX",
+  "SEV_ABSCESS","SEV_BACTEREMIA_SIMPLE","STATE_MIX","immunodeficiency",
+  "ASSIST_NEEDLE_STICK","ASSIST_HAND_WASHING","ASSIST_TBCAT",
+  "ASSIST_MASTER_CORE","ASSIST_DR","ASSIST_REVIVE",
+]);
+
+function generateBattleRewards(count: number): RewardCard[] {
+  const owned = loadOwned(); // 既存関数前提
+
+  const poolRaw = Object.values(ALL_CARDS_BY_ID).filter((c: any) =>
+  c && !EXCLUDED_REWARD_IDS.has(String(c.id))
+);
+
+// id でユニーク化（Setで安全に）
+const seen = new Set<string>();
+const pool: any[] = [];
+for (const c of poolRaw) {
+  const id = String(c.id);
+  if (!id) continue;
+  if (seen.has(id)) continue;
+  seen.add(id);
+  pool.push(c);
+}
+
+const shuffled = [...pool].sort(() => Math.random() - 0.5);
+const picked = shuffled.slice(0, count);
+
+return picked.map((card: any) => ({
+  id: String(card.id),
+  card,
+  isNew: (owned[String(card.id)] ?? 0) === 0,
+}));
+}
+
+// ==============================
+// ⑥ APPLY_REWARD
+// ==============================
+// Ctrl+F: APPLY_REWARD
+// Ctrl+F: APPLY_REWARD
+function applyRewardsAndContinue() {
+  const goBack: AppMode = (rewardReturnRef.current === "KARTEKO") ? "KARTEKO" : "STORY";
+
+  // ✅ まず「didWin」を確実に決める（pendingが無くても winnerRef から復元）
+  let didWin: boolean | null = null;
+
+  if (pendingStoryBattleOutcomeRef.current) {
+    didWin = pendingStoryBattleOutcomeRef.current.didWin;
+  } else if (rewardWinnerRef.current) {
+    // winnerRef から復元（敗北でpendingが消えても進める）
+    didWin = didPlayer0Win(rewardWinnerRef.current);
+  }
+
+  // ✅ ストーリー導線なら、didWinが確定できた時だけ cb を呼び、呼べた時だけ掃除する
+  if (goBack === "STORY") {
+    const cb = storyBattleResultCbRef.current ?? battleResultCbRef.current;
+
+    if (cb && didWin !== null) {
+      try {
+        cb(didWin);
+      } finally {
+        pendingStoryBattleOutcomeRef.current = null;
+        rewardWinnerRef.current = null;
+
+        storyBattleResultCbRef.current = null;
+        battleResultCbRef.current = null;
+        battleResolvedRef.current = true;
+      }
+    } else {
+      // ✅ ここが超重要：呼べないのに cb を消すと Story が永遠に待つので「消さない」
+      console.warn("[App] applyRewardsAndContinue: cb or didWin missing; keep cb to avoid STORY deadlock", {
+        hasCb: !!cb,
+        didWin,
+        hasWinnerRef: !!rewardWinnerRef.current,
+      });
+
+      // pending/winnerRef は残す（次のタップ等で復元できるように）
+      // ※ battleResolvedRef は立てない（未解決扱い）
+    }
+  } else {
+    // KARTEKO導線：Story cb は関係ないので掃除してOK
+    pendingStoryBattleOutcomeRef.current = null;
+    rewardWinnerRef.current = null;
+    storyBattleResultCbRef.current = null;
+    battleResultCbRef.current = null;
+    battleResolvedRef.current = true;
+  }
+
+  // ✅ 報酬付与（あれば）
+  if (rewardCards && rewardCards.length > 0) {
+    for (const r of rewardCards) addOwnedCard(r.id, 1);
+  }
+  setRewardCards(null);
+
+  // ✅ 後始末（ここはあなたの既存方針を維持）
+  rewardReturnRef.current = "STORY";
+  battleOriginRef.current = null;
+  activeBattleReqRef.current = null;
+  rewardWinnerRef.current = null;
+
+  setMode(goBack);
+}
+
+// Ctrl+F: onStartBattleFromStory
+const onStartBattleFromStory = (req: BattleRequest, onResult: (didWin: boolean) => void) => {
+  // ✅ 二重発火ガード（setStateの遅延でpendingBattleでは防げない）
+  if (mode === "BATTLE") return;
+  if (pendingBattle) return;
+
+  console.log("[App] onStartBattleFromStory", { mode, pendingBattle: !!pendingBattle, req });
+
+  setBattleSessionId(v => v + 1);
+
+  battleOriginRef.current = "STORY";
+  rewardReturnRef.current = "STORY";
+  battleResultCbRef.current = onResult;
+  storyBattleResultCbRef.current = onResult;
+  activeBattleReqRef.current = req;
+
+  setActiveStageId(resolveStageId(req));
+  setPendingBattle(req);
+  setMode("BATTLE");
+};
+
+// Ctrl+F: RESOLVE_STAGE_ID
+function resolveStageId(req: any): number {
+  const v = req?.stageId ?? req?.stageIndex ?? 0;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+// Ctrl+F: START_BATTLE_FROM_REQUEST
+function startBattleFromRequest(_prev: Game, req: BattleRequest): Game {
+  // ✅ 新バトル開始：前回の勝敗UI/報酬状態を必ずリセット
+setBattleResultWinner(null);
+setRewardCards(null);
+rewardWinnerRef.current = null;
+pendingStoryBattleOutcomeRef.current = null;
+battleResolvedRef.current = false;
+lastWinnerSigRef.current = "";
+
+  baseSeedRef.current = ((baseSeedRef.current + 0x9e3779b9) >>> 0);
+  const base = baseSeedRef.current;
+
+  const p0 = createPlayer("イッチ", (base ^ 0xA11CE) >>> 0);
+  const p1 = createPlayer("後攻", (base ^ 0xB07B07) >>> 0);
+  p1.isAI = true;
+
+  // ✅ ここに入れる（Ctrl+F: START_BATTLE_FROM_REQUEST の中）
+(p0.flags ??= {} as any).initPlaced = false;
+(p1.flags ??= {} as any).initPlaced = false;
+
+// ついでにinit関連の残骸も初期化（保険）
+(p0.flags as any).forbidInfectionThisTurn = false;
+(p1.flags as any).forbidInfectionThisTurn = false;
+
+  // ✅ 敵デッキ適用
+  const enemyDeck = getEnemyDeck(req.enemyId);
+  if (enemyDeck) {
+    p1.deck = buildDeckFromIds(enemyDeck.ids, (base ^ 0xB07B07) >>> 0);
+  }
+
+  // ✅ stage から aiLevel
+const stageId = resolveStageId(req);
+const stage = getStage(stageId);
+const stageAiLevel = Number.isFinite(stage.aiLevel) ? (stage.aiLevel as number) : 10;
+
+  const next = {
+    players: [p0, p1],
+    current: 0,
+    phase: "init",
+    turnCounter: 1,
+    aiLevel: stageAiLevel,
+    log: [`⚔️ Battle start vs ${req.enemyId}`],
+    winner: null,
+    roundDeckout: false,
+
+    initStep: "p0",
+    initRevealed: undefined,
+    initHit: undefined,
+    didInitPreview: false,
+
+    usedOncePerGameGlobal: {},
+    globalEffects: { healthcareCollapse: false },
+    trapQueue: [],
+    rand: makeRand(base),
+    sessionId: battleSessionId,
+  } as Game;
+
+  next.players.forEach((pl: any) => recomputeIS(pl));
+  return next;
+}
+
+/// ★ 二重開始防止（同じ battleReq を何回も処理しない）
+const startedBattleKeyRef = useRef<string | null>(null);
+const battleBgmStartedKeyRef = useRef<string | null>(null);
+
+useEffect(() => {
+  // BATTLEを抜けたらキーをリセット（次の戦闘が始まらない事故防止）
+  if (mode !== "BATTLE") {
+    startedBattleKeyRef.current = null;
+    return;
+  }
+  if (!pendingBattle) return;
+
+  // Ctrl+F: RESOLVE_STAGE_ID が既にある前提
+const stageId = resolveStageId(pendingBattle);
+setActiveStageId(stageId);
+
+const key = [
+  String(battleSessionId),
+  String(pendingBattle.enemyId ?? ""),
+  String(stageId),
+  String(pendingBattle.convo ?? ""),
+  String(pendingBattle.winGoto ?? ""),
+  String(pendingBattle.loseGoto ?? ""),
+].join("|");
+
+  if (startedBattleKeyRef.current === key) return;
+  startedBattleKeyRef.current = key;
+
+  console.log("[App] entering battle with pendingBattle =", pendingBattle);
+  setBattleMountKey(k => k + 1);
+
+// Ctrl+F: BATTLE_UI_RESET_ON_START
+// ✅ 戦闘開始のたびに「Battle UI state」を必ず巻き戻す（前回の残骸で詰むのを防ぐ）
+setSelectedHandIndex(null);
+setSelectedFacedownIndex(null);
+setForceHandIndex(null);
+setIntroBanner(null);
+introShownRef.current = false;
+// ✅ 追加：演出/バナー/強制ハンド選択も完全リセット（前回の残骸で別カードが出るのを防ぐ）
+setFx({});
+setTurnBanner(null);
+setForceHandIndex(null);
+
+battleResolvedRef.current = false; // ✅ 新バトル開始
+
+  // ✅ ここが本体：戦闘用ゲームを新規生成して init から開始
+  setGame(prev => startBattleFromRequest(prev, pendingBattle));
+
+  // ✅ 追加：BGMは「このバトル開始キーにつき1回だけ」鳴らす
+const st = getStage(stageId);
+const bgmSrc = (st as any)?.bgmSrc || (st as any)?.bgm || (st as any)?.bgmPath || null;
+
+if (bgmSrc) {
+  const bgmKey = `BATTLE:${key}`; // ← keyは既に作ってるやつ（enemyId|stageId|...）
+  if (battleBgmStartedKeyRef.current !== bgmKey) {
+    battleBgmStartedKeyRef.current = bgmKey;
+
+    // 念押し：TITLE側BGMは必ず殺す
+    stopOpeningBgm();
+    // 念押し：battle側も必ず止めてから
+    stopBgm();
+
+    playBgmOnce(encodeURI(String(bgmSrc)), bgmKey);
+  }
+}
+
+  // ✅ 開始処理を走らせたので消す
+  setPendingBattle(null);
+}, [mode, pendingBattle, battleSessionId]);
+
+  // Ctrl+F: MODE_DEBUG_LOG
+useEffect(() => {
+  (globalThis as any).__icg_mode = mode;
+  console.log("[App] mode =", mode, "pendingBattle =", pendingBattle);
+}, [mode, pendingBattle]);
+
+  // === UI連携用 state ===
+  const [forceHandIndex, setForceHandIndex] = useState<number | null>(null);
+  const aiBusyRef = React.useRef(false);
+  
+  // ▼ UI に渡す canXXX ラッパ
+    const ui_canPlaceInfection = (p:any, c:any, o: Organ, opt?:{ignoreCost?:boolean}) => {
+    try {
+      const r = canPlaceInfection(p, c, o as any, opt);
+      return { ok: r.ok, reason: r.reason };
+    } catch (e:any) {
+      return { ok:false, reason:e?.message||"不可" };
+    }
+  };
+
+  const ui_canPlaceStateMix = (p:any, c:any, o: Organ) => {
+    try {
+      const r = canPlaceStateMix(p, c, o as any);
+      return { ok: r.ok, reason: r.reason };
+    } catch (e:any) {
+      return { ok:false, reason:e?.message||"不可" };
+    }
+  };
+
+  const ui_canPlaceSeverity = (p:any, c:any, o: Organ) => {
+    try {
+      const r = canPlaceSeverity(p, c, o as any);
+      return { ok: r.ok, reason: r.reason };
+    } catch (e:any) {
+      return { ok:false, reason:e?.message||"不可" };
+    }
+  };
+
+  const ui_canPlaceSeverityGlobal = (p:any, c:any) => {
+    try {
+      const r = canPlaceSeverityGlobal(p, c);
+      return { ok: r.ok, reason: r.reason };
+    } catch (e:any) {
+      return { ok:false, reason:e?.message||"不可" };
+    }
+  };
+
+  const ui_isSeverity = (c: any) => isSeverity(c);
+  const ui_isOrganTargetedSeverity = (c: any) => isOrganTargetedSeverity(c);
+
+  // ★ ゲームごとに変わる乱数シード
+  const baseSeedRef = React.useRef<number>(((Math.random() * 0xffffffff) >>> 0));
+
+  // ゲーム本体 state
+  const [game, setGame] = useState<Game>(() => {
+    const base = baseSeedRef.current;
+
+    const p0 = createPlayer("イッチ", (base ^ 0xA11CE) >>> 0);
+    const p1 = createPlayer("後攻", (base ^ 0xB07B07) >>> 0);
+    p1.isAI = true;
+
+    p0.flags = { ...(p0.flags ?? {}), initPlaced: false };
+    p1.flags = { ...(p1.flags ?? {}), initPlaced: false };
+
+    return {
+      players: [p0, p1],
+      current: 0,
+      phase: "init",
+      turnCounter: 1,
+      aiLevel: 5,
+      log: [],
+      winner: null,
+      roundDeckout: false,
+
+      initStep: "p0",
+      initRevealed: undefined,
+      initHit: undefined,
+      didInitPreview: false,
+
+      usedOncePerGameGlobal: {},
+      globalEffects: { healthcareCollapse: false },
+
+      sessionId: battleSessionId,
+
+      trapQueue: [],
+      rand: makeRand(base),
+    } as Game;
+  });
+
+  // Ctrl+F: FORCE_HAND_TO_SELECTED
+// ✅ init中に forceHandIndex が来たら、必ず「選択中の手札」に反映して開かせる
+useEffect(() => {
+  if (mode !== "BATTLE") return;
+  if (game.phase !== "init") return;
+  if (forceHandIndex == null) return;
+
+  setSelectedHandIndex(forceHandIndex);
+  setForceHandIndex(null); // 使い捨て（次にズレないように）
+}, [forceHandIndex, mode, game.phase]);
+
+ // Ctrl+F: BATTLE_WIN_TO_REWARD
+useEffect(() => {
+  // ✅ 前回バトルの winner が残っていても無視する（勝利BGM暴発を止める）
+if ((game as any).sessionId !== battleSessionId) return;
+
+// ✅ まだ「今回のバトル開始処理」を通ってないなら無視（保険）
+if (!startedBattleKeyRef.current) return;
+
+  if (mode !== "BATTLE") return;
+  if (!game?.winner) return;
+
+  // 既に勝敗タップ待ち状態なら二重に入らない
+  if (battleResultWinner) return;
+
+  // Winner を保存（タップ後の分岐で使う）
+  setBattleResultWinner(game.winner);
+
+  // ✅ 追加：REWARD側で「didWin」を復元できるよう、winnerをrefに退避（敗北でpendingが欠けても戻せる）
+  rewardWinnerRef.current = game.winner;
+
+  // 勝者判定
+  const by = (game.winner as any)?.by;
+  const didP0Win = (typeof by === "number") ? (by === 0) : false;
+
+  // ✅ 報酬カード準備（勝利だけ/敗北はなし）
+  if (didP0Win) {
+    markKartekoUnlocked(activeStageId);
+    const rewards = generateBattleRewards(3);
+    setRewardCards(rewards);
+  } else {
+    setRewardCards(null);
+  }
+
+  // ✅ 追加：ストーリー導線なら勝敗を必ず保存（勝利でも敗北でも）
+// これが無いと敗北時にStoryが結果待ちのまま「戦闘準備中…」になる
+if (battleOriginRef.current === "STORY") {
+  pendingStoryBattleOutcomeRef.current = { didWin: didP0Win };
+} else {
+  pendingStoryBattleOutcomeRef.current = null;
+}
+
+  // ✅ ここでは battleResolvedRef / cb / origin を触らない（REWARDで確定処理する）
+}, [mode, game?.winner, battleResultWinner]);
+
+// ✅ Winner から「あなた(0)の勝ちか？」を安全に判定
+function didPlayer0Win(w: Winner): boolean {
+  return (
+    typeof w === "object" &&
+    w !== null &&
+    "by" in w &&
+    (w as any).by === 0
+  );
+}
+
+// Ctrl+F: onTapBattleResult
+function onTapBattleResult() {
+  // ✅ ここで stopBgm() は呼ばない（勝利BGMをREWARDまで流す）
+
+  const w = battleResultWinner;
+  if (!w) return;
+
+  // ✅ 勝利/敗北どちらでも「報酬表示へ進む」(報酬が0なら apply側で戻す)
+  //   ※敗北時に報酬を出したくないなら、下の if を入れる
+  // if (!didPlayer0Win(w)) { setMode("STORY"); setBattleResultWinner(null); return; }
+
+  setMode("REWARD");
+  // ✅ 演出タップ層を消す
+  setBattleResultWinner(null);
+}
+
+// mode === "BATTLE" のときは、この下の「バトルUI」を表示させる
+// （いまのあなたの既存バトル画面の return をここに置く）
+    const HOTSEAT = true; // ★ AI停止時に「手番の人が操作」モード（デバック用）
+    const controllerIdx: 0 | 1 = HOTSEAT
+  ? (game.current as 0 | 1)
+  : 0; // 通常はあなた(0)固定  
+  
+ // === 演出用ステート ===
+const [fx, setFx] = useState<any>({});
+
+// ★ ターンバナー表示用 ("you" | "opp" | null)
+const [turnBanner, setTurnBanner] = useState<"you" | "opp" | null>(null);
+
+// ★ 戦闘開始テロップ用
+const [introBanner, setIntroBanner] = useState<string | null>(null);
+const introShownRef = React.useRef(false);
+
+// ★ 初期感染 AI ディレイ（ミリ秒）
+const AI_INIT_DELAY_MS = 3000;
+
+//** 相手カードを2秒フラッシュ表示する */
+const triggerFlashCard = (
+  card: any | null,
+  by: 0 | 1,
+  faceDown?: boolean
+) => {
+
+  const payload = {
+  card,
+  by,
+  faceDown: !!faceDown,
+  visible: true,
+  ts: Date.now(),   // ← これが絶対必要！！
+};
+
+  // 即座に表示させる
+  setFx((prev: any) => ({
+    ...prev,
+    flashCard: payload,
+  }));
+};
+
+/** 感染ダメージ演出: side=0(自分), 1(相手) */
+const triggerHitSide = (side: 0 | 1) => {
+  // 一度 null にしてから同じ side を入れ直して、
+  // 「毎回 state が変わった」と認識させる
+  setFx((prev: any) => ({
+    ...prev,
+    hitSide: null,
+  }));
+  setTimeout(() => {
+    setFx((prev: any) => ({
+      ...prev,
+      hitSide: side,
+    }));
+  }, 0);
+};
+
+/** 除菌演出: owner=0(自分側の場), 1(相手側の場) */
+const triggerClearFX = (owner: 0 | 1, cardName?: string) => {
+  setFx((prev: any) => ({
+    ...prev,
+    cleared: {
+      owner,
+      cardName: cardName ?? "",
+      ts: Date.now(), // 毎回新規イベントとして扱う
+    },
+  }));
+};
+
+  function triggerAbxFX(name: string) {
+    setFx((prev: any) => ({
+      ...prev,
+      abx: {
+        name,
+        ts: Date.now(),
+      },
+    }));
+  }
+
+  // ★ 手札をメディカルペールに捨てたときの中央表示用
+function triggerDiscardFX(text: string) {
+  setFx((prev: any) => ({
+    ...prev,
+    discard: {
+      text,
+      ts: Date.now(),
+    },
+  }));
+}
+
+  // RNGを外へ
+  useEffect(() => {
+    (globalThis as any).__gameRand = game.rand;
+  }, [game.rand]);
+
+  // === 自動ターン開始フック ===
+  useEffect(() => {
+    if (game.winner) return;
+    if (game.phase !== "start") return;
+    const tid = setTimeout(() => {
+      startPhase();
+    }, 0);
+    return () => clearTimeout(tid);
+  }, [game.phase, game.winner]);
+
+ // ==============================
+// ✅ init フェーズ自動進行（battle専用）
+// ==============================
+useEffect(() => {
+  if (mode !== "BATTLE") return;
+  if (game.phase !== "init") return;
+  if (game.winner) return;
+
+  const t = setTimeout(() => {
+    setGame(prev => {
+  if (prev.phase !== "init") return prev;
+
+  const next = cloneGame(prev) as Game;
+
+  // initStep が null/不正なら保険で抜ける
+  if (next.initStep !== "p0" && next.initStep !== "p1") return next;
+
+  const curIdx = next.initStep === "p0" ? 0 : 1;
+  const cur = next.players[curIdx];
+
+  if (cur.flags?.initPlaced) {
+    if (next.initStep === "p0") {
+      // p0完了 → p1へ。後攻の番に回す（ここが超重要）
+      next.initStep = "p1";
+      next.current = 1;
+      return next;
+    }
+
+    // p1完了 → main開始。initStepは null にして型を壊さない
+    next.phase = "main";
+    next.initStep = null;
+
+    // main開始時は先攻に戻す（好みで。あなたの設計に合わせて）
+    next.current = 0;
+
+    return next;
+  }
+
+  // まだ置いてないなら何もしない
+  return next;
+});
+  }, 300);
+
+  return () => clearTimeout(t);
+}, [mode, game.phase, game.initStep, game.winner]);
+
+  // === AI自動行動（mainで1アクション）。一本化版 ===
+useEffect(() => {
+  if (AI_DISABLED) return;
+  const me = game.players[game.current];
+  if (!me?.isAI) return;
+  if (game.phase !== "main") return;
+  if (game.winner) return;
+
+  const t = setTimeout(() => {
+    // ✅ 引数は1つだけ（game.aiLevelは中で読む）
+    const acted = aiDoOneAction_profiled(game);
+
+    if (!acted) {
+      endTurn();
+    }
+  }, 1300);
+
+  return () => clearTimeout(t);
+}, [
+  game.phase,
+  game.current,
+  game.log?.length,
+  game.rand,
+  game.winner,
+  game.aiLevel, // これが変わったらEffectが走る＝ステージAI反映も効く
+]);
+
+ // ★ 戦闘開始テロップ → 自プレイヤー初期感染開始
+useEffect(() => {
+  // ✅ mode が BATTLE じゃないなら、必ず巻き戻す（次回バトルで詰まらない）
+  if (mode !== "BATTLE") {
+    setIntroBanner(null);
+    introShownRef.current = false;
+    return;
+  }
+
+  // init以外では表示が残らないように保険で消す
+  if (game.phase !== "init") {
+    setIntroBanner(null);
+    introShownRef.current = false;
+    return;
+  }
+
+  if (introShownRef.current) return;
+  if (game.winner) return;
+
+  const you = game.players[0];
+  const enemy = game.players[1];
+  if (!you || !enemy) return;
+
+  introShownRef.current = true;
+  setIntroBanner(`${enemy.name} が現れた！`);
+
+  const timer = setTimeout(() => {
+    setIntroBanner(null);
+
+    setGame(prev => {
+      const next = cloneGame(prev) as Game;
+      const p0 = next.players[0];
+
+      if (p0.flags?.initPlaced) return next;
+
+resolveInitialInfectionFor_mut(next, 0, (handIdx: number) => {
+  setForceHandIndex(handIdx);
+});
+
+// ★ 置いた後に「置いた」フラグを立てる（順番が超重要）
+p0.flags = { ...(p0.flags ?? {}), initPlaced: true };
+
+return next;
+    });
+  }, 1500);
+
+  return () => {
+    clearTimeout(timer);
+    introShownRef.current = false;
+    setIntroBanner(null);
+  };
+}, [mode, game.phase, game.winner]); // ← ✅ mode を依存配列に追加
+
+// === 初期感染フェーズの AI 自動行動（2秒ディレイ） ===
+useEffect(() => {
+  const me = game.players[game.current];
+
+  // AI のターンじゃない／勝敗ついてる／init じゃない → 何もしない
+  if (!me?.isAI) return;
+  if (game.phase !== "init") return;
+  if (game.winner) return;
+
+  // すでにこの AI が初期感染を置き終わっているなら何もしない
+  if (me.flags?.initPlaced) return;
+
+  // 二重起動防止
+  if (aiBusyRef.current) return;
+  aiBusyRef.current = true;
+
+  const timer = setTimeout(() => {
+    setGame(prev => {
+      const next = cloneGame(prev) as Game;
+      const idx = next.current as 0 | 1;
+      const p = next.players[idx];
+
+      // タイマー発火時点でまだ「init中のAI番」じゃなければ何もしない
+      if (!p?.isAI) return next;
+      if (next.phase !== "init") return next;
+      if (p.flags?.initPlaced) return next;
+
+      // ★ ここで初期感染を実行（AI側なので setForceHandIndex は不要）
+      resolveInitialInfectionFor_mut(next, idx);
+      p.flags = { ...(p.flags ?? {}), initPlaced: true };
+
+      return next;
+    });
+    aiBusyRef.current = false;
+  }, AI_INIT_DELAY_MS);
+
+  // クリーンアップ：状態が変わったらタイマー破棄
+  return () => {
+    clearTimeout(timer);
+    aiBusyRef.current = false;
+  };
+}, [
+  game.phase,
+  game.current,
+  game.winner,
+  game.players[0]?.flags?.initPlaced,
+  game.players[1]?.flags?.initPlaced,
+]);
+
+  // 後攻AIフラグ（冪等）
+  useEffect(() => {
+    setGame(prev => {
+      const next = cloneGame(prev);
+      next.players[1].isAI = true;
+      return next;
+    });
+  }, []);
+
+  // 手札/伏せ 選択 state
+  const [selectedHandIndex, setSelectedHandIndex] = useState<number | null>(null);
+  const [selectedFacedownIndex, setSelectedFacedownIndex] = useState<number | null>(null);
+
+  // Ctrl+F: FORCE_HANDINDEX_TO_SELECTED
+useEffect(() => {
+  if (mode !== "BATTLE") return;
+  if (game.phase !== "init") return;
+  if (forceHandIndex == null) return;
+
+  setSelectedHandIndex(forceHandIndex);
+
+  // 使い切り（次のクリックで変なカードを開かない）
+  setForceHandIndex(null);
+}, [forceHandIndex, mode, game.phase]);
+
+  // 配置モード（感染 or 混合 or 重症化）自動切替
+  const [placeMode, setPlaceMode] = useState<"infection"|"state_mix"|"severity">("infection");
+  useEffect(() => {
+    const me = game.players[game.current];
+    const c = selectedHandIndex != null ? me.hand[selectedHandIndex] : null;
+    const nextMode: typeof placeMode =
+      c && isSeverity(c) ? "severity" :
+      c && c.id === "STATE_MIX" ? "state_mix" :
+      "infection";
+    if (placeMode !== nextMode) setPlaceMode(nextMode);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedHandIndex, game.current]);
+
+  // --- Assist ターゲット選択用 ---
+    const [pendingAssist, setPendingAssist] = useState<PendingAssist | null>(null);
+
+  useEffect(() => {
+    if (!pendingAssist) return;
+    setGame(prev => {
+      const next = cloneGame(prev) as Game;
+      next.log.push(
+        `🧪 Assist準備: ${pendingAssist.id} / 対象=${pendingAssist.kind}（actor=${pendingAssist.actor}）`
+      );
+      return next;
+    });
+  }, [pendingAssist, setGame]);
+
+  function resolvePendingAssist(target: any): boolean {
+  if (!pendingAssist) return false;
+
+  let didResolve = false;
+
+  setGame(prev => {
+    const next = cloneGame(prev) as Game;
+
+    const actorIdx = pendingAssist.actor as PlayerIndex;
+    const oppIdx = otherPlayer(actorIdx);
+    const actor = next.players[actorIdx];
+    const opp = next.players[oppIdx];
+
+    switch (pendingAssist.id) {
+      case "ASSIST_ALCOHOL": {
+        const idx = target?.index as number;
+        const hand = opp.hand ?? [];
+
+        if (idx < 0 || idx >= hand.length) {
+          next.log.push("🍶 Assist: アルコール消毒 → 選択が不正です（選び直し）");
+          didResolve = false;
+          break;
+        }
+
+        const chosen = hand[idx];
+
+        if (!chosen || chosen.type !== "infection") {
+          next.log.push("🍶 Assist: アルコール消毒 → 感染カードを選んでください（選び直し）");
+          didResolve = false;
+          break;
+        }
+
+        if (hasTag(chosen, "not_removed_by_alcohol")) {
+          next.log.push(
+            `🍶 Assist: アルコール消毒 → 除去不可『${chosen.name ?? chosen.id ?? "不明"}』（選び直し）`
+          );
+          didResolve = false;
+          break;
+        }
+
+        const removed = opp.hand.splice(idx, 1)[0];
+        opp.discard.push(removed);
+
+        next.log.push(
+          `🍶 Assist: アルコール消毒で ${opp.name} の手札から感染『${removed?.name ?? removed?.id ?? "不明"}』を1枚除去（手札公開）`
+        );
+
+        didResolve = true;
+        break;
+      }
+
+      default: {
+        next.log.push(`ℹ️ Assist: ${pendingAssist.id} のターゲット処理は未実装です`);
+        didResolve = true; // 未実装でも閉じる方針なら true
+        break;
+      }
+    }
+
+    return next;
+  });
+
+  if (didResolve) setPendingAssist(null);
+  return didResolve;
+}
+
+    // ★ TB系ABXなどの「自分の手札から1枚捨てる」ペナルティ要求
+  const [selfDiscardRequest, setSelfDiscardRequest] = useState<{
+    player: 0 | 1;
+  } | null>(null);
+
+    // ★ AI / human の感染行動を検知して演出を出すための「前回ゲーム状態」
+  const prevGameRef = React.useRef<Game | null>(null);
+
+  useEffect(() => {
+    const prev = prevGameRef.current;
+    prevGameRef.current = game;
+
+    if (!prev) return;
+
+    const aiIdx: 0 | 1 = 1;
+    const humanIdx: 0 | 1 = 0;
+
+    const prevAI = prev.players[aiIdx];
+    const nextAI = game.players[aiIdx];
+
+    // === ① AI が新しく感染カードを置いたとき（従来どおり） ===
+    for (const organ of ORGANS) {
+      const pSlot = prevAI.field[organ];
+      const nSlot = nextAI.field[organ];
+
+      const pLen = pSlot?.infections?.length ?? 0;
+      const nLen = nSlot?.infections?.length ?? 0;
+
+      if (nLen > pLen) {
+        const placed = nSlot!.infections[nLen - 1];
+
+        // ダメージ演出（人間側が食らう）
+        triggerHitSide(humanIdx);
+
+        // 相手使用カードのフラッシュ
+        triggerFlashCard(placed, aiIdx, false);
+
+        break;
+      }
+    }
+
+    // === ② human 初期感染時だけ、相手側モーション＋SE を出す ===
+    // phase が init のときに human 側の infections が増えたら、
+    // 「human → AI に一発入った」とみなして相手側を揺らす。
+    if (prev.phase === "init" && game.phase === "init") {
+      const prevHuman = prev.players[humanIdx];
+      const nextHuman = game.players[humanIdx];
+
+      for (const organ of ORGANS) {
+        const pSlot = prevHuman.field[organ];
+        const nSlot = nextHuman.field[organ];
+
+        const pLen = pSlot?.infections?.length ?? 0;
+        const nLen = nSlot?.infections?.length ?? 0;
+
+        if (nLen > pLen) {
+          const placed = nSlot!.infections[nLen - 1];
+
+          // AI 側にダメージ演出
+          triggerHitSide(aiIdx);
+
+          // human 使用カードをフラッシュ（by=humanIdx）
+          triggerFlashCard(placed, humanIdx, false);
+
+          break;
+        }
+      }
+    }
+  }, [game]);
+
+// === 初期感染（山札トップからヒットを探して配置） ===
+// human なら UI に選ばせ、AI なら自動配置。
+// setForceHandIndexFn は「そのカードを強制選択させる」ためだけに使う。
+function resolveInitialInfectionFor_mut(
+  next: Game,
+  playerIdx: 0 | 1,
+  setForceHandIndexFn?: (n: number) => void
+): number | null {
+  const pl = next.players[playerIdx];
+  if (!pl.flags) pl.flags = {} as any;
+  if (pl.flags.initPlaced) return null;
+
+  // 山札の上から「今置ける感染」が出るまでめくる（めくった分はちゃんと山から抜く）
+  const { revealed, hit } = peekUntilPlaceableInfection(pl);
+
+  // 山からめくった分を全部取り除く
+  for (const c of revealed) {
+    const idx = pl.deck.indexOf(c);
+    if (idx >= 0) pl.deck.splice(idx, 1);
+  }
+
+  // ヒットなし：めくったカードは全部捨て札
+  if (!hit) {
+    if (revealed.length > 0) pl.discard.push(...revealed);
+    next.log.push(`⚠️ 初期感染：${pl.name} はヒット無し（山札枯渇 or 条件不一致）`);
+    pl.flags.initPlaced = true;
+    return null;
+  }
+
+  // ヒットあり：ヒット以外は捨て札へ
+  const others = revealed.filter(c => c !== hit);
+  if (others.length > 0) {
+    pl.discard.push(...others);
+  }
+
+  // AI はその場で自動配置
+  if (pl.isAI) {
+    // 置ける臓器を1つ選ぶ
+    const placeables: Organ[] = ORGANS.filter(o => {
+      const intent = canPlaceInfection(pl, hit, o, { ignoreCost: true });
+      return !!intent?.ok;
+    });
+
+    if (placeables.length === 0) {
+      next.log.push(`ℹ️ 初期感染：${pl.name} は配置可能臓器なし → 不発`);
+      pl.flags.initPlaced = true;
+      // ヒットも捨て札へ
+      pl.discard.push(hit);
+      return null;
+    }
+
+    const organ = placeables[0];
+    pl.field[organ].infections.push(hit);
+    recomputeIS(pl);
+    if (hit.id === "FLU" || hit.id === "COVID") pl.flags.viralRecent = true;
+    next.log.push(`🤖 初期感染：${pl.name} が『${hit.name}』を ${organ} に感染`);
+    pl.flags.initPlaced = true;
+    return null;
+  }
+
+  // human：ヒットカードを手札に加えて、UI 側で臓器選択させる
+  pl.hand.push(hit);
+  const handIndex = pl.hand.length - 1;
+  setForceHandIndexFn?.(handIndex);
+  next.log.push(`🧍 初期感染：${pl.name} のヒット『${hit.name}』を選択中`);
+  return handIndex;
+}
+
+function startPhase() {
+  if (game.winner) return;
+
+  setGame(prev => {
+    const next = cloneGame(prev) as Game;
+
+    // ★ ターン開始ごとに βラクタム使用フラグをリセット
+    next.players.forEach(pl => {
+      pl.flags = pl.flags ?? ({} as any);
+      (pl.flags as any).turnUsedBetaLactam = false;
+      (pl.flags as any).turnUsedAG = false;
+      (pl.flags as any).agBetaComboUsedThisTurn = false;
+    });
+
+    const p = next.players[next.current];
+
+// ✅ turnNoは startPhase が呼ばれた回数＝そのプレイヤーの自ターン数
+p.flags = p.flags ?? ({} as any);
+(p.flags as any).turnNo = ((p.flags as any).turnNo ?? 0) + 1;
+
+    // ✅ 常に2枚「引く」。手札上限を超えたら addToHandWithLimit が discard へ落とす
+    const drawn: Card[] = [];
+    const drawN = 2;
+    for (let i = 0; i < drawN; i++) {
+      if (p.deck.length > 0) drawn.push(p.deck.shift()!);
+    }
+
+    // ✅ ここが本体：上限超過はメディカルペールへ
+    addToHandWithLimit(p, drawn, next, "通常ドロー");
+
+    p.cost = 3;
+    recomputeIS(p);
+    next.phase = "main";
+
+    next.log.push(
+      `▶️ ${p.name} 開始：ドロー${drawN}枚（手札に入ったのは最大${Math.min(drawN, HAND_LIMIT)}枚）/ コスト=3`
+    );
+
+    return next;
+  });
+}
+
+function checkConditionalAllows(
+  p: Player,
+  card: Card,
+  organJP: Organ
+): { ok: boolean; reason?: string } {
+  // ✅ flags を必ず初期化（ここが最重要）
+  const flags = (p.flags ??= {} as any);
+
+  const tags = (card as any).tags as string[] | undefined;
+  const organCode = ORG_JP_TO_CODE[organJP];
+
+  // ★ BCER（バチルス）例外：BCERはここで全ルールを確定して必ずreturnする
+if (String(card.id) === "BCER") {
+  // 眼は無条件OK
+  if (organCode === "Eye") return { ok: true };
+
+  // 血液は CVC or 免疫不全が必須
+  if (organCode === "Blood") {
+    if (!(flags.hasCVC || hasImmuneDeficit(p))) {
+      return { ok: false, reason: "⚠️ BCER の血流感染には CVC または 免疫不全が必要です" };
+    }
+    return { ok: true };
+  }
+
+  // 腸管（Abdomen）は 生もの摂取が必須（食中毒）
+  if (organCode === "Abdomen") {
+    if (!flags.ateRawFood) {
+      return { ok: false, reason: "⚠️ 生もの摂取歴がないと BCER の腸管感染（食中毒）は起こりません" };
+    }
+    return { ok: true };
+  }
+
+  // それ以外はBCERでは出せない（ここで確定）
+  return { ok: false, reason: "⚠️ BCER は 眼 / 血液 / 腸管 以外には配置できません" };
+}
+
+// ★ LIST（リステリア）：腸管は生もの摂取歴で解禁
+if (String(card.id) === "LIST") {
+  if (organCode === "Abdomen") {
+    if (!flags.ateRawFood) {
+      return { ok: false, reason: "⚠️ 生もの摂取歴がないと LIST の腸管感染は起こりません" };
+    }
+    return { ok: true };
+  }
+}
+
+  // ✅ 血流感染の一般ゲートは「その菌」に対してのみ成立
+if (hasBloodstreamFor(p, card)) {
+  if (organCode === "Heart" || organCode === "CNS" || organCode === "BoneJointMuscle") {
+    return { ok: true };
+  }
+}
+
+    // ★ PAST  ：動物接触を要求
+if (card.id === "PAST") {
+  if (!p.flags.animalContact) {
+    return { ok: false, reason: "⚠️ 動物接触歴フラグが必要です" };
+  }
+}
+
+    const tset = new Set(tags ?? []);
+
+    const needsImmune =
+  [...tset].some(t =>
+    t === "immune_deficit_required" ||
+    t === "immunodeficiency_required" ||
+    t === "immune_deficit" ||
+    t === "immunodeficiency"
+  );
+
+if (needsImmune && !hasImmuneDeficit(p)) {
+  return { ok: false, reason: "⚠️ 免疫不全状態が必要です" };
+}
+
+    if (tset.has("immune_deficit_or_CVC_required") || tset.has("CVC_or_immune_deficit_required")) {
+      if (!(hasImmuneDeficit(p) || p.flags.hasCVC)) {
+        return { ok: false, reason: "⚠️ 免疫不全 または CVC が必要です" };
+      }
+    }
+
+    // CMV：免疫不全が必須（タグ immune_deficit_required と同じ判定に統一）
+    if (card.id === "CMV") {
+      if (!hasImmuneDeficit(p)) {
+        return { ok: false, reason: "⚠️ 免疫不全状態が必要です" };
+      }
+    }
+
+    // サルモネラ：腸管・血液・骨関節筋肉の条件
+    if (card.id === "SALM") {
+      // ① 腸管（Abdomen）感染には「生もの摂取歴」が必須
+      if (organCode === "Abdomen") {
+        if (!p.flags.ateRawFood) {
+          return {
+            ok: false,
+            reason: "⚠️ 生もの摂取歴がないとサルモネラ腸管感染は起こりません",
+          };
+        }
+      }
+
+      // ② 血液は「動物接触歴」が必須（咬傷は不要）
+      if (organCode === "Blood") {
+        if (!p.flags.animalContact) {
+          return {
+            ok: false,
+            reason: "⚠️ サルモネラの血流には動物接触歴が必要です",
+          };
+        }
+      }
+    }
+
+// ★ ペプトストレプトコッカス（PEPTO）特例
+if (card.id === "PEPTO") {
+  // ✅ 皮膚だけ「動物接触歴」で解禁
+  const organCode = ORG_JP_TO_CODE[organJP];
+  if (organCode === "Skin") {
+    if (!flags.animalContact) {
+      return { ok: false, reason: "⚠️ 皮膚のペプトストレプトコッカス感染には動物接触歴が必要です" };
+    }
+    return { ok: true };
+  }
+
+  // ✅ 肺・気管支／咽頭・頸部（その他）は無条件OK
+  return { ok: true };
+}
+
+    if (card.id === "DENGUE") {
+      if (!p.flags.hasOverseasTravel) {
+        return { ok: false, reason: "⚠️ 海外渡航歴が必要です" };
+      }
+    }
+
+    if (!tags || tags.length === 0) return { ok: true };
+    const need = (cond: boolean, msg: string) => (cond ? { ok: true } : { ok: false, reason: msg });
+
+  // ★ 外科手術が必要な臓器（post_surgery_allows_ / surgery_allows_ 系）
+const surgeryTags = tags.filter(t =>
+  t.startsWith("surgery_allows_") || t.startsWith("post_surgery_allows_")
+);
+
+if (surgeryTags.length > 0) {
+  const list = surgeryTags.flatMap(t => {
+    // 例: "post_surgery_allows_Skin|Abdomen|CNS"
+    const rhs = t.split("_allows_")[1] ?? "";
+    return rhs.split("|").map(c => c.trim()).filter(Boolean);
+  });
+
+  // この organCode が「手術前提リスト」に入っていて、かつ postSurgery フラグがないなら NG
+  if (list.includes(organCode) && !p.flags.postSurgery) {
+    return { ok: false, reason: "⚠️ 外科手術フラグが必要です" };
+  }
+}
+
+    const rawTag = tags.find(t => t.startsWith("raw_food_allows_"));
+    if (rawTag) {
+      const target = rawTag.split("_allows_")[1] ?? "";
+      if (organCode === target && !p.flags.ateRawFood) {
+        return need(false, "⚠️ 生もの摂取フラグが必要です");
+      }
+    }
+
+    const biteTag = tags.find(t => t.startsWith("animal_bite_allows_"));
+    if (biteTag) {
+      const target = biteTag.split("_allows_")[1] ?? "";
+      if (organCode === target && !p.flags.animalBite) {
+        return need(false, "⚠️ 動物咬傷フラグが必要です");
+      }
+    }
+
+    const postBactTags = tags.filter(t => t.startsWith("post_bacteremia_allows_"));
+    if (postBactTags.length > 0) {
+      const allowedOrgCodes = new Set<string>();
+      for (const t of postBactTags) {
+        const rhs = t.split("_allows_")[1] ?? "";
+        for (const code of rhs.split("|")) {
+          const c = code.trim();
+          if (c) allowedOrgCodes.add(c);
+        }
+      }
+      if (allowedOrgCodes.has(organCode) && !hasBloodstreamFor(p, card)) {
+  return need(false, "⚠️ 先に同菌の血流感染が必要です");
+}
+    }
+
+    if (tags.includes("post_viral_lung_ok") && organCode === "Lung" && !p.flags.viralRecent) {
+      return need(false, "⚠️ 先にインフル/コロナ感染が場に必要です");
+    }
+
+    if (card.id === "SALM" && organJP === "血液" && (p.flags.reptileContact ?? false)) {
+      return { ok: true };
+    }
+
+    if (hasTag(card, "post_surgery_allows_Skin|Abdomen|CNS")) {
+      const okOrg = organJP === "皮膚" || organJP === "腸管" || organJP === "中枢神経";
+      if (okOrg && p.flags.postSurgery) return { ok: true };
+    }
+
+    if (hasTag(card, "surgery_allows_Skin") && organJP === "皮膚" && p.flags.postSurgery) {
+      return { ok: true };
+    }
+
+    if (tags.some(t => t.startsWith("CVC_allows_"))) {
+  if (organCode === "Blood" && !p.flags.hasCVC && card.id !== CANDIDA_ID) {
+    return need(false, "⚠️ この感染はCVCが無いと血液に置けません");
+  }
+}
+    return { ok: true };
+  }
+
+// 心臓感染を「血流」で許可する菌
+const HEART_FROM_BLOOD_ONLY_IDS = new Set<string>([
+  "SAUR",    // 黄色ブドウ球菌
+  "ENTERO",  // エンテロコッカス
+  "CONS",
+]);
+
+// 心臓ルールで meta タグを無効化したい場合のスイッチ（現状は false のまま）
+const blockMetaTagsForHeart = false;
+
+/// === 心臓（心臓感染）ルール === 
+// 心臓固有ルール
+function checkHeartRule(p: Player, card: Card): { ok: boolean; reason?: string } {
+  const flags = (p.flags ??= {} as any);
+
+  // ✅ 梅毒：STDカードがあれば心臓感染を許可（心内膜炎ルール等の一般ゲートを回避）
+  if (String(card.id) === "SYPH") {
+    if (!flags.hasSTD) {
+      return { ok: false, reason: "⚠️ 梅毒を心臓に感染させるにはSTDカードが必要です" };
+    }
+    // いちおう共通の条件タグ判定は通す（STD_required など）
+    const cond = checkConditionalAllows(p, card, "心臓");
+    if (!cond.ok) return { ok: false, reason: cond.reason };
+    return { ok: true };
+  }
+  const tags = card.tags ?? [];
+
+  const hasHeartDisease  = !!flags.hasHeartDisease;
+  const hasCVC           = !!flags.hasCVC;
+  const hasDentalHistory = !!flags.dentalHistory;
+
+  const bloodHasSame =
+    p.field?.["血液"]?.infections?.some(c => c.id === card.id) ?? false;
+
+  // ✅ 修正：血流感染は「同菌が血液にいる」時だけ（または菌血症カード）
+  const hasBacteremiaNow =
+    !!flags.bacteremiaActive || bloodHasSame;
+
+  // ★ カンジダ（CAND）：心臓は「カンジダ血症 or 菌血症カード」で OK
+  if (card.id === CANDIDA_ID) {
+    const hasCandidaInBlood =
+      p.field["血液"]?.infections?.some(ic => ic.id === CANDIDA_ID) ?? false;
+    const hasBacteremiaCard = !!p.flags.bacteremiaActive;
+
+    if (hasCandidaInBlood || hasBacteremiaCard) {
+      return { ok: true };
+    }
+    return {
+      ok: false,
+      reason: "⚠️ カンジダ心内膜炎にはカンジダ血症か菌血症カードのどちらかが必要です",
+    };
+  }
+
+  // ★ SAUR / ENTERO ：
+  //    - 血流がある か
+  //    - 歯科治療歴フラグ（dentalHistory）がある
+  //    のどちらかで心臓OK（心疾患/CVC 不要）
+  if (HEART_FROM_BLOOD_ONLY_IDS.has(card.id)) {
+    if (!(hasBacteremiaNow || hasDentalHistory)) {
+      return {
+        ok: false,
+        reason: "⚠️ この菌の心臓感染には、血流感染、または菌血症カードか歯科治療歴が必要です",
+      };
+    }
+    return { ok: true };
+  }
+
+  // 例外：タグで心臓に direct に行けるもの
+  const bypassByTag =
+    tags.includes("heart_direct") || tags.includes("native_heart_pathogen");
+  if (bypassByTag) return { ok: true };
+
+  // 心疾患/CVC を使った従来ルール
+  if (tags.includes("heart_disease_allows_Heart") && hasHeartDisease) return { ok: true };
+  if (tags.includes("CVC_allows_Heart")           && hasCVC)          return { ok: true };
+
+  // 菌血症 or 血流感染タグによる心臓OK（汎用 meta タグ）
+  if (!blockMetaTagsForHeart && tags.includes("bacteremia_allows_Heart") && hasBacteremiaNow) {
+    return { ok: true };
+  }
+  if (!blockMetaTagsForHeart && tags.includes("blood_presence_allows_Heart") && bloodHasSame) {
+    return { ok: true };
+  }
+
+  return {
+    ok: false,
+    reason: "⚠️ 心臓感染には菌血症・CVC・心疾患・血流存在などの条件が必要です",
+  };
+}
+
+  function hasTag(card: any, needle: string): boolean {
+    const tags = (card as any)?.tags as string[] | undefined;
+    return !!tags?.some(t => t === needle || t.startsWith(needle));
+  }
+
+function hasHCAP(p: Player): boolean {
+  if (hasTraitOnFieldOrZone(p, "HCAP_state")) return true;
+  return !!(p.flags as any)?.hcap;
+}
+
+// === 置ける/置けない（感染）— コストはここでは減らさない（判定のみ） ===
+function canPlaceInfection(
+  p: Player,
+  chosen: Card | null,
+  organJP: Organ,
+  opts?: { ignoreCost?: boolean }
+): { ok: boolean; reason?: string } {
+  if (!chosen) return { ok: false, reason: "手札から感染カードを選んでください" };
+  if (chosen.type !== "infection") return { ok: false, reason: "感染カードを選んでください" };
+
+  const tags = (chosen.tags ?? []) as string[];
+
+  // ★ raw_food_required：生もの摂取歴が必須（CAMP など）
+  //   organs が腸管以外でも将来拡張しやすいように、基本はタグ優先で止める
+  if (tags.includes("raw_food_required")) {
+    if (!p.flags?.ateRawFood) {
+      return { ok: false, reason: "⚠️ 生もの摂取歴が必要です" };
+    }
+  }
+
+  // ★ 「場に1枚まで」系
+  if (hasTag(chosen, "unique_on_board:1")) {
+    const exists = ORGANS.some(o =>
+      (p.field[o]?.infections ?? []).some(ic => ic?.id === chosen.id)
+    );
+    if (exists) return { ok: false, reason: "同一カードは場に1枚までです" };
+  }
+
+  // ✅ CHLAM：性感染症（hasSTD）がないと「置けない」
+if (String(chosen?.id ?? "") === "CHLAM") {
+  if (!p.flags?.hasSTD) {
+    return { ok: false, reason: "⚠️ クラミジア：性感染症カード（STD）が必要です" };
+  }
+  // ✅ 追加：肺・気管支には感染しない
+  if (organJP === "肺・気管支") {
+    return { ok: false, reason: "⚠️ クラミジアは肺・気管支には感染しません" };
+  }
+}
+
+  // ★ SAUR 血液・皮膚・眼 / カンジダ血流の特例フラグ
+  const isSaurSimple =
+    chosen.id === "SAUR" &&
+    (organJP === "血液" || organJP === "皮膚" || organJP === "眼");
+
+  const isCandidaBlood =
+    chosen.id === CANDIDA_ID && organJP === "血液";
+
+  // ★ SAUR 血液・皮膚・眼 & カンジダ血流 では
+  //     これらのリスク要因チェックは無視する
+  if (!isSaurSimple && !isCandidaBlood) {
+    // ★ 動物関連のリスク要因
+    if (hasTag(chosen, "animal_contact_required") && !p.flags.animalContact) {
+      return { ok: false, reason: "動物接触歴が必要です" };
+    }
+    if (hasTag(chosen, "animal_bite_required") && !p.flags.animalBite) {
+      return { ok: false, reason: "動物咬傷歴が必要です" };
+    }
+    if (hasTag(chosen, "reptile_contact_required") && !p.flags.reptileContact) {
+      return { ok: false, reason: "爬虫類接触歴が必要です" };
+    }
+    // ★ 旅行 / STD 
+    if (hasTag(chosen, "travel_required") && !p.flags.hasOverseasTravel) {
+      return { ok: false, reason: "海外渡航歴が必要です" };
+    }
+    if (hasTag(chosen, "STD_required") && !p.flags.hasSTD) {
+      return { ok: false, reason: "STDカードが必要です" };
+    }
+  }
+
+// ★ コアグラーゼ陰性ブドウ球菌（CONS）専用ルール
+if (chosen.id === "CONS") {
+  // ✅ 眼は無条件でOK（あなたの仕様）
+  if (organJP === "眼") {
+    return { ok: true };
+  }
+
+  // ② 血液に出すときは CVC 必須（tags: CVC_allows_Blood）
+  if (organJP === "血液" && !p.flags.hasCVC) {
+    return { ok: false, reason: "⚠️ CONSを血液に感染させるにはCVCカードが必要です" };
+  }
+
+  // ③ 皮膚に出すときは 外科手術カード（術後フラグ）必須（tags: surgery_allows_Skin）
+  if (organJP === "皮膚" && !p.flags.postSurgery) {
+    return { ok: false, reason: "⚠️ CONSを皮膚に感染させるには外科手術カードが必要です" };
+  }
+
+  // ✅ それ以外の部位（心臓など）は、後段の organAllowed / heartRule / cnsRule に任せる
+}
+
+  // ★ カンジダ：心臓・眼・骨関節筋肉は
+  //   「菌血症カードあり」または「血液にカンジダ1枚以上」で解禁
+  if (chosen.id === CANDIDA_ID) {
+    const organCode = ORG_JP_TO_CODE[organJP];
+
+    if (
+      organCode === "Heart" ||
+      organCode === "Eye" ||
+      organCode === "BoneJointMuscle"
+    ) {
+      const hasCandidaInBlood =
+        p.field["血液"]?.infections?.some(ic => ic.id === CANDIDA_ID) ?? false;
+      const hasBacteremiaCard = !!p.flags.bacteremiaActive;
+
+      if (!(hasCandidaInBlood || hasBacteremiaCard)) {
+        return {
+          ok: false,
+          reason:
+            "⚠️ カンジダ心臓/眼/骨関節感染には「菌血症カード」または「カンジダ血症」が必要です",
+        };
+      }
+    }
+  }
+
+  // ★ マイコプラズマ：生殖器は外科手術カード（術後フラグ）必須
+  if (chosen.id === "MYCO" && organJP === "生殖器" && !p.flags.postSurgery) {
+    return {
+      ok: false,
+      reason: "⚠️ マイコプラズマを生殖器に感染させるには外科手術カードが必要です",
+    };
+  }
+
+  // ★ 免疫不全要求（タグで一括管理）
+  const requiresImmuneDeficit =
+    tags.some(t =>
+      t.includes("immune_deficit_required") ||
+      t.includes("immunodeficiency_required") ||
+      t === "immune_deficit" ||
+      t === "immunodeficiency"
+    );
+
+  if (requiresImmuneDeficit && !hasImmuneDeficit(p)) {
+    return { ok: false, reason: "免疫不全状態が必要です" };
+  }
+
+  // ★ コリネバクテリウム（CORNY）：免疫不全 または CVC が必須
+  if (tags.includes("immune_deficit_or_CVC_required")) {
+    const hasImmune = hasImmuneDeficit(p);
+    const hasCVC = !!p.flags?.hasCVC;
+    if (!(hasImmune || hasCVC)) {
+      return {
+        ok: false,
+        reason: "⚠️ コリネバクテリウム血流感染には免疫不全状態かCVCカードのどちらかが必要です",
+      };
+    }
+  }
+
+  const isCandidaSpecialOrg =
+    chosen.id === CANDIDA_ID &&
+    (organJP === "血液" || organJP === "心臓" || organJP === "眼" || organJP === "骨・関節・筋肉");
+
+  // ★ SAUR 血液/皮膚/眼 & カンジダ（血液/心臓/眼/骨関節）では
+  //    これらのリスク要因チェックは無視する（専用ルールに委ねる）
+  if (!isSaurSimple && !isCandidaSpecialOrg) {
+    const cond = checkConditionalAllows(p, chosen, organJP);
+    if (!cond.ok) return { ok: false, reason: cond.reason };
+  }
+
+ // ★ 緑膿菌（PAE）専用ルール
+if (chosen.id === "PAE") {
+  // ① 高リスク臓器（肺/尿路/血液/眼/耳鼻）
+  const highRiskOrgans = new Set<Organ>([
+    "肺・気管支",
+    "尿路",
+    "血液",
+    "耳・鼻",
+    "眼",
+  ]);
+
+  // 条件：免疫不全 or 相手ABXが「効果処理まで到達」(不発でもOK)
+  const immDef = hasImmuneDeficit(p);
+  const everAbxResolved = !!(p.flags as any)?.everAbxResolvedFromOpponent;
+
+  // 条件：HCAP（肺のみ救済）
+  const hcapOkForLungOnly = (organJP === "肺・気管支") && hasHCAP(p);
+
+  if (highRiskOrgans.has(organJP)) {
+    // 肺： immDef / everAbxResolved / HCAP のどれでもOK
+    // 肺以外： immDef / everAbxResolved のどちらか必須（HCAPは効かせない）
+    if (organJP === "肺・気管支") {
+      if (!immDef && !everAbxResolved && !hcapOkForLungOnly) {
+        return {
+          ok: false,
+          reason:
+            "⚠️ 緑膿菌（肺）は『免疫不全』または『相手ABX処理後（不発含む）』または『医療ケア関連肺炎(HCAP)』が必要です",
+        };
+      }
+    } else {
+      if (!immDef && !everAbxResolved) {
+        return {
+          ok: false,
+          reason:
+            "⚠️ 緑膿菌は『免疫不全』または『相手ABX処理後（不発含む）』の後にのみ発症します",
+        };
+      }
+    }
+  }
+
+  // ② 皮膚・腸管・中枢神経は「外科手術後のみ」
+  if (
+    (organJP === "皮膚" || organJP === "腸管" || organJP === "中枢神経") &&
+    !(p.flags as any)?.postSurgery
+  ) {
+    return {
+      ok: false,
+      reason: "⚠️ 緑膿菌のこの部位感染には外科手術カードが必要です",
+    };
+  }
+}
+
+  // ★ コスト判定（ignoreCost 指定時はスキップ）
+  if (!opts?.ignoreCost) {
+    let need = getEffectiveCostForInfection(p, chosen!, organJP);
+
+    // ★ 粟粒結核解禁後は、結核菌の実効コストを 1 に固定
+    if (chosen.id === "TB" && p.flags?.tbMiliaryUnlocked) {
+      need = 1;
+    }
+
+    if ((p.cost ?? 0) < need) {
+      return { ok: false, reason: `コスト不足（必要:${need}）` };
+    }
+  }
+
+  // ===== CDI 専用ゲート（canPlaceInfection内）=====
+if (chosen?.id === "CDI") {
+  // ① 腸管だけ（JSONで縛ってても二重で安全）
+  if (organJP !== "腸管") {
+    return { ok: false, reason: "⛔ CDI は腸管にしか感染できません" };
+  }
+
+  // ② 相手ABXの“効果処理”後（不発含む）だけ
+  const ok = !!(p as any)?.flags?.everAbxResolvedFromOpponent;
+  if (!ok) {
+    return {
+      ok: false,
+      reason: "⛔ CDI は相手の抗菌薬の効果処理後にのみ感染可能です",
+    };
+  }
+}
+
+  // ===== ここから臓器対応チェック（ABAU / CPERF / AERO 等含む） =====
+  const organCode = ORG_JP_TO_CODE[organJP];
+  const cardOrgCodes = toCodeArray(chosen.organs);
+
+  // ★ このカードが「元々許可されている臓器かどうか」
+let organAllowed = cardOrgCodes.length === 0 || cardOrgCodes.includes(organCode);
+
+// ================================
+// ✅ 個別菌の「腸管/血液」条件ゲート（ここで確定）
+// ================================
+
+// ---- AERO（エロモナス）----
+// 腸管は「生もの摂取歴あり」でのみ許可
+if (chosen.id === "AERO" && organJP === "腸管") {
+  const needs = tags.includes("raw_fish_history_allows_Abdomen");
+  if (needs && !p.flags?.ateRawFood) {
+    return { ok: false, reason: "⚠️ エロモナス：腸管感染には『生もの摂取歴あり』が必要です" };
+  }
+}
+
+// ---- LIST（リステリア）----
+// 腸管は「生もの摂取歴あり」でのみ許可（=無条件で腸管に置けない）
+if (chosen.id === "LIST" && organJP === "腸管") {
+  if (!p.flags?.ateRawFood) {
+    return { ok: false, reason: "⚠️ リステリア：腸管感染には『生もの摂取歴あり』が必要です" };
+  }
+}
+
+// ---- BCER（バチルス）----
+// 要件：
+//  - 血液：CVC または 免疫不全 で許可
+//  - 腸管：生もの摂取カード（= ateRawFood）で食中毒許可
+if (chosen.id === "BCER") {
+  if (organJP === "血液") {
+    if (!(p.flags?.hasCVC || hasImmuneDeficit(p))) {
+      return { ok: false, reason: "⚠️ バチルス：血流感染には『CVC』または『免疫不全』が必要です" };
+    }
+  }
+  if (organJP === "腸管") {
+    if (!p.flags?.ateRawFood) {
+      return { ok: false, reason: "⚠️ バチルス：腸管食中毒には『生もの摂取』が必要です" };
+    }
+  }
+}
+
+// ✅ HCAPゲート（肺のみ）
+//   肺・気管支に PAE / ABAU / SERR / ENB を置くには、攻撃側(p)が HCAP 状態である必要
+const HCAP_PATHOGENS = new Set(["ABAU", "SERR", "ENB", "CFRE"]);
+
+if (organJP === "肺・気管支" && HCAP_PATHOGENS.has(String(chosen.id))) {
+  const attackerHasHCAP = hasHCAP(p);
+
+  if (!attackerHasHCAP) {
+    // canPlaceInfection は最終的に {ok:false, reason:"..."} を返せるので、ここで即returnが一番安全
+    return {
+      ok: false,
+      reason:
+        "🏥 HCAPがないため、この菌で肺炎は発症できません（医療ケア関連肺炎カードが必要）",
+    };
+  }
+}
+
+  // ★ カンジダ：organs に Blood がなくても血液に置くことを許可
+  const isCandidaBloodSpecial = isCandidaBlood;
+  if (isCandidaBloodSpecial) {
+    organAllowed = true;
+  }
+
+  // A. 生もの系: raw_food_allows_Abdomen（例: CPERF, AERO）
+  if (!organAllowed) {
+    const rawTag = tags.find(t => t.startsWith("raw_food_allows_"));
+    if (rawTag) {
+      const target = rawTag.split("_allows_")[1] ?? "";
+      if (organCode === target) {
+        if (!p.flags.ateRawFood) {
+          return { ok: false, reason: "⚠️ 生もの摂取歴が必要です" };
+        }
+        organAllowed = true;
+      }
+    }
+  }
+
+  // B. 外科手術系: surgery_allows_Skin（例: ABAU）
+  if (!organAllowed) {
+    const surgTag = tags.find(t => t.startsWith("surgery_allows_"));
+    if (surgTag) {
+      const target = surgTag.split("_allows_")[1] ?? "";
+      if (organCode === target) {
+        if (!p.flags.postSurgery) {
+          return { ok: false, reason: "⚠️ 外科手術カードが必要です" };
+        }
+        organAllowed = true;
+      }
+    }
+  }
+
+  // C. 一般的な *_allows_* タグ & STD_trachomatis_cost0 による解禁
+  let allowByTag = false;
+  let allowByStdTrachomatis = false;
+
+  if (!organAllowed) {
+    allowByTag = tags.some(t => {
+      if (!t.includes("_allows_")) return false;
+      const rhs = t.split("_allows_")[1] ?? "";
+      return rhs.split("|").some(code => code.trim() === organCode);
+    });
+
+    allowByStdTrachomatis = tags.some(t => {
+      if (!t.startsWith("STD_trachomatis_cost0:")) return false;
+      if (!p.flags.hasSTD) return false;
+      const rhs = t.split(":")[1] ?? "";
+      const codes = rhs.split("|").map(s => s.trim());
+      return codes.includes(organCode);
+    });
+
+    if (isSaurSimple) {
+      organAllowed = true; // SAUR 血液/皮膚/眼は特例で通す
+    } else if (allowByTag || allowByStdTrachomatis) {
+      organAllowed = true;
+    }
+  }
+
+  if (!organAllowed) {
+    return { ok: false, reason: "その臓器には配置できません" };
+  }
+
+  // ★ 自陣での枚数制限（unique_on_board:n）
+  const limitTag = tags.find(t => t.startsWith("unique_on_board:"));
+  if (limitTag) {
+    const lim = Number(limitTag.split(":")[1] ?? "1");
+    const owned = ORGANS.reduce(
+      (acc, o) =>
+        acc + (p.field[o]?.infections ?? []).filter(ic => ic.id === chosen.id).length,
+      0
+    );
+    if (owned >= lim) {
+      return { ok: false, reason: `同カードは自陣で最大${lim}枚までです` };
+    }
+  }
+
+  // ★ CNS / 心臓は追加ルール
+  if (organJP === "中枢神経") {
+    const cns = checkCnsRule(p, chosen);
+    if (!cns.ok) return cns;
+  } else if (organJP === "心臓") {
+    const h = checkHeartRule(p, chosen);
+    if (!h.ok) return h;
+  }
+
+  // ===== ここから混合感染ルール =====
+  const slot = p.field[organJP];
+  const hasMix = slot.states.some(s => s.id === "STATE_MIX");
+  const sameSpeciesOnly = slot.infections.every(ic => ic.id === chosen.id);
+  const allowDefaultMixInBile = organJP === "肝胆道";
+
+  // ★ ウイルス判定（重複感染を許可するために使う）
+const isVirus = (card: Card | undefined | null): boolean => {
+  if (!card) return false;
+  const any = card as any;
+
+  const id = String(any.id ?? "").toUpperCase();
+  const cat = String(any.category ?? "").toLowerCase();
+
+  // ✅ category が日本語/英語どっちでも拾う（ただし "viral" を category に入れる運用なら残す）
+  if (cat.includes("ウイルス") || cat.includes("virus")) return true;
+
+  // ✅ id は拡張（あなたのデータ揺れに強くする）
+  const VIRUS_IDS = new Set([
+    "FLU", "INF", "INFL", "INFLUENZA",
+    "COVID", "SARS2", "SARS-COV-2",
+    "RSV", "HMPV",
+    "ADENO", "ADV",
+    "RHI", "RHINO", "RV",
+    "PARA", "PIV",
+    "CMV", "EBV", "HSV", "VZV",
+    "DENGUE",
+  ]);
+  if (VIRUS_IDS.has(id)) return true;
+
+  // ✅ id のパターンでも拾う（命名規則があるなら強い）
+  if (id.includes("VIRUS") || id.endsWith("_V") || id.startsWith("V_")) return true;
+
+  // ✅ tags は「明示タグ」だけ許可（部分一致禁止）
+  const tags = Array.isArray(any.tags) ? any.tags.map((t:any)=>String(t)) : [];
+  if (tags.includes("is_virus")) return true;
+
+  return false;
+};
+
+  const allowVirusMix = isVirus(chosen) || slot.infections.some(ic => isVirus(ic));
+
+  const hasPontiacTag = tags.includes("pontiac_non_specific_if_lung_coinfected");
+  const allowPontiacCoinfect =
+    organJP === "肺・気管支" &&
+    hasPontiacTag &&
+    (slot.infections?.length ?? 0) > 0 &&
+    (slot.infections ?? []).some(ic => ic.id !== chosen.id);
+
+   // ★ 誤嚥性肺炎（SEV_ASPIRATION）があるなら肺での混合感染を許可（スロットorゾーン）
+  const hasAspiration =
+  ((slot.states ?? []) as any[]).some((s: any) => String(s?.id ?? "") === "SEV_ASPIRATION") ||
+  ((p.severityZone ?? []) as any[]).some((s: any) => String(s?.id ?? "") === "SEV_ASPIRATION");
+
+  const allowAspirationLungMix =
+  organJP === "肺・気管支" && hasAspiration;
+
+  // ★ カード側のタグで「混合可」を明示するもの（CDI など）
+  const allowTagMix = tags.includes("mix_allowed");
+
+   // ===== LEGIO ロック：肺にLEGIOがいる場合、同居できる相手を1種類に限定 =====
+const hasLegio = organJP === "肺・気管支" && (slot.infections ?? []).some((ic: any) => ic.id === "LEGIO");
+
+// lockId は "STATE_LEGIO_LOCK:<A_ID>" の形
+const lock = hasLegio ? getLegioLockId(slot) : null;
+const allowedAId = lock ? lock.slice(LEGIO_LOCK_PREFIX.length) : null;
+
+// 「例外的に混在OK」になる条件：
+// - 肺で
+// - LEGIOがいる
+// - lock があり
+// - 置こうとしている菌が allowId か LEGIO 自身
+const allowLegioLockedCoinfect =
+  organJP === "肺・気管支" &&
+  hasLegio &&
+  !!allowedAId &&
+  (chosen.id === "LEGIO" || chosen.id === allowedAId);
+
+  const mixingAllowed =
+  hasMix ||
+  allowDefaultMixInBile ||
+  allowVirusMix ||
+  allowPontiacCoinfect ||
+  allowAspirationLungMix ||
+  allowTagMix ||
+  allowLegioLockedCoinfect;
+
+  if (slot.infections.length > 0 && !(mixingAllowed || sameSpeciesOnly)) {
+    return { ok: false, reason: "別菌は『混合感染』が必要（肝胆道/ウイルスは例外）" };
+  }
+
+  // ================================
+// ✅ 緑膿菌(PAE) は「混合感染カード等が無い限り」1臓器1菌
+//   - 既に別菌がいる臓器へ PAE を新規追加するのを禁止
+//   - 同菌スタック（既にPAEがいる臓器へPAEを重ねる）はOK
+// ================================
+if (chosen.id === "PAE") {
+  const hasAny = (slot.infections?.length ?? 0) > 0;
+  const alreadyHasPAE = (slot.infections ?? []).some((ic: any) => ic?.id === "PAE");
+  const hasOtherSpecies = (slot.infections ?? []).some((ic: any) => ic?.id !== "PAE");
+
+  // 「PAEを新規菌種として追加」しようとしている
+  const addingAsNewSpecies = hasAny && !alreadyHasPAE;
+
+  // 明示的に混合を許可する条件だけを採用（＝ "など"）
+  // ※ ここはあなたの仕様に合わせて増減してOK
+  const explicitMixOk =
+    hasMix ||                     // 混合感染カード
+    allowDefaultMixInBile ||       // 肝胆道デフォルト混合
+    allowAspirationLungMix;        // 誤嚥性肺炎での混合（肺のみ）
+
+  // 既に別菌がいる臓器へ「新規でPAEを足す」のは explicitMixOk が無い限り禁止
+  if (addingAsNewSpecies && hasOtherSpecies && !explicitMixOk) {
+    return {
+      ok: false,
+      reason: "⚠️ 緑膿菌は混合感染（例：混合感染カード/肝胆道/誤嚥）なしでは別菌のいる臓器に追加できません",
+    };
+  }
+}
+
+  // 既にこの菌がいるか？（= 重ね置きか？）
+const alreadyHasChosen = slot.infections.some(ic => ic.id === chosen.id);
+
+if (slot.infections.length > 0 && !sameSpeciesOnly) {
+  // ★ 重要：新規菌種を追加する時だけ cap を見る
+  if (!alreadyHasChosen) {
+    const cap = getMixCapacity(p, organJP);
+    const now = distinctSpeciesCount(slot);
+    if (now >= cap) {
+      const capText = cap === Infinity ? "∞" : String(cap);
+      return { ok: false, reason: `同時菌種の上限(${capText})に達しています` };
+    }
+  }
+}
+
+const isNewSpecies = !slot.infections.some(ic => ic.id === chosen.id);
+
+if (slot.infections.length > 0 && isNewSpecies && !(mixingAllowed || sameSpeciesOnly)) {
+  return { ok: false, reason: "別菌は『混合感染』が必要（肝胆道/ウイルスは例外）" };
+}
+
+  return { ok: true };
+}
+
+// 例外的に血流感染が無くても CNS に行ける病原体
+// クリプトコッカス, リステリア, インフルエンザ, COVID, 結核菌, 髄膜炎菌など
+const CNS_UNCONDITIONAL_IDS = new Set<string>([
+  "CRYP",   // クリプトコッカス
+  "LIST",     // リステリア
+  "FLU",      // インフルエンザ
+  "COVID",    // COVID-19
+  "TB",      // 結核菌
+  "NMEN",     // 髄膜炎菌
+  "SYPH",   // ★ 梅毒
+]);
+
+// 中枢神経固有ルール
+function checkCnsRule(p: Player, card: Card): { ok: boolean; reason?: string } {
+  const flags = (p.flags ??= {} as any);
+
+  // 例外：血流なしでもCNSに行ける
+  if (CNS_UNCONDITIONAL_IDS.has(card.id) || !!flags.postSurgery) {
+    const cond = checkConditionalAllows(p, card, "中枢神経");
+    if (!cond.ok) return { ok: false, reason: cond.reason };
+    return { ok: true };
+  }
+
+  const hasBacteremiaCard = !!flags.bacteremiaActive;
+  const hasSameInBlood = hasBloodInfectionOf(p, card.id);
+
+  // SPN/HINF/NOC は「同菌の血液感染」or「菌血症カード」
+  if (card.id === "SPN" || card.id === "HINF" || card.id === "NOC") {
+    if (!(hasSameInBlood || hasBacteremiaCard)) {
+      return {
+        ok: false,
+        reason: `⚠️ 中枢神経の${card.name ?? card.id}感染には血流感染（同菌の血液感染）か菌血症カードが必要です`,
+      };
+    }
+  } else {
+    if (!(hasSameInBlood || hasBacteremiaCard)) {
+      return {
+        ok: false,
+        reason: "⚠️ 中枢神経感染は基本的に血流感染後（同菌の血液感染）か菌血症カードが必要です",
+      };
+    }
+  }
+
+  const cond = checkConditionalAllows(p, card, "中枢神経");
+  if (!cond.ok) return { ok: false, reason: cond.reason };
+  return { ok: true };
+}
+
+function tryResolvePendingAssistOnOrgan(organ: Organ): boolean {
+    if (!pendingAssist) return false;
+
+    setGame(prev => {
+      const next = cloneGame(prev) as Game;
+      const actor = pendingAssist.actor;
+      const player = next.players[actor];
+      const slot = player.field?.[organ];
+      if (!slot) {
+        next.log.push(`⚠️ Assist: ${organ} のスロットが未初期化（処理スキップ）`);
+        return next;
+      }
+
+      switch (pendingAssist.id) {
+        case "ASSIST_ICU": {
+  // ICU：指定した自分の臓器の「感染」と「臓器上の重症化」をすべて除去して捨て札へ
+  const infs = Array.isArray(slot.infections) ? slot.infections : [];
+  const sevs = Array.isArray(slot.states) ? slot.states : [];
+
+  const removedInf = [...infs];
+  const removedSev = [...sevs];
+
+  // ✅ 重要：splice ではなく「配列そのものを差し替える」
+  slot.infections = [];
+  slot.states = [];
+
+  player.discard ??= [];
+
+  if (removedInf.length === 0 && removedSev.length === 0) {
+    next.log.push("⚠️ ICU入室：その臓器には除去できる感染/重症化がありません");
+  } else {
+    player.discard.push(...removedInf, ...removedSev);
+    next.log.push(
+      `🏥 ICU入室：${player.name} の ${organ} から感染${removedInf.length}枚/重症化${removedSev.length}枚を除去`
+    );
+  }
+
+  // ✅ 表示/ISも確実に更新
+  recomputeIS(player);
+  break;
+}
+
+        case "ASSIST_KILLED_GERM": {
+  // ⚠️ 死菌は「臓器クリックで全消し」ではなく、
+  // 「自分の場の感染1枚を選択して除去」が正仕様。
+  // ここ（organクリック系の分岐）に来たら何もしないで案内だけ出す。
+  next.log.push("⚠️ 死菌：臓器選択ではなく、感染カード1枚を選択してください");
+  break;
+}
+        
+        default: {
+          next.log.push(`ℹ️ Assist: ${pendingAssist.id}（${pendingAssist.kind}）処理（暫定）`);
+        }
+      }
+
+      return next;
+    });
+
+    setPendingAssist(null);
+    return true;
+  }
+
+  // === IS の状況をログに出すだけのヘルパー（勝敗は endTurn でだけ判定） ===
+function maybeCheckIS10(g: Game) {
+  const p0 = g.players[0];
+  const p1 = g.players[1];
+
+  recomputeIS(p0);
+  recomputeIS(p1);
+
+  // 必要ならログを残す（うるさければこの push は消してOK）
+  // g.log.push(`ℹ️ IS状況: 先攻 ${is0} / 後攻 ${is1}（最終判定はターン終了時）`);
+}
+
+    function playInfection(organ: Organ, opts?: { ignoreCost?: boolean }) {
+    // Assist のターゲット選択中ならそっち優先
+    if (tryResolvePendingAssistOnOrgan(organ)) return;
+    if (game.winner) return;
+
+    setGame(prev => {
+    const next = cloneGame(prev) as Game;
+    const p = next.players[next.current];
+    const actorIndex = next.current as PlayerIndex;
+    const allowIgnoreCost = (next.phase === "init") || !!opts?.ignoreCost;
+
+    // ★ 感染禁止フラグが立っている場合は即無効化
+ const flags = (p.flags ??= {} as any);
+
+if (flags.forbidInfectionThisTurn && !allowIgnoreCost) {
+  next.log.push("⛔ このターンは感染禁止（感染制御強化月間）");
+  return next;
+}
+
+      // ★ 初期感染フェーズ中は forceHandIndex を優先
+      const effectiveIndex =
+        (next.phase === "init" && forceHandIndex !== null)
+          ? forceHandIndex
+          : selectedHandIndex;
+
+      const chosen =
+        effectiveIndex !== null && effectiveIndex !== undefined
+          ? p.hand[effectiveIndex]
+          : null;
+
+      const intent = canPlaceInfection(p, chosen, organ, { ignoreCost: allowIgnoreCost });
+if (!intent.ok) {
+  next.log.push(`⛔ 感染不可：${intent.reason ?? "理由不明"}`);
+  return next;
+}
+
+      // コストチェック（ignoreCost は init フェーズでのみ有効）
+if (!allowIgnoreCost) {
+  let need = getEffectiveCostForInfection(p, chosen!, organ);
+
+  // ✅ FLU/COVID直後の1回割引（臓器非依存）
+  {
+    const f = (p.flags ??= {} as any);
+    const targets: string[] = Array.isArray(f.comboNextTargets) ? f.comboNextTargets : [];
+    if (targets.includes(chosen!.id)) {
+      need = Math.max(0, need - 1);
+      f.comboNextTargets = []; // ★ ここで必ず消費
+      next.log.push("🧩 コンボ発動：直後1回割引（cost-1）");
+    }
+  }
+
+  if ((p.cost ?? 0) < need) {
+    next.log.push(`⛔ コスト不足（必要:${need}）`);
+    return next;
+  }
+  p.cost -= need;
+}
+
+    // 手札から実際に取り出す
+    const placed = p.hand.splice(effectiveIndex!, 1)[0];
+
+    // ★ ワクチン / 病原体隔離トラップ判定
+    //   初期感染フェーズや ignoreCost(true) のときは発動させない
+    const isInitPhase = allowIgnoreCost;
+    if (!isInitPhase) {
+      const attackerIdx = actorIndex;
+      if (
+        tryConsumeOpponentVaccineForInfection(next, attackerIdx, placed) ||
+        tryConsumeOpponentIsolationForInfection(next, attackerIdx, placed)
+      ) {
+        // 対象感染カードは場に出さず、自分の捨て札へ
+        p.discard.push(placed);
+        recomputeIS(p);
+        maybeCheckIS10(next);
+        return next;
+      }
+    }
+    
+      // 実際に配置
+p.field[organ].infections.push(placed);
+
+// ===== LEGIO：置いた瞬間に “同居可能な相手(A)” を固定 =====
+if (organ === "肺・気管支" && placed.id === "LEGIO") {
+  const slot = p.field[organ];
+
+  // LEGIO 以外で既にいた感染（＝カードA候補）
+  // ※この時点で slot.infections には “今置いたLEGIO” も入っているので除外する
+  const existing = (slot.infections ?? []).filter((ic: any) => ic?.id !== "LEGIO");
+
+  // 仕様：最初にいた1種を A として固定
+  if (existing.length > 0) {
+    setLegioLock(slot as any, String(existing[0].id));
+  }
+}
+
+// ✅ 直後1回だけコンボの予約（臓器非依存）
+{
+  const f = (p.flags ??= {} as any);
+
+  if (placed.id === "COVID") {
+    f.comboNextTargets = ["ASPG"];
+    next.log.push("🧩 コンボ予約：次に ASPG を出すと cost-1（1回のみ）");
+  }
+
+  if (placed.id === "FLU") {
+    f.comboNextTargets = ["SPN", "HINF", "SAUR"];
+    next.log.push("🧩 コンボ予約：次に SPN/HINF/SAUR を出すと cost-1（1回のみ）");
+  }
+}
+
+recomputeIS(p);
+
+    if (placed.id === "FLU" || placed.id === "COVID") {
+      p.flags.viralRecent = true;
+    }
+
+          next.log.push(
+      p.field[organ].infections.filter(ic => ic.id === placed.id).length > 1
+        ? `🦠 ${p.name}: 『${placed.name}』を ${organ} に重ね置き（同一菌スタック）`
+        : `🦠 ${p.name}: 『${placed.name}』を ${organ} に感染`
+    );
+
+    // ★ 相手が置いた重症化は画面に表示（中身は見せてOK）
+if (next.current === 1) {
+  triggerFlashCard(placed, actorIndex, false);
+}
+
+    maybeCheckIS10(next);
+
+    // ======== ここから演出 ========
+      // ① ダメージ演出: 「攻撃を受けた側」のキャラを揺らす
+      const damageSide = (actorIndex === 0 ? 1 : 0) as 0 | 1;
+      triggerHitSide(damageSide);
+
+      // ② 相手プレイヤー（ここでは actorIndex === 1 を想定）が感染カードを使ったときは
+      //    カードを2秒フラッシュ表示（※効果は即時で、演出はオーバーレイ）
+      if (actorIndex === 1) {
+        triggerFlashCard(placed, actorIndex, false);
+      }
+
+      // ======== ここまで演出 ========
+
+      // === 初期感染フェーズ専用の後処理 ===
+      if (next.phase === "init") {
+        if (!p.flags) p.flags = {} as any;
+        p.flags.initPlaced = true;
+
+        const p0Done = !!next.players[0].flags?.initPlaced;
+        const p1Done = !!next.players[1].flags?.initPlaced;
+
+        if (!p0Done || !p1Done) {
+          const targetIdx = (!p0Done ? 0 : 1) as 0 | 1;
+          if (!next.players[targetIdx].flags?.initPlaced) {
+            next.current = targetIdx;
+            resolveInitialInfectionFor_mut(next, targetIdx, n => setForceHandIndex(n));
+          }
+        }
+
+        const done0 = !!next.players[0].flags?.initPlaced;
+        const done1 = !!next.players[1].flags?.initPlaced;
+
+        if (done0 && done1) {
+          for (const idx of [0, 1] as const) {
+            const pl = next.players[idx];
+            shuffleInPlace(pl.deck, next.rand ?? (() => Math.random()));
+
+            while (pl.hand.length < 4 && pl.deck.length > 0) {
+              pl.hand.push(pl.deck.shift()!);
+            }
+          }
+          next.phase = "start";
+          next.current = 0;
+          next.log.push(
+            "🎲 初期感染が両者完了。山をシャッフルして4枚配布 → 先攻ターン開始"
+          );
+        }
+        return next;
+      }
+
+      return next;
+    });
+
+    setSelectedHandIndex(null);
+    if (forceHandIndex !== null) setForceHandIndex(null);
+  }
+
+function canPlaceStateMix(
+    p: Player,
+    chosen: Card | null,
+    organJP: Organ
+  ): { ok: boolean; reason?: string } {
+    if (!chosen) return { ok: false, reason: "手札から『混合感染』を選んでください" };
+    if (chosen.id !== "STATE_MIX") return { ok: false, reason: "『混合感染』カードを選んでください" };
+    if (p.cost < 1) return { ok: false, reason: "コスト不足" };
+
+    const slot = p.field[organJP];
+    if (!slot || slot.infections.length === 0) {
+      return { ok: false, reason: "先に感染カードを1枚以上配置してください" };
+    }
+
+    return { ok: true };
+  }
+
+  function canPlaceSeverity(
+  p: Player,
+  chosen: Card | null,
+  organJP: Organ
+): { ok: boolean; reason?: string } {
+  if (!chosen) {
+    return { ok: false, reason: "手札から重症化カードを選んでください" };
+  }
+
+  const targeted = isOrganTargetedSeverity(chosen);
+  const severityLike = isSeverity(chosen);
+
+  // ★「臓器ターゲットの耐性(SEV_ESBL)」は、
+  //    severityLike=false でも通すようにする
+  if (!targeted && !severityLike) {
+    return { ok: false, reason: "重症化カードではありません" };
+  }
+
+  const need = (chosen as any).cost ?? 1;
+  if (p.cost < need) {
+    return { ok: false, reason: `コスト不足（必要:${need}）` };
+  }
+
+  const slot = p.field[organJP];
+  if ((slot.infections ?? []).length === 0) {
+    return { ok: false, reason: "先に感染カードを置いてください" };
+  }
+
+  // ★ ここから先は今までと同じロジックでOK
+  if (targeted) {
+    const result = validateOrganTargetedSeverity(p, organJP, chosen);
+    if (!result.ok) {
+      return { ok: false, reason: result.reason ?? "臓器配置条件を満たしていません" };
+    }
+    return { ok: true };
+  }
+
+  // ここに来るのは「臓器ターゲットでない純粋な重症化カード」
+  const organCode = ORG_JP_TO_CODE[organJP];
+  const cardOrgCodes = toCodeArray(chosen.organs);
+  if (cardOrgCodes.length > 0 && !cardOrgCodes.includes(organCode)) {
+    return { ok: false, reason: "この臓器には置けません" };
+  }
+
+  return { ok: true };
+}
+
+function isSeverity(card: Card | null | undefined): boolean {
+  if (!card) return false;
+
+  const any = card as any;
+  const id = String(any.id ?? "");
+  const subtype: string | undefined = any.subtype;
+  const tags = (any.tags as string[] | undefined) ?? [];
+  const flag = any.severity === true;
+
+  // 混合感染は重症化扱いしない
+  if (id === "STATE_MIX") return false;
+
+  // ESBL は特別扱い
+  if (id === "SEV_ESBL") {
+    return true;
+  }
+
+  // アレルギー subtype は重症化扱いしない
+  if (subtype === "allergy") return false;
+
+  // 一般の耐性 subtype は重症化扱いしない
+  if (subtype === "resistance") return false;
+
+  // ここから下は「基礎疾患/状態などの state や普通の SEV_ 系」を拾う
+
+  // subtype が severity なら重症化
+  if (subtype === "severity") return true;
+
+  // severity フラグまたは severity タグが付いていれば重症化
+  if (flag) return true;
+  if (tags.includes("severity")) return true;
+
+  // id が SEV_ または STATE_ で始まる state は重症化扱い
+  if (id.startsWith("SEV_")) return true;
+  if (id.startsWith("STATE_")) return true;
+
+  return false;
+}
+
+  function isOrganTargetedSeverity(card: Card | null | undefined): boolean {
+  if (!card) return false;
+  const id = (card as any).id as string | undefined;
+  if (!id) return false;
+
+  // ✅ 臓器設置扱い（ESBL / Carbapenemase / Abscess）
+  return id === "SEV_ESBL" || id === "SEV_ABSCESS";
+}
+
+  function validateOrganTargetedSeverity(
+  p: Player,
+  organJP: Organ,
+  chosen: Card
+): { ok: boolean; reason?: string } {
+  const slot = p.field[organJP];
+  const idsInOrgan = new Set((slot.infections ?? []).map(ic => ic.id));
+
+  const isESBL = chosen.id === "SEV_ESBL";
+  const isAbscess = chosen.id === "SEV_ABSCESS";
+
+    // ✅ 臓器ターゲット重症化は「同一臓器に同一カードIDは1枚まで」
+  if (isESBL) {
+    const already = (slot.states ?? []).some(st => st.id === "SEV_ESBL");
+    if (already) return { ok: false, reason: "⚠️ ESBL産生は同一臓器に1枚までです" };
+  }
+  
+  if (isESBL) {
+    const ok = [...idsInOrgan].some(id => ESBL_TARGETS.has(id));
+    if (!ok) {
+      return { ok:false, reason:"⚠️ ESBL産生：この臓器に対象となる腸内細菌科がいません" };
+    }
+  }
+
+  if (isAbscess) {
+    // ✅ 1) 同一臓器に1枚まで
+    const already = (slot.states ?? []).some(st => st.id === "SEV_ABSCESS");
+    if (already) {
+      return { ok:false, reason:"⚠️ 膿瘍化は同一臓器に1枚までです" };
+    }
+
+    // ✅ 2) 禁忌病原体しかいないなら置けない
+    const hasEligible = (slot.infections ?? []).some(ic => !ABSCESS_EXCLUDED_IDS.has(ic.id));
+    if (!hasEligible) {
+      return {
+        ok:false,
+        reason:"この臓器の感染は膿瘍化の対象外（ウイルス/百日咳/梅毒/淋菌/レプトスピラ/カンピロバクター/CDI など）です"
+      };
+    }
+  }
+
+  return { ok:true };
+}
+
+  // 山札の上から「今置ける感染カード」が出るまでめくる（プレイヤー状態込み）
+function peekUntilPlaceableInfection(
+  pl: Player
+): { revealed: Card[]; hit: Card | null } {
+  const revealed: Card[] = [];
+
+  for (let i = 0; i < pl.deck.length; i++) {
+    const c = pl.deck[i];
+    revealed.push(c);
+
+    // 感染カード以外はスキップ
+    if (c.type !== "infection") continue;
+
+    // どこか1つでも置ける臓器があるか？（初期感染なので cost 無視）
+    const placeable = ORGANS.some((o) => {
+      try {
+        const r = canPlaceInfection(pl, c, o as Organ, { ignoreCost: true });
+        return !!r.ok;
+      } catch {
+        return false;
+      }
+    });
+    if (placeable) {
+      return { revealed, hit: c };}
+  }
+
+  // 最後まで見てもヒット無し
+  return { revealed, hit: null };
+}
+
+  // 伏せトラップ関係
+const TRAP_INFECTION_IDS = new Set<string>([]);
+
+// FQクラスだけここで新規定義（他のクラス/ターゲットは上の共通定義を使う）
+const ABX_FQ_CLASS   = new Set(["LVFX", "STFX", "CPFX"]);
+
+  const ALLERGY_PEN_ID  = "ALLERGY_PCN";
+  const ALLERGY_CEPH_ID = "ALLERGY_CEPH";
+  const ALLERGY_CARB_ID = "ALLERGY_CARB";
+  const ALLERGY_FQ_ID   = "ALLERGY_FQ";
+
+  function allergyIdForAntibiotic(abx: Card): string | null {
+    const id = abx.id;
+    if (ABX_PEN_CLASS.has(id))  return ALLERGY_PEN_ID;
+    if (ABX_CEPH_CLASS.has(id)) return ALLERGY_CEPH_ID;
+    if (ABX_CARB_CLASS.has(id)) return ALLERGY_CARB_ID;
+    if (ABX_FQ_CLASS.has(id))   return ALLERGY_FQ_ID;
+    return null;
+  }
+
+  function tryConsumeAllergyForAbxOnResolution(
+  next: Game,
+  targetIdx: PlayerIndex, // ABX効果を受ける側（=解決される側）
+  abx: Card
+): boolean {
+  const target = next.players[targetIdx];
+
+  const need = allergyIdForAntibiotic(abx);
+  if (!need) return false;
+
+  target.facedown = target.facedown ?? [];
+  target.discard = target.discard ?? [];
+
+  const idx = target.facedown.findIndex((c: any) => {
+    return (
+      c?.type === "state" &&
+      c?.subtype === "allergy" &&
+      String(c?.id ?? "") === need
+    );
+  });
+  if (idx < 0) return false;
+
+  const used = target.facedown.splice(idx, 1)[0];
+  target.discard.push(used);
+
+  // ★「効果発現した瞬間」にフラッシュ（防御側のカード）
+  triggerFlashCard(used, targetIdx as 0 | 1, false);
+
+  next.log.push(
+    `🚫 アレルギー反応：『${target.name}』が『${used.name}』でABX『${abx.name}』を無効化（解決時）`
+  );
+
+  return true;
+}
+
+  function tryConsumeOpponentAllergyForAbx(next: Game, abx: Card): boolean {
+  const opponentIdx = otherPlayer(next.current as PlayerIndex);
+  const opponent = next.players[opponentIdx];
+
+  const need = allergyIdForAntibiotic(abx);
+  if (!need) return false;
+
+  // ✅ facedown/discard の安全化
+  opponent.facedown = opponent.facedown ?? [];
+  opponent.discard = opponent.discard ?? [];
+
+  const idx = opponent.facedown.findIndex((c: any) => {
+    return (
+      c?.type === "state" &&
+      c?.subtype === "allergy" &&
+      String(c?.id ?? "") === need
+    );
+  });
+  if (idx < 0) return false;
+
+  // ✅ 自動発動：確認なしで即消費
+  const used = opponent.facedown.splice(idx, 1)[0];
+  opponent.discard.push(used); // ★ 消費（重要）
+
+  // ★ 伏せが発動した瞬間：カード表を表示
+  triggerFlashCard(used, opponentIdx as 0 | 1, false);
+
+  next.log.push(
+    `🚫 アレルギー反応：『${opponent.name}』が『${used.name}』で相手のABX『${abx.name}』を無効化`
+  );
+
+  return true;
+}
+
+// ★ ワクチン系：相手が対象の感染カードを出したときに自動で1回だけ無効化
+function tryConsumeOpponentVaccineForInfection(
+  next: Game,
+  attackerIdx: PlayerIndex,
+  card: Card
+): boolean {
+  // 対応表：感染カードID → 使うワクチンID
+  const vaccineMap: Record<string, string> = {
+    SPN: "VACCINE_SPN",
+    FLU: "VACCINE_FLU",
+    COVID: "VACCINE_COVID",
+  };
+
+  const vaccineId = vaccineMap[card.id];
+  if (!vaccineId) return false; // 対象外の感染カード
+
+  const defenderIdx = otherPlayer(attackerIdx);
+  const defender = next.players[defenderIdx];
+
+  const facedown = defender.facedown ?? [];
+  const idx = facedown.findIndex(c => c.id === vaccineId);
+  if (idx < 0) return false; // 伏せワクチン無し
+
+  const vaccine = facedown.splice(idx, 1)[0];
+  
+  // ★ 伏せが発動した瞬間：カード表を表示
+triggerFlashCard(vaccine, defenderIdx as 0 | 1, false);
+  defender.discard.push(vaccine);
+
+  const pathogenName =
+    card.name ??
+    (card.id === "SPN"
+      ? "肺炎球菌"
+      : card.id === "FLU"
+      ? "インフルエンザ"
+      : card.id === "COVID"
+      ? "COVID-19"
+      : card.id);
+
+  next.log.push(
+    `💉 ワクチン効果：${defender.name} が伏せていた『${vaccine.name ?? vaccine.id}』で『${pathogenName}』の感染を一度だけ無効化した`
+  );
+
+  return true;
+}
+
+// ★ 病原体隔離：相手の「次の感染カード」を1回だけ無効化
+function tryConsumeOpponentIsolationForInfection(
+  next: Game,
+  attackerIdx: PlayerIndex,
+  card: Card
+): boolean {
+  const defenderIdx = otherPlayer(attackerIdx);
+  const defender = next.players[defenderIdx];
+
+  const facedown = defender.facedown ?? [];
+  const idx = facedown.findIndex(c => c.id === "ASSIST_ISOLATION");
+  if (idx < 0) return false; // 伏せ病原体隔離がなければ何もしない
+
+  const iso = facedown.splice(idx, 1)[0];
+
+// ✅ 効果が発現した瞬間だけ「表」をフラッシュ（defender側のカード）
+triggerFlashCard(iso, defenderIdx as 0 | 1, false);
+
+defender.discard.push(iso);
+
+next.log.push(
+  `🚪 病原体隔離：${defender.name} が伏せていた『${iso.name ?? iso.id}』で『${card.name ?? card.id}』の感染を1度だけ無効化した`
+);
+
+return true;
+}
+
+  function listTrapPlacementOptions(p: Player, trap: Card): Organ[] {
+    const options: Organ[] = [];
+    const targets = (trap.organs ?? []) as Organ[];
+    for (const organ of targets) {
+      const ok = canPlaceInfection(p, trap, organ, { ignoreCost: true });
+      if (ok.ok) options.push(organ);
+    }
+    return options;
+  }
+
+  function triggerOpponentTrapInfectionsOnAbx(next: Game, abx: Card) {
+  const opponentIx = otherPlayer(next.current as PlayerIndex);
+  const opponent = next.players[opponentIx];
+
+  let i = 0;
+  while (i < opponent.facedown.length) {
+    const c = opponent.facedown[i];
+
+    if (!(c.type === "infection" && TRAP_INFECTION_IDS.has(c.id))) {
+      i++;
+      continue;
+    }
+
+    const eff = isAbxEffectiveAgainstTrap(abx.id, c.id);
+    if (eff !== false) {
+      i++;
+      continue;
+    }
+
+    if (c.id !== "PAE") {
+      const need = c.cost ?? 0;
+      if ((opponent.cost ?? 0) < need) {
+        i++;
+        continue;
+      }
+      opponent.cost -= need;
+    }
+
+    const trap = opponent.facedown.splice(i, 1)[0];
+    // ★ 伏せが発動した瞬間：カード表を表示
+triggerFlashCard(trap, opponentIx as 0 | 1, false);
+    const options = listTrapPlacementOptions(opponent, trap);
+
+    if (options.length === 0) {
+      opponent.discard.push(trap);
+      next.log.push(`🗑️ トラップ『${trap.name}』：置き場なし → メディカルペールへ`);
+      continue;
+    }
+
+    next.trapQueue.push({ owner: opponentIx, card: trap, options });
+    next.log.push(
+      `🪤 トラップ発動：『${opponent.name}』は『${trap.name}』の配置先臓器を選んでください（候補: ${options.join(", ")}）`
+    );
+  }
+}
+
+  function placeStateMix(organ: Organ){
+    if (tryResolvePendingAssistOnOrgan(organ)) return;
+    if (game.winner) return;
+
+    setGame(prev=>{
+      const next = cloneGame(prev) as Game;
+      const p = next.players[next.current];
+
+      const chosen = (selectedHandIndex !== null) ? p.hand[selectedHandIndex] : null;
+      const intent = canPlaceStateMix(p, chosen, organ);
+      if (!intent.ok) {
+        return next;
+      }
+
+      p.cost -= 1;
+      p.hand.splice(selectedHandIndex!,1);
+      p.field[organ].states.push(chosen!);
+      next.log.push(`🧩 ${p.name}: 『混合感染』を ${organ} に設置（この臓器のみ複数菌可）`);
+      return next;
+    });
+    setSelectedHandIndex(null);
+  }
+
+  // ===============================
+// String test 用：場のKLEB枚数を数える（ORGANS依存しない）
+// ★ 置けない問題の主因は「ORGANS と field の実キーがズレる」なので、field を総なめで数える
+// ===============================
+function countKlebOnField(p: Player): number {
+  const field = (p as any).field ?? {};
+  return Object.keys(field).reduce((sum, organ) => {
+    const infections = field[organ]?.infections ?? [];
+    const cnt = infections.filter((ic: any) => String(ic?.id ?? "") === "KLEB").length;
+    return sum + cnt;
+  }, 0);
+}
+
+// === 重症化（グローバル / severityZone）を置けるか判定 ===
+function canPlaceSeverityGlobal(
+  p: Player,
+  c: Card | null
+): { ok: boolean; reason?: string } {
+  if (!c) return { ok: false, reason: "重症化カードを選択してください" };
+  if (c.type !== "state") {
+    return { ok: false, reason: "重症化カード（state）以外はここには置けません" };
+  }
+
+    const any = c as any;
+  const subtype: string | undefined = any.subtype;
+
+  // アレルギー subtype はゾーン禁止
+  if (subtype === "allergy") {
+    return { ok: false, reason: "アレルギーカードは重症化ゾーンには置けません" };
+  }
+
+  // 一般の耐性 subtype はゾーン禁止
+  if (subtype === "resistance" && any.id !== "SEV_ESBL" && any.id !== "SEV_CARBAPENEMASE") {
+    return { ok: false, reason: "耐性カードは重症化ゾーンには置けません" };
+  }
+
+  const conds: string[] = Array.isArray(any.conditions)
+    ? any.conditions
+    : [];
+
+  const zone = p.severityZone ?? [];
+
+// ✅ field_limit_1：フィールド（自陣）に1枚まで
+//   - severityZone と 各臓器slot.states の両方をチェック
+if (conds.includes("field_limit_1")) {
+  const targetId = String((c as any).id ?? "");
+
+  const alreadyOnZone = (p.severityZone ?? []).some(
+    (z: any) => String(z?.id ?? "") === targetId
+  );
+
+  const alreadyOnAnyOrgan = ORGANS.some(o =>
+    (p.field[o]?.states ?? []).some((st: any) => String(st?.id ?? "") === targetId)
+  );
+
+  if (alreadyOnZone || alreadyOnAnyOrgan) {
+    return { ok: false, reason: "⚠️ このカードはフィールドに1枚までです" };
+  }
+}
+
+// ② 重症化ゾーン：同一カードIDは常に1枚まで（併存はOK）
+const id = String((c as any).id ?? "");
+if (id) {
+  const alreadySameIdOnZone = (p.severityZone ?? []).some(
+    (z: any) => String((z as any).id ?? "") === id
+  );
+  if (alreadySameIdOnZone) {
+    return { ok: false, reason: "⚠️ 同じカードは場に1枚までです" };
+  }
+}
+
+  // ② requires_STD_on_field: STDカードが場にないと出せない
+  if (conds.includes("requires_STD_on_field")) {
+    if (!p.flags?.hasSTD) {
+      return {
+        ok: false,
+        reason: "⚠️ 性感染症カードが場にないとHIVは使用できません",
+      };
+    }
+  }
+
+// ★ 腹膜炎：腸管に感染がないと出せない（グローバル配置）
+if (c.id === "SEV_PERITONITIS") {
+  const gutInfCount = p.field?.["腸管"]?.infections?.length ?? 0;
+
+  if (gutInfCount < 1) {
+    return {
+      ok: false,
+      reason: "⚠️ 腸管に感染がないと腹膜炎は出せません",
+    };
+  }
+}
+
+  // ★ 胸膜炎：肺・気管支に感染がないと出せない
+if (c.id === "SEV_PLEURITIS") {
+  const hasLungInf = (p.field["肺・気管支"]?.infections?.length ?? 0) > 0;
+  if (!hasLungInf) {
+    return { ok: false, reason: "肺・気管支に感染がないと胸膜炎は出せません" };
+  }
+}
+
+// ★ 前立腺炎：尿路に感染がないと出せない（グローバル配置）
+if ((c as any).id === "SEV_PROSTATITIS") {
+  const urinaryInfected = (p.field?.["尿路"]?.infections?.length ?? 0) > 0;
+  if (!urinaryInfected) {
+    return { ok: false, reason: "⚠️ 尿路感染がないため前立腺炎は置けません" };
+  }
+}
+
+// ★ 脾臓摘出歴：SPN / HINF / NMEN が場にないと出せない
+if (c.id === "SEV_ASPLENIA") {
+  const hasTarget = ORGANS.some(o =>
+    (p.field[o]?.infections ?? []).some(ic =>
+      ic.id === "SPN" || ic.id === "HINF" || ic.id === "NMEN"
+    )
+  );
+
+  if (!hasTarget) {
+    return {
+      ok: false,
+      reason: "⚠️ 脾臓摘出歴は肺炎球菌・インフルエンザ菌・髄膜炎菌感染がある場合のみ使用できます",
+    };
+  }
+}
+
+  // ★ String test：クレブシエラ感染がないと出せない（KLEB無しなら置けない）
+  const cardId = String((any?.id ?? (c as any)?.id ?? ""));
+  if (cardId === "SEV_STRING_TEST") {
+    const klebCount = countKlebOnField(p);
+    if (klebCount <= 0) {
+      return {
+        ok: false,
+        reason: "⚠️ クレブシエラ感染がないとString testは使用できません",
+      };
+    }
+  }
+
+  // ★ 膿瘍化は臓器設置のみ（ゾーン禁止）
+  if (String((c as any).id ?? "") === "SEV_ABSCESS") {
+    return { ok: false, reason: "膿瘍化は臓器に設置する重症化です" };
+  }
+
+  return { ok: true };
+}
+
+  function placeSeverity(organ?: Organ) {
+    if (game.winner) return;
+    setGame(prev => {
+      const next = cloneGame(prev) as Game;
+      const p = next.players[next.current];
+
+      const actorIndex = next.current as 0 | 1;
+
+      const chosen = (selectedHandIndex !== null) ? p.hand[selectedHandIndex] : null;
+      if (!chosen) { next.log.push("⚠️ 手札から重症化カードを選んでください"); return next; }
+      if (!isSeverity(chosen)) { next.log.push("⚠️ 重症化カードではありません"); return next; }
+
+      if (isOrganTargetedSeverity(chosen)) {
+  const intent = canPlaceSeverity(p, chosen, organ!);
+  if (!intent.ok) return next;
+
+  const card = p.hand.splice(selectedHandIndex!, 1)[0];
+  const need = (card as any).cost ?? 1;
+  if ((p.cost ?? 0) < need) {
+    next.log.push(`⚠️ コスト不足（必要:${need}）`);
+    p.hand.splice(selectedHandIndex!, 0, card);
+    return next;
+  }
+
+  p.cost -= need;
+
+  // ✅ zone ではなく臓器スロットへ
+  p.field[organ!].states.push(card);
+
+  recomputeIS(p);
+  next.log.push(`🛡️ ${p.name}: 『${card.name}（耐性）』を ${organ} に設置（cost:${need}）`);
+
+  if (actorIndex === 1) triggerFlashCard(card, actorIndex, false);
+  maybeCheckIS10(next);
+  return next;
+}
+
+      const g = canPlaceSeverityGlobal(p, chosen);
+if (!g.ok) return next;
+
+const card = p.hand.splice(selectedHandIndex!, 1)[0];
+const need = (card as any).cost ?? 1;
+
+// ✅ コスト不足チェック（不足なら手札に戻して終了）
+if ((p.cost ?? 0) < need) {
+  next.log.push(`⚠️ コスト不足（必要:${need}）`);
+  p.hand.splice(selectedHandIndex!, 0, card);
+  return next;
+}
+
+p.cost -= need;
+
+// ✅ 先にゾーンへ置く
+p.severityZone.push(card);
+
+// ✅ String test：設置時点の KLEB 枚数をカードにスナップショット保存（以後は影響しない）
+if (String((card as any)?.id ?? "") === "SEV_STRING_TEST") {
+  (card as any)._stringTestKlebSnap = countKlebOnField(p);
+  next.log.push(
+    `🧪 String test：設置時点のKLEB ${ (card as any)._stringTestKlebSnap }枚 → 固定IS +${ (card as any)._stringTestKlebSnap }`
+  );
+}
+
+      // ★ 相手(=1)が置いた重症化は表でフラッシュ表示
+if (actorIndex === 1) {
+  triggerFlashCard(card, actorIndex, false);
+}
+
+      const tags = (card as any).tags as string[] | undefined;
+      const traits = (card as any).applyTraits as string[] | undefined;
+
+      // ========= 旧 tags ベースのフラグ（古いカード互換） =========
+      if (tags?.includes("sets_flag:hasHeartDisease")) {
+        p.flags.hasHeartDisease = true;
+        next.log.push("❤️ 心疾患：以後いつでも心臓感染（IE）が可能");
+      }
+      if (tags?.includes("sets_flag:bacteremiaActive")) {
+  p.flags.bacteremiaActive = true;
+  next.log.push("🩸 菌血症：このターン中は心臓/CNS/骨関節への感染が可能");
+}
+
+// ========= 互換：菌血症カードの自動検出（旧データ/名前ベース） =========
+// tags に sets_flag:bacteremiaActive が無い旧カードでも、
+// 「菌血症」系カードならこのターンの心臓/CNS/骨関節感染を解禁する
+const nm = String((card as any).name ?? "");
+const hasBactTag =
+  Array.isArray(tags) &&
+  tags.some(t => typeof t === "string" && (t.includes("bacteremia") || t.includes("bloodstream")));
+
+if (!p.flags.bacteremiaActive && (nm.includes("菌血症") || hasBactTag)) {
+  p.flags.bacteremiaActive = true;
+  next.log.push("🩸 菌血症（互換判定）：このターン中は心臓/CNS/骨関節への感染が可能");
+}
+
+      if (tags?.includes("sets_flag:dentalHistory")) {
+        p.flags.dentalHistory = true;
+        next.log.push("🦷 歯科治療歴：心臓感染時にISボーナス加算");
+      }
+      if (tags?.includes("sets_flag:ateRawFood")) {
+        p.flags.ateRawFood = true;
+        next.log.push("📌 生もの摂取歴：腸管の一部食中毒がコスト0に");
+      }
+      if (tags?.includes("sets_flag:hasOverseasTravel")) {
+        p.flags.hasOverseasTravel = true;
+        next.log.push("✈️ 海外渡航歴フラグが付与されました（輸入感染症の前提）");
+      }
+      if (tags?.includes("sets_flag:immunodeficiency")) {
+        p.flags.immunodeficiency = true;
+        next.log.push("🧬 免疫不全フラグが付与されました");
+      }
+      if (tags?.includes("sets_flag:hasSTD")) {
+        p.flags.hasSTD = true;
+        next.log.push("💋 STDフラグが付与されました");
+      }
+      if (tags?.includes("sets_flag:animalContact")) {
+        p.flags.animalContact = true;
+        next.log.push("🐾 動物接触フラグが付与されました");
+      }
+      if (tags?.includes("sets_flag:animalBite")) {
+        p.flags.animalBite = true;
+        next.log.push("🦷 動物咬傷フラグが付与されました");
+      }
+      if (tags?.includes("sets_flag:reptileContact")) {
+        p.flags.reptileContact = true;
+        next.log.push("🦎 爬虫類接触フラグが付与されました");
+      }
+      if (tags?.includes("sets_flag:postSurgery")) {
+        p.flags.postSurgery = true;
+        next.log.push("🔧 手術後フラグが付与されました");
+      }
+
+      if (traits?.includes("enable_food_poisoning_zero_cost_CAMP_ECOLI_SALM_SAUR_VIBR")) {
+        p.flags.ateRawFood = true;
+        next.log.push("🍣 生もの摂取歴：腸管食中毒（CAMP/ECOLI/SALM/SAUR/VIBR/AERO）のコストが0になります");
+      }
+
+      if (traits?.includes("CVC_allows_Blood") || traits?.includes("CVC_allows_Heart")) {
+        p.flags.hasCVC = true;
+        next.log.push("💉 CVC 挿入：菌血症・IEの前提が緩和されます");
+      }
+
+      if (traits?.includes("enable_post_op_infections")) {
+        p.flags.postSurgery = true;
+        next.log.push("🔧 外科手術歴：術後感染（Myco子宮など）が解禁されます");
+      }
+
+      if (traits?.includes("enable_imported_infections")) {
+        p.flags.hasOverseasTravel = true;
+        next.log.push("✈️ 海外渡航歴：輸入感染症が解禁されます");
+      }
+
+      if (traits?.includes("dental_history_IE_heart_IS_plus")) {
+  p.flags.dentalHistory = true;
+  next.log.push("🦷 歯科治療歴：一部菌は血流なしでも心内膜炎が可能になり、心臓感染でISボーナスが付きます");
+}
+
+      if (traits?.includes("enable_std_infections")) {
+        p.flags.hasSTD = true;
+        next.log.push("💋 STD カード：性感染症関連の感染が解禁されます");
+      }
+
+      if (traits?.some(t => t.startsWith("enable_pasteurella") || t.startsWith("enable_bartonella") || t.startsWith("enable_leptospira") || t.startsWith("enable_salmonella_bloodstream"))) {
+        // 動物接触歴でまとめて Animal 系フラグをONにしておく
+        p.flags.animalContact = true;
+        next.log.push("🐾 動物接触歴：パスツレラ / サルモネラ血流感染などが解禁されます");
+      }
+
+      if (traits?.includes("is_plus1_if_spn_or_hinf")) {
+  // 名前はお好みで。わかりやすく hasAsplenia にしておく
+  p.flags.hasAsplenia = true;
+  next.log.push(
+    "🧬 脾臓摘出歴：肺炎球菌/インフルエンザ菌の感染時にIS+1のリスクが追加されました"
+  );
+}
+
+if (traits?.includes("HCAP_state")) {
+  (p.flags ??= {} as any).hcap = true;
+  next.log.push("🏥 医療ケア関連肺炎（HCAP）状態になりました");
+}
+
+      // === HIV 専用：免疫不全 + 特殊フラグ ===
+      if (card.id === "STATE_HIV") {
+        p.flags.immunodeficiency = true;
+        next.log.push("🧬 HIV：免疫不全状態になりました（感染コスト・IS計算に反映）");
+      }
+
+      recomputeIS(p);
+
+      next.log.push(
+        `🚨 ${p.name}: 『${card.name}（重症化/基礎疾患）』を重症化ゾーンに配置（cost:${need}）`
+      );
+      maybeCheckIS10(next);
+      return next;
+    });
+    setSelectedHandIndex(null);
+  }
+
+  function setFaceDownABX() {
+  if (game.winner) return;
+
+  setGame(prev => {
+    const next = cloneGame(prev) as Game;
+    const p = next.players[next.current];
+
+    // 伏せはメインフェーズ中だけ
+    if (next.phase !== "main") return next;
+
+    const hand = p.hand as Card[];
+
+    // ★ 伏せ候補かどうか判定するヘルパー
+    const isFaceDownCandidate = (c: Card | undefined | null): boolean => {
+      if (!c) return false;
+
+      // 抗菌薬カード
+      if (c.type === "antibiotic") return true;
+
+      // 「伏せ専用」アシスト（face_down フラグ付き）
+      if (c.type === "assist" && (c as any).face_down) return true;
+
+      // アレルギーカード（state subtype: "allergy" or ID が ALLERGY_ で始まる）
+      if (
+        c.type === "state" &&
+        (
+          (c as any).subtype === "allergy" ||
+          String((c as any).id ?? "").startsWith("ALLERGY_")
+        )
+      ) {
+        return true;
+      }
+
+      return false;
+    };
+
+    // まず「今選択している手札」が伏せ候補ならそれを優先
+    let idx =
+      selectedHandIndex != null && isFaceDownCandidate(hand[selectedHandIndex])
+        ? selectedHandIndex
+        : hand.findIndex(isFaceDownCandidate);
+
+    if (idx < 0) {
+      next.log.push("⚠️ 伏せ可能なカード（ABX/トラップ/アレルギー/隔離）が手札にありません");
+      return next;
+    }
+
+        const card = hand.splice(idx, 1)[0];
+    // ★ 伏せカードを出すときにコスト1支払い（0未満にはしない）
+    p.cost = Math.max(0, (p.cost ?? 0) - 1);
+
+    p.facedown.push(card);
+
+    const actorIndex = next.current as 0 | 1;
+
+        // 置いた本人には見えるが、相手側ログは不明にする
+if (actorIndex === 1) {
+  next.log.push("🃏 相手：伏せカードを配置（内容不明）");
+} else {
+  next.log.push(`🃏 ${p.name}: 『${card.name ?? "不明"}』を伏せカードとして配置`);
+}
+
+    // ★ 相手プレイヤーが伏せたときだけ、カード裏面を2秒フラッシュ
+    if (actorIndex === 1) {
+      triggerFlashCard(card, actorIndex, true);
+    }
+
+    return next;
+  });
+
+  setSelectedHandIndex(null);
+}
+
+function applyAssistTarget(
+  pending: PendingAssist,
+  target: { organ?: Organ; index: number }
+) {
+  if (!pending) return;
+
+  // id が "ASSIST_ICU " みたいに汚れても落ちないようにする
+  const pid = String((pending as any).id ?? "").trim();
+
+  let didResolve = false;
+
+  setGame(prev => {
+    const next = cloneGame(prev) as Game;
+
+    const actorIdx = pending.actor as PlayerIndex;
+    const actor = next.players[actorIdx];
+    const oppIdx = otherPlayer(actorIdx);
+    const opp = next.players[oppIdx];
+
+    switch (pid) {
+      // =========================
+      // ICU：自分の指定臓器の「感染」と「臓器上の重症化(states)」を全除去
+      // =========================
+      case "ASSIST_ICU": {
+  const organ = target.organ as Organ | undefined;
+  if (!organ) {
+    next.log.push("⚠️ ICU入室：臓器が選択されませんでした");
+    didResolve = false;
+    break;
+  }
+
+  const slot = opp.field?.[organ];
+  if (!slot) {
+    next.log.push(`⚠️ ICU入室：${organ} のスロットが未初期化（処理スキップ）`);
+    didResolve = true;
+    break;
+  }
+
+  const infs = Array.isArray(slot.infections) ? slot.infections : [];
+  const sevs = Array.isArray(slot.states) ? slot.states : [];
+
+  const removedInf = [...infs];
+  const removedSev = [...sevs];
+
+  // ✅ 重要：配列参照を変える
+  slot.infections = [];
+  slot.states = [];
+
+  (opp.discard ??= []).push(...removedInf, ...removedSev);
+
+  recomputeIS(actor);
+  maybeCheckIS10(next);
+
+  next.log.push(
+    `🏥 ICU入室：${actor.name} の ${organ} から感染${removedInf.length}枚/重症化${removedSev.length}枚を除去`
+  );
+
+  didResolve = true;
+  break;
+}
+
+      // =========================
+      // 死菌：相手の場の感染1枚を選んで除去
+      // =========================
+      case "ASSIST_KILLED_GERM": {
+  const organ = target.organ as Organ | undefined;
+  const idx = target.index;
+
+  if (idx == null || idx < 0) {
+    next.log.push("⚠️ 死菌：選択情報が不正です（インデックス）");
+    didResolve = false;
+    break;
+  }
+
+  // 1) まず「臓器内 index」として処理（UIが正しく渡してくる場合）
+  if (organ) {
+    const slot = opp.field?.[organ];
+    const infs = Array.isArray(slot?.infections) ? slot!.infections : [];
+
+    if (slot && idx < infs.length) {
+      const removed = infs[idx];
+
+      // ✅ 参照差し替え（UI確実更新）
+      slot.infections = infs.filter((_, i) => i !== idx);
+
+      (opp.discard ??= []).push(removed);
+      recomputeIS(opp);
+      maybeCheckIS10(next);
+
+      next.log.push(
+        `🧫 死菌：${actor.name} → ${opp.name} の ${organ} から『${removed?.name ?? removed?.id ?? "不明"}』を除去`
+      );
+      triggerClearFX(oppIdx as 0 | 1, removed?.name ?? "");
+
+      didResolve = true;
+      break;
+    }
+  }
+
+  // 2) ここに来たら「臓器内 index では辻褄が合ってない」
+  //    → 相手の全感染をフラット化した “通し番号 index” で再解決する
+  const flat: Array<{ organ: Organ; localIdx: number; card: any }> = [];
+  for (const o of ORGANS as Organ[]) {
+    const s = opp.field?.[o];
+    const infs = Array.isArray(s?.infections) ? s!.infections : [];
+    for (let i = 0; i < infs.length; i++) {
+      flat.push({ organ: o, localIdx: i, card: infs[i] });
+    }
+  }
+
+  if (idx >= flat.length) {
+    next.log.push(
+      `⚠️ 死菌：選択対象が見つかりませんでした（idx=${idx}, total=${flat.length}）`
+    );
+    didResolve = false;
+    break;
+  }
+
+  const pick = flat[idx];
+  const slot2 = opp.field?.[pick.organ];
+  const infs2 = Array.isArray(slot2?.infections) ? slot2!.infections : [];
+
+  if (!slot2 || pick.localIdx >= infs2.length) {
+    next.log.push("⚠️ 死菌：選択対象が見つかりませんでした（再解決失敗）");
+    didResolve = false;
+    break;
+  }
+
+  const removed2 = infs2[pick.localIdx];
+
+  // ✅ 参照差し替え（UI確実更新）
+  slot2.infections = infs2.filter((_, i) => i !== pick.localIdx);
+
+  (opp.discard ??= []).push(removed2);
+  recomputeIS(opp);
+  maybeCheckIS10(next);
+
+  next.log.push(
+    `🧫 死菌：${actor.name} → ${opp.name} の ${pick.organ} から『${removed2?.name ?? removed2?.id ?? "不明"}』を除去`
+  );
+  triggerClearFX(oppIdx as 0 | 1, removed2?.name ?? "");
+
+  didResolve = true;
+  break;
+}
+
+      // =========================
+      // アルコール：相手手札公開→感染1枚除去
+      // =========================
+      case "ASSIST_ALCOHOL": {
+        const idx = target.index;
+        const hand = opp.hand ?? [];
+
+        if (idx < 0 || idx >= hand.length) {
+          next.log.push("🍶 Assist: アルコール消毒 → 選択が不正です（選び直し）");
+          didResolve = false;
+          break;
+        }
+
+        const chosen = hand[idx];
+        if (!chosen || chosen.type !== "infection") {
+          next.log.push("🍶 Assist: アルコール消毒 → 感染カードを選んでください（選び直し）");
+          didResolve = false;
+          break;
+        }
+
+        if (hasTag(chosen, "not_removed_by_alcohol")) {
+          next.log.push(
+            `🍶 Assist: アルコール消毒 → 除去不可『${chosen?.name ?? chosen?.id ?? "不明"}』（選び直し）`
+          );
+          didResolve = false;
+          break;
+        }
+
+        const removed = hand.splice(idx, 1)[0];
+        (opp.discard ??= []).push(removed);
+
+        next.log.push(
+          `🍶 Assist: アルコール消毒で ${opp.name} の手札から感染『${removed?.name ?? removed?.id ?? "不明"}』を1枚除去（手札公開）`
+        );
+
+        didResolve = true;
+        break;
+      }
+
+      default: {
+        next.log.push(`ℹ️ Assist: ${pid} のターゲット処理は未実装です`);
+        didResolve = true; // とりあえず閉じる
+        break;
+      }
+    }
+
+    return next;
+  });
+
+  // setGame の外で閉じる（UIを戻す）
+  if (didResolve) {
+    setPendingAssist(null);
+  }
+}
+
+  const HAND_LIMIT = 8;
+
+function addToHandWithLimit(pl: Player, cards: Card[], next: Game, reason: string) {
+  for (const card of cards) {
+    if (!card) continue;
+
+    if ((pl.hand?.length ?? 0) < HAND_LIMIT) {
+      // ✅ 手札に入ったターンを刻印（同ターン使用禁止に使う）
+pl.flags = pl.flags ?? ({} as any);
+const nowTurnNo = (pl.flags as any).turnNo ?? 0;
+
+// - "初期手札"：両プレイヤーとも「自ターン1」で入った扱いにする → 2ターン目から可
+// - それ以外：入手した時点の自ターン番号を刻印（同ターン使用禁止）
+const entered = (reason === "初期手札") ? 1 : nowTurnNo;
+
+(card as any)._enteredHandTurn = entered;
+
+pl.hand.push(card);
+
+    } else {
+      pl.discard.push(card);
+      next.log.push(`📦 手札上限：『${card.name ?? card.id ?? "不明カード"}』をメディカルペールへ（${reason}）`);
+    }
+  }
+}
+
+  function useAssist() {
+  if (game.winner) return;
+
+  setGame(prev => {
+    const next = cloneGame(prev) as Game;
+    const p = next.players[next.current];
+    const oppIdx = otherPlayer(next.current as PlayerIndex);
+    const opp = next.players[oppIdx];
+    const actorIndex = next.current as PlayerIndex;
+
+    if (selectedHandIndex === null) {
+      next.log.push("⚠️ 手札からアシストを選んでください");
+      return next;
+    }
+
+    const c = p.hand[selectedHandIndex];
+    if (!c || c.type !== "assist" || c.face_down) {
+
+      next.log.push("⚠️ アシスト発動できるのは『表向き使用のアシスト』のみです（伏せ系は伏せボタンへ）");
+      return next;
+    }
+if (c.id === "ASSIST_KILLED_GERM" || c.id === "ASSIST_ICU") {
+  p.flags = p.flags ?? ({} as any);
+  const nowTurnNoRaw = (p.flags as any).turnNo ?? 0;
+  const nowTurnNo = Math.max(1, nowTurnNoRaw); // ✅ 保険：0なら1扱い
+  const entered = (c as any)._enteredHandTurn ?? 1; // ✅ これも保険
+
+  if (entered === nowTurnNo) {
+    next.log.push("⛔ ICU入室/死菌 は手札に加わったターンは使用できません（次の自分ターンから使用可）");
+    return next;
+  }
+}
+
+    // ✅ 追加：てべ猫は発動不可（観賞用）
+if (c.id === "ASSIST_TBCAT") {
+  next.log.push("😺 てべ猫：観賞用です（発動できません）");
+  return next; // ← コストも捨て札も絶対動かさない
+}
+
+    const need = c.cost ?? 0;
+    if ((p.cost ?? 0) < need) {
+      next.log.push(`⚠️ コスト不足（必要:${need}）`);
+      return next;
+    }
+
+    // コスト消費＆メディカルペールへ
+    p.cost -= need;
+    p.hand.splice(selectedHandIndex!, 1);
+    p.discard.push(c);
+
+    switch (c.id) {
+
+    case "ASSIST_DRAINAGE": {
+  const self = opp; // 自分側
+
+  const hasAbscess = ORGANS.some(o =>
+    ((self.field?.[o]?.states ?? []) as any[]).some(s => s?.id === "SEV_ABSCESS")
+  );
+
+  const hasCholangitis =
+    ((self.field?.["肝胆道"]?.infections ?? []) as any[]).length > 0;
+
+  const skinInfs = (self.field?.["皮膚"]?.infections ?? []) as any[];
+  const cperfCount = skinInfs.filter(ic => ic?.id === "CPERF").length;
+  const aeroCount  = skinInfs.filter(ic => ic?.id === "AERO").length;
+  const hasGasGangrene = (cperfCount >= 3) || (aeroCount >= 3);
+
+  if (hasAbscess || hasCholangitis || hasGasGangrene) {
+    const before = self.IS ?? 0;
+
+    // ✅ 永続デバフとして積む
+    if (!self.flags) self.flags = {} as any;
+    self.flags.drainageISOffset = Math.max(0, self.flags.drainageISOffset ?? 0) + 2;
+
+    // ✅ 再計算で表示に反映させる
+    recomputeIS(self);
+    const after = self.IS ?? 0;
+
+    next.log.push(
+      `🩸 ドレナージ：条件成立（膿瘍化/胆道炎/ガス壊疽）→ IS -2（${before}→${after}）`
+    );
+  } else {
+    next.log.push("🩸 ドレナージ：膿瘍化／肝胆道感染／ガス壊疽がないため、ISは変化しない");
+  }
+
+  // ② 胸膜炎/腹膜炎を捨てる（ここはそのまま）
+  const kept: Card[] = [];
+  let removedCount = 0;
+
+  for (const sev of (self.severityZone ?? []) as Card[]) {
+    if (sev.id === "SEV_PLEURITIS" || sev.id === "SEV_PERITONITIS") {
+      self.discard.push(sev);
+      removedCount++;
+    } else {
+      kept.push(sev);
+    }
+  }
+  self.severityZone = kept;
+
+  if (removedCount > 0) {
+    next.log.push(`🩸 ドレナージ：胸膜炎/腹膜炎 のカードを ${removedCount} 枚メディカルペールへ移した`);
+  }
+
+  break;
+}
+
+      case "ASSIST_HOSPITAL_INFECTION_CONTROL": {
+  const toss = (pl: Player) => {
+    const keepHand: Card[] = [];
+
+    for (const card of pl.hand) {
+      if (card.id === "SAUR" || card.id === "CDI") {
+        // ブドウ球菌カード / CDI カードだけメディカルペールへ
+        pl.discard.push(card);
+      } else {
+        keepHand.push(card);
+      }
+    }
+
+    pl.hand = keepHand;
+    // 伏せカードや場の感染は一切さわらない
+  };
+
+  toss(p);    // 自分
+  toss(opp);  // 相手
+
+  next.log.push(
+    "🚫 院内感染対策：互いの手札にあるブドウ球菌/ＣＤＩカードをメディカルペールへ捨てた（場の感染は変化なし）"
+  );
+  break;
+}
+
+      case "ASSIST_NEEDLE_STICK": {
+        const n = p.hand.length;
+        p.discard.push(...p.hand.splice(0));
+        for (let i = 0; i < n; i++) if (p.deck.length > 0) p.hand.push(p.deck.shift()!);
+        if (p.deck.length === 0) next.roundDeckout = true;
+        next.log.push(`💉 針刺し事故：手札${n}枚を捨てて${n}枚ドロー`);
+        break;
+      }
+
+      case "ASSIST_ANTIBIOGRAM": {
+  const drawn: Card[] = [];
+  for (let i = 0; i < 5; i++) if (p.deck.length > 0) drawn.push(p.deck.shift()!);
+
+  const keeps = drawn.filter(
+    d =>
+      d.type === "infection" &&
+      ((d as any).category === "細菌" || (d as any).category === "ウイルス")
+  );
+  const rest = drawn.filter(d => !keeps.includes(d));
+
+  // ✅ 手札上限付きで獲得（溢れた分は discard へ）
+  addToHandWithLimit(p, keeps, next, "アンチバイオグラム");
+
+  // 残りは山に戻してシャッフル（既存踏襲）
+  p.deck.unshift(...rest);
+  shuffleInPlace(p.deck, game.rand ?? (() => Math.random()));
+
+  if (keeps.length === 0) {
+    next.log.push("🧫 アンチバイオグラム：細菌/ウイルスがなく不発");
+  } else {
+    next.log.push(`🧫 アンチバイオグラム：細菌/ウイルス候補 ${keeps.length}枚（最大5枚確認）`);
+  }
+  break;
+}
+
+    case "ASSIST_KILLED_GERM": {
+  const actorIdx = next.current as PlayerIndex;
+  const oppIdx = otherPlayer(actorIdx);
+  const opp = next.players[oppIdx];
+
+  const anyInfected = ORGANS.some(o => (opp.field[o]?.infections?.length ?? 0) > 0);
+
+  if (!anyInfected) {
+    next.log.push("ℹ️ 死菌：相手の場に感染が無く効果なし");
+  } else {
+    setPendingAssist({
+      id: "ASSIST_KILLED_GERM",
+      actor: actorIdx,
+      kind: "infection", // ← UI側が必要ならこの文字列で分岐させる
+    });
+    next.log.push("🧫 死菌：相手の場の感染カードを1枚選択してください");
+  }
+  break;
+}
+
+case "ASSIST_HAND_WASHING": {
+  const actor = next.current as PlayerIndex;
+  const oppIndex = otherPlayer(actor);
+  const oppPlayer = next.players[oppIndex];
+
+  next.log.push(`🧼 手洗い：判定開始（相手伏せ=${oppPlayer.facedown.length}）`);
+
+  if (oppPlayer.facedown.length === 0) {
+    next.log.push("ℹ️ 手洗い：相手の伏せカードが無く、効果なし");
+    break;
+  }
+
+  const rndFunc = (next.rand ?? Math.random) as () => number;
+  const idx = Math.floor(rndFunc() * oppPlayer.facedown.length);
+
+  const removed = oppPlayer.facedown.splice(idx, 1)[0];
+  oppPlayer.discard.push(removed);
+
+  next.log.push(
+    `🧼 手洗い：相手の伏せカード『${removed.name ?? removed.id ?? "不明カード"}』をランダムに1枚メディカルペールへ`
+  );
+  break;
+}
+
+case "ASSIST_ALCOHOL": {
+  // 相手手札に「除去可能な感染」が1枚も無いなら不発で終了
+  const candidates = (opp.hand ?? []).filter(
+    (x: any) => x?.type === "infection" && !hasTag(x, "not_removed_by_alcohol")
+  );
+
+  if (candidates.length === 0) {
+    next.log.push("🍶 アルコール消毒：相手手札に除去可能な感染カードがありません（不発）");
+    break;
+  }
+
+  setPendingAssist({
+    id: "ASSIST_ALCOHOL",
+    actor: next.current as PlayerIndex,
+    kind: "opp_hand_reveal_infection", // ★ UIがこのkindを見て「相手手札公開モード」に入る
+  });
+
+  next.log.push("🍶 アルコール消毒：相手の手札を公開。除去する感染カードを1枚選んでください");
+  break;
+}
+
+    case "ASSIST_ICU": {
+      const self = opp; // 自分側
+
+      // 自分のどこかの臓器に感染がないと使えない
+      const hasAnyTarget = ORGANS.some(o => {
+        const slot = self.field[o];
+        return (slot?.infections?.length ?? 0) > 0;
+      });
+
+      if (!hasAnyTarget) {
+        next.log.push("ℹ️ ICU入室：自分の感染している臓器がありません（効果なし）");
+        break;
+      }
+
+      // 自分の感染臓器から1つ選ばせる
+      setPendingAssist({
+        id: "ASSIST_ICU",
+        actor: next.current as PlayerIndex,
+        kind: "organ_infected",
+      });
+
+      next.log.push(
+        "🏥 ICU入室：治癒したい自分の感染臓器を1つ選んでください"
+      );
+      break;
+    }
+
+      case "ASSIST_CULTURE": {
+  const peek: Card[] = [];
+  for (let i = 0; i < 3; i++) {
+    if (p.deck.length > 0) peek.push(p.deck.shift()!);
+  }
+
+  const pickIdx = peek.findIndex(x => x.type === "infection");
+  if (pickIdx >= 0) {
+    const pick = peek.splice(pickIdx, 1)[0];
+
+    // ✅ 上限付きで手札へ（溢れたら discard）
+    addToHandWithLimit(p, [pick], next, "培養検査");
+
+    next.log.push(`🧪 培養検査：『${pick.name}』を獲得`);
+  } else {
+    next.log.push("🧪 培養検査：感染なし→不発");
+  }
+
+  // 残りを山の上に戻してからシャッフル
+  p.deck.unshift(...peek);
+  shuffleInPlace(p.deck, next.rand ?? (() => Math.random()));
+
+  break;
+}
+
+      case "ASSIST_PROLONGED_HOSP": {
+        const n1 = opp.deck.shift();
+        if (n1) opp.discard.push(n1);
+        const n2 = opp.deck.shift();
+        if (n2) opp.discard.push(n2);
+        next.log.push("🕒 入院延長：相手の山上2枚を捨て札へ");
+        break;
+      }
+
+      case "ASSIST_INFECTION_CONTROL_MONTH": {
+        opp.flags.forbidInfectionThisTurn = true;
+        next.log.push("📅 感染制御強化月間：相手は次のターンのみ感染不可");
+        break;
+      }
+
+      case "ASSIST_ABX_STEWARDSHIP": {
+  const rnd = (next.rand ?? Math.random) as () => number;
+
+  // 山札から「抗菌薬カード」だけ抽出して 1 枚引く（引いたら山札から除去して返すだけ）
+  const drawOneAbxFromDeck = (pl: Player): { ok: boolean; drawn?: Card } => {
+    const deck = (pl.deck ?? []) as Card[];
+    if (!Array.isArray(deck) || deck.length === 0) return { ok: false };
+
+    const abxIdxs: number[] = [];
+    for (let i = 0; i < deck.length; i++) {
+      const c = deck[i] as any;
+      if (c?.type === "antibiotic") abxIdxs.push(i);
+    }
+    if (abxIdxs.length === 0) return { ok: false };
+
+    const pickIdx = abxIdxs[Math.floor(rnd() * abxIdxs.length)];
+    const [drawn] = deck.splice(pickIdx, 1);
+
+    // ❌ ここで hand に入れない（上限処理を必ず通す）
+    return { ok: true, drawn };
+  };
+
+  const selfRes = drawOneAbxFromDeck(p);
+  const oppRes  = drawOneAbxFromDeck(opp);
+
+  if (!selfRes.ok && !oppRes.ok) {
+    next.log.push("ℹ️ 抗菌薬適正使用：互いの山札に抗菌薬カードが無く、効果なし");
+  } else {
+    if (selfRes.ok) {
+      addToHandWithLimit(p, [selfRes.drawn!], next, "抗菌薬適正使用");
+      next.log.push(`📚 抗菌薬適正使用：${p.name} は山札から『${selfRes.drawn?.name ?? "抗菌薬"}』を獲得`);
+    } else {
+      next.log.push(`ℹ️ 抗菌薬適正使用：${p.name} の山札に抗菌薬カードがありません`);
+    }
+
+    if (oppRes.ok) {
+      addToHandWithLimit(opp, [oppRes.drawn!], next, "抗菌薬適正使用");
+    } else {
+    }
+  }
+  break;
+}
+
+case "ASSIST_HEALTHCARE_COLLAPSE": {
+  // ✅ 1ゲームに1回（両プレイヤー共通）
+  if (!game.usedOncePerGameGlobal) game.usedOncePerGameGlobal = {};
+  if (game.usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"]) {
+    game.log.push("🏥 Assist『医療崩壊』は1ゲームに1回のみ（既に使用済み）");
+    break;
+  }
+  game.usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"] = true;
+
+  // ✅ 永続効果ON（Game側にも持つ）
+  if (!game.globalEffects) game.globalEffects = {};
+  game.globalEffects.healthcareCollapse = true;
+
+  // ✅ 両プレイヤーに永続フラグを立てる（computeISがgameを受け取らない設計のため）
+  game.players[0].flags.healthcareCollapseGlobal = true;
+  game.players[1].flags.healthcareCollapseGlobal = true;
+
+  game.log.push("🏥 Assist『医療崩壊』発動：以後、全プレイヤーの重症化カードは1枚につきIS+1");
+
+  // ✅ すぐ反映（両プレイヤー）
+  recomputeIS(game.players[0]);
+  recomputeIS(game.players[1]);
+  break;
+}
+
+case "ASSIST_STEROID_PULSE": {
+  applySteroidPulse(opp, next); 
+  break;
+}
+
+            case "ASSIST_HOSPITAL_CLUSTER": {
+        // 両プレイヤーの「伏せ抗菌薬カード」をすべてメディカルペールへ
+
+        const removeFaceDownAbx = (pl: Player): number => {
+          const keep: Card[] = [];
+          let removed = 0;
+
+          for (const fd of pl.facedown) {
+            if (fd.type === "antibiotic") {
+              pl.discard.push(fd);  // メディカルペールへ
+              removed++;
+            } else {
+              keep.push(fd);        // 抗菌薬以外は残す（ワクチン・アレルギー・トラップなど）
+            }
+          }
+
+          pl.facedown = keep;
+          return removed;
+        };
+
+        const selfRemoved = removeFaceDownAbx(p);
+        const oppRemoved  = removeFaceDownAbx(opp);
+
+        if (selfRemoved === 0 && oppRemoved === 0) {
+          next.log.push(
+            "🏨 院内クラスター：伏せられた抗菌薬カードがなかったため、効果なし"
+          );
+        } else {
+          next.log.push(
+            `🏨 院内クラスター：あなたの伏せABX${selfRemoved}枚 / 相手の伏せABX${oppRemoved}枚をメディカルペールへ捨てた`
+          );
+        }
+
+        break;
+      }
+
+        case "ASSIST_REVIVE": {
+        // 死者蘇生（ロマンカード）：何も起こらない
+        next.log.push("💀 死者蘇生：何も起きなかった……");
+        break;
+      }
+
+        case "ASSIST_MASTER_CORE": {
+        // 老師の魔素核：互いの重症化ゾーンを全リセット
+        const clearZone = (pl: Player): number => {
+          const zone = pl.severityZone ?? [];
+          if (zone.length === 0) return 0;
+
+          // 重症化ゾーンのカードをすべてメディカルペールへ
+          pl.discard.push(...zone);
+
+          // ゾーンを空にする
+          pl.severityZone = [];
+
+          return zone.length;
+        };
+
+        const selfCount = clearZone(p);
+        const oppCount  = clearZone(opp);
+
+        if (selfCount === 0 && oppCount === 0) {
+          next.log.push(
+            "💥 老師の魔素核：互いの重症化ゾーンにカードがなく、リセット対象はありませんでした"
+          );
+        } else {
+          next.log.push(
+            `💥 老師の魔素核：あなた側の重症化ゾーン${selfCount}枚、相手側${oppCount}枚をリセットしメディカルペールへ送った`
+          );
+        }
+
+        break;
+      }
+
+      case "ASSIST_CONFERENCE": {
+  const drawn: Card[] = [];
+  for (let i = 0; i < 2; i++) {
+    const x = p.deck.shift();
+    if (x) drawn.push(x);
+  }
+  if (p.deck.length === 0) next.roundDeckout = true;
+
+  addToHandWithLimit(p, drawn, next, "カンファレンス2ドロー");
+
+  p.flags.forbidInfectionThisTurn = true;
+  next.log.push("🗒️ カンファレンス：2ドロー。このターンは感染を出せない");
+  break;
+}
+
+case "ASSIST_DR": {
+  // 仕様：ASSIST_DR は「players[1] が勝者」
+  const realWinner: 0 | 1 = 1;
+
+  next.winner = { type: "ASSIST_DR", by: realWinner };
+  next.log.push("👨‍⚕️『遊んでないで仕事しなさい！』発動：決着しました。");
+
+  recomputeIS(next.players[0]);
+  recomputeIS(next.players[1]);
+  return next;
+}
+
+      default: {
+  next.log.push(`⚠️ 未実装アシストID: ${String(c.id)}（name=${c.name ?? "?"}）`);
+  break;
+}
+    }
+    
+// IS を再計算（各プレイヤー自身のフラグを参照して計算）
+p.IS = computeIS(p);
+opp.IS = computeIS(opp);
+
+maybeCheckIS10(next);
+
+if (actorIndex === 1) {
+  triggerFlashCard(c, actorIndex, false);
+}
+return next;
+  });
+
+  setSelectedHandIndex(null);
+}
+
+function activateABX(index?: number) {
+  if (game.winner) return;
+
+  setGame(prev => {
+    const next = cloneGame(prev) as Game;
+    const p = next.players[next.current];
+
+    const useIdx = (typeof index === "number" ? index : selectedFacedownIndex);
+
+    if (p.facedown.length === 0) {
+      next.log.push("⚠️ 起動できる伏せカードがありません");
+      return next;
+    }
+
+    if (
+      useIdx === null ||
+      useIdx === undefined ||
+      useIdx < 0 ||
+      useIdx >= p.facedown.length
+    ) {
+      next.log.push("⚠️ 発動する伏せカードを選んでください");
+      return next;
+    }
+
+    // 対象の伏せカード
+    const card = p.facedown[useIdx];
+
+// ★ ABXボタンで起動できるのは「抗菌薬カード」だけ
+if (card.type !== "antibiotic") {
+  next.log.push(
+    "ℹ️ この伏せカードは抗菌薬ではありません（ワクチン/アレルギー/トラップは自動発動専用です）"
+  );
+  return next;
+}
+
+// ✅ flags 初期化
+if (!p.flags) p.flags = {} as any;
+
+// ここではまだ伏せを剥がさず、コスト判定に使うだけ
+const need = (card.cost ?? 0);
+
+// ✅ AGは「このターンβラクタム使用済み」がないと発動不可（支払い前に止める）
+if (isAminoglycosideABX(card)) {
+  const flags = (p.flags ??= {} as any);
+
+  if (!flags.turnUsedBetaLactam) {
+    next.log.push(
+      `⛔ アミノグリコシド『${card.name ?? card.id}』はβラクタム併用が必要です（このターン未使用）`
+    );
+    return next; // ← コストもカードも消費しない
+  }
+}
+
+if ((p.cost ?? 0) < need) {
+  next.log.push(`⚠️ ABX発動コスト不足（必要:${need}）`);
+  return next;
+}
+
+// ✅ コスト支払ってから伏せから取り除く（discard にも移す）
+p.cost -= need;
+const [abx] = p.facedown.splice(useIdx, 1); // ← abx はここで確定
+p.discard.push(abx);
+
+// ✅ AG / βラクタム 同一ターンコンボ判定用フラグを初期化
+p.flags = p.flags ?? ({} as any);
+(p.flags as any).turnUsedAG = !!(p.flags as any).turnUsedAG;
+(p.flags as any).agBetaComboUsedThisTurn = !!(p.flags as any).agBetaComboUsedThisTurn;
+
+// ✅ 今回使ったABXがどっちか判定
+const usedBeta = isBetaLactamABX(abx);
+const usedAG = isAminoglycosideABX(abx);
+
+// ✅ 使用フラグを立てる（順序が重要）
+if (usedBeta) (p.flags as any).turnUsedBetaLactam = true;
+if (usedAG) (p.flags as any).turnUsedAG = true;
+
+// ✅ 同一ターンに両方使ったら、1回だけコンボ発動
+if (
+  (p.flags as any).turnUsedBetaLactam &&
+  (p.flags as any).turnUsedAG &&
+  !(p.flags as any).agBetaComboUsedThisTurn
+) {
+  (p.flags as any).agBetaComboUsedThisTurn = true;
+
+  (p.pendingEffects ??= []).push({ kind: "AG_BETA_COMBO" });
+  next.log.push(`⏳ ${p.name}: AG+βラクタム併用効果を予約（次の相手ターン終了時に解決）`);
+}
+
+if (isAminoglycosideABX(abx)) {
+  (abx as any)._agCombo = true;
+}
+
+// ✅ AGは「このターンβラクタム使用済み」がないと発動不可（コスト支払い前に止める）
+//    ※ここに置くと既にコスト払ってしまうので、AG条件は "支払い前" にやる必要がある
+//    → なので、AG判定だけは "card" を使って先に実行する
+// ただし、abx を確定した後にフラグを付けるのはOK
+
+// 遅延解決キューに積む
+(p.pendingABX ??= []).push(abx);
+next.log.push(
+  `⏳ ${p.name}: ABX『${abx.name}』発動（次の相手ターン終了時に解決）`
+);
+
+// ★ PAE / CDI などのトラップ感染を判定してキューへ
+triggerOpponentTrapInfectionsOnAbx(next, abx);
+
+return next;
+  });
+
+  // 明示指定でなければ、選択中インデックスはクリア
+  if (typeof index !== "number") setSelectedFacedownIndex(null);
+}
+
+function resolveTrapPlacement(indexInQueue: number, organ: Organ | null, setGameFn: React.Dispatch<React.SetStateAction<Game>>) {
+    setGameFn(prev => {
+      const next = cloneGame(prev) as Game;
+      if (indexInQueue < 0 || indexInQueue >= next.trapQueue.length) return next;
+
+      const item = next.trapQueue.splice(indexInQueue, 1)[0];
+      const owner = next.players[item.owner];
+
+      if (organ && item.options.includes(organ)) {
+        owner.field[organ].infections.push(JSON.parse(JSON.stringify(item.card)));
+        owner.IS = effectiveIS(owner);
+        next.log.push(`🪤 配置完了：『${owner.name}』が『${item.card.name}』を ${organ} に感染`);
+      } else {
+        owner.discard.push(item.card);
+        next.log.push(`🗑️ トラップ『${item.card.name}』はメディカルペールへ`);}
+
+      return next;
+    });}
+
+// ★ アレルギーカードで「この解決タイミングのABX列」を1回だけ無効化する
+// - abxs: 今回まとめて処理するABX列（相手がこのターン使った全ABX）
+function tryConsumeAllergyForAbxBatch(
+  target: Player,
+  abxs: Card[],
+  log: string[]
+): boolean {
+  const facedown = target.facedown ?? [];
+  if (abxs.length === 0) return false;
+
+  // ✅ 今回のABX列に含まれるID集合
+  const abxIds = new Set<string>(abxs.map(a => String(a?.id ?? "")));
+
+  // ✅ 対象のアレルギー（subtype=allergy かつ cancel_abx が今回の列のどれかにヒット）
+  const idx = facedown.findIndex((c: any) => {
+    if (!c) return false;
+    if (c.subtype !== "allergy") return false;
+
+    const cancelList = (c as any).cancel_abx as string[] | undefined;
+    if (!Array.isArray(cancelList) || cancelList.length === 0) return false;
+
+    return cancelList.some(x => abxIds.has(String(x)));
+  });
+
+  if (idx === -1) return false;
+
+  const allergy = facedown.splice(idx, 1)[0];
+  target.discard.push(allergy);
+
+  // ✅ ログ：今回無効化されたABX名も出す（わかりやすい）
+  const blockedNames = abxs.map(a => a?.name ?? a?.id ?? "不明ABX").join(" / ");
+  log.push(
+    `⚠️ アレルギーカード『${allergy.name ?? allergy.id}』により、今回のABX（${blockedNames}）はまとめて無効化された`
+  );
+  return true;
+}
+
+  function resolveEndOfOpponentTurnABX(next: Game, endedIdx: PlayerIndex) {
+  const controllerIdx = otherPlayer(endedIdx);
+  const controller = next.players[controllerIdx];
+  const target = next.players[endedIdx];
+
+  if (controller.pendingABX.length > 0) {
+    const abxs = [...controller.pendingABX];
+    controller.pendingABX = [];
+
+    // ✅ 相手ABXが「解決処理に到達」したフラグ（不発でもOK）
+    target.flags ??= {} as any;
+    (target.flags as any).everAbxResolvedFromOpponent = true;
+
+    // ✅ ここで「この解決タイミングのABX列」を一括でブロックするか判定（1回だけ）
+    const batchBlockedByAllergy = tryConsumeAllergyForAbxBatch(
+      target,
+      abxs,
+      next.log
+    );
+
+    for (const abx of abxs) {
+      // ★ LVFX / CPFX / LSFX 使用時の「結核が場にいるとき」ペナルティ
+      // （あなたの仕様次第：アレルギーで無効化されても副作用が出るならここは残す。
+      //  無効化なら副作用も無しにしたいなら、以下を batchBlockedByAllergy の後ろに回す）
+      if (abx.id === "LVFX" || abx.id === "CPFX") {
+        if (hasTbOnField(target) && controller.hand && controller.hand.length > 0) {
+          const rndFunc = (globalThis as any).__gameRand as (() => number) | undefined;
+          const r = typeof rndFunc === "function" ? rndFunc() : Math.random();
+
+          const idx = Math.floor(r * controller.hand.length);
+          const removed = controller.hand.splice(idx, 1)[0];
+          controller.discard.push(removed);
+
+          const removedName = removed?.name ?? "不明カード";
+          const msg =
+            `🧪 結核菌が場にいるため、ABX『${abx.name}』の副作用で` +
+            `${controller.name}の手札から『${removedName}』を捨て札にした`;
+
+          next.log.push(msg);
+          triggerDiscardFX(`『${removedName}』をメディカルペールに捨てた`);
+        }
+      }
+
+      // ✅ 一括ブロックされているなら、今回のABXは全部スキップ
+      if (batchBlockedByAllergy) {
+        // ここで演出だけ出したいなら triggerAbxFX する／しないは好み
+        // triggerAbxFX(abx.name);
+        continue;
+      }
+
+      // ✅ ★ここを追加：解決時に「クラス別アレルギー」で単体キャンセル
+  // target = next.players[endedIdx] なので、endedIdx を渡す
+  if (tryConsumeAllergyForAbxOnResolution(next, endedIdx, abx)) {
+    // このABXは無効化されたので解決しない
+    continue;
+  }
+
+      // ✅ AGコンボは「場を除菌」しない。相手手札の感染カードを捨てる
+      if (isAminoglycosideABX(abx) && (abx as any)._agCombo) {
+        applyAgBetaComboDiscardAll(next, controllerIdx);
+        triggerAbxFX(abx.name);
+        continue;
+      }
+
+      resolveABX(target, abx, next.log);
+      triggerAbxFX(abx.name);
+    }
+
+    target.IS = effectiveIS(target);
+    controller.IS = effectiveIS(controller);
+  }
+}
+
+function endTurn() {
+  if (game.winner) return;
+  setPendingAssist(null);
+
+  setGame((prev) => {
+    const next = cloneGame(prev) as Game;
+    const endedIdx = next.current as PlayerIndex; // このターンを終えたプレイヤー（0 or 1）
+
+    // ★ 相手ターン終了時に遅延ABXを解決
+    resolveEndOfOpponentTurnABX(next, endedIdx);
+
+    // ==== 0. IS を先に更新（このあと勝敗判定に使う）====
+    const you = next.players[0]; // ← あなた
+    const opp = next.players[1]; // ← 相手
+
+    recomputeIS(you);
+    recomputeIS(opp);
+
+
+    // ==== ② デッキアウト（山札切れ）による敗北 ====
+    const youDeckEmpty = you.deck.length === 0;
+    const oppDeckEmpty = opp.deck.length === 0;
+
+    if (youDeckEmpty || oppDeckEmpty) {
+      if (youDeckEmpty && !oppDeckEmpty) {
+        // あなたの山札だけが空 → 相手の勝ち
+        next.winner = { type: "DECKOUT_WIN", by: 1 };
+        next.log.push(
+          `🏁 山札切れ：${you.name} が山札を引き切ったため、${opp.name} の勝利`
+        );
+      } else if (oppDeckEmpty && !youDeckEmpty) {
+        // 相手の山札だけが空 → あなたの勝ち
+        next.winner = { type: "DECKOUT_WIN", by: 0 };
+        next.log.push(
+          `🏁 山札切れ：${opp.name} が山札を引き切ったため、${you.name} の勝利`
+        );
+      } else {
+        // 両方とも山札ゼロなら引き分け
+        next.winner = { type: "DECKOUT_DRAW" };
+        next.log.push("🤝 両者とも山札を引き切ったため、引き分け");
+      }
+      return next;
+    }
+
+    // ==== ① 治癒勝利判定（自分 or 相手の感染ゼロ）====
+    const youAllClear = ORGANS.every(
+      (o) => opp.field[o].infections.length === 0
+    );
+    const oppAllClear = ORGANS.every(
+      (o) => you.field[o].infections.length === 0
+    );
+
+    if (youAllClear || oppAllClear) {
+      if (youAllClear && !oppAllClear) {
+        next.winner = { type: "CURE", by: 0 };
+        next.log.push(`🏁 ${you.name} の治癒勝利！`);
+        return next;
+      }
+      if (oppAllClear && !youAllClear) {
+        next.winner = { type: "CURE", by: 1 };
+        next.log.push(`🏁 ${opp.name} の治癒勝利！`);
+        return next;
+      }
+      next.winner = { type: "DECKOUT_DRAW" };
+      next.log.push("🤝 両者治癒：引き分け");
+      return next;
+    }
+
+   // ==== ② IS勝利ロジック（ターン終了時点で即確定） ====
+const youIS = you.IS;
+const oppIS = opp.IS;
+
+// 「自分が相手に感染させて相手ISを10以上にしたら勝ち」
+// ＝ 相手(opp)のISが10以上なら you の勝ち
+const youWinByIS = youIS >= 10;
+const oppWinByIS = oppIS >= 10;
+
+if (youWinByIS || oppWinByIS) {
+  if (youWinByIS && !oppWinByIS) {
+    next.winner = { type: "IS10", by: 0 };
+    next.log.push(
+      `🏁 ${you.name} の勝利（${opp.name} の IS が ${youIS} に到達）`
+    );
+    return next;
+  }
+  if (oppWinByIS && !youWinByIS) {
+    next.winner = { type: "IS10", by: 1 };
+    next.log.push(
+      `🏁 ${opp.name} の勝利（${you.name} の IS が ${oppIS} に到達）`
+    );
+    return next;
+  }
+}
+
+    if (next.winner) return next;
+
+    // ==== ③ 各種フラグリセット ==== 
+    next.players[endedIdx].flags.bacteremiaActive = false;
+    next.players[endedIdx].flags.forbidInfectionThisTurn = false;
+// ✅ 追加：⑤ βラクタム使用済み（ターン限定）をリセット
+(next.players[endedIdx].flags as any).turnUsedBetaLactam = false;
+
+    // ==== ④ ターン交代 ====
+    const nextIdx: PlayerIndex = endedIdx === 0 ? 1 : 0;
+    next.current = nextIdx;
+    next.phase = "start";
+
+    // ✅ ラウンドカウンタ：HUMAN(0) のターン開始に合わせて進める
+if (next.current === 0) {
+  next.turnCounter = (next.turnCounter ?? 0) + 1;
+}
+
+    // ★ 最後に必ず Game を返す
+    return next;
+  });
+}
+
+// Ctrl+F: STEP6_HANDLE_BATTLE_RESULT
+function handleBattleResult_STEP6(w: Winner) {
+  const didWin = didPlayer0Win(w);
+
+  // ① Story 側へ結果を返す（必ず一度だけ）
+  const cb = battleResultCbRef.current;
+  battleResultCbRef.current = null;
+  if (cb) {
+    try {
+      cb(didWin);
+    } catch {}
+  }
+
+  // ★ この戦闘の req（報酬/遷移情報）
+  const req = activeBattleReqRef.current;
+
+  // 勝ち：報酬生成 → REWARDへ
+  if (didWin) {
+    const rewardN = req?.reward?.cards ?? 0;
+
+    if (rewardN > 0) {
+      const rewards = generateBattleRewards(rewardN);
+      setRewardCards(rewards);
+    } else {
+      setRewardCards(null);
+    }
+
+    // 戦闘終了：req破棄
+    activeBattleReqRef.current = null;
+
+    setMode("REWARD");
+    return;
+  }
+
+  // 負け：req破棄 → TITLEへ（あなたの設計どおり）
+  activeBattleReqRef.current = null;
+  setRewardCards(null);
+  setModeTrace("TITLE", "handleBattleResult_STEP6 lose");
+
+}
+
+  // === AI ===
+function aiDoOneAction_profiled(g: Game): boolean {
+  if (aiBusyRef.current) return false;
+  aiBusyRef.current = true;
+
+  try {
+    // ✅ game から読む（ステージ由来を確実に反映）
+const level = Number((g as any)?.aiLevel ?? 10);
+const baseProfile = getAIProfile(Number.isFinite(level) ? level : 10);
+
+// ★ Easyモード補正（App()内のstate isEasyModeOn を使う）
+const profile = applyEasyDelta(baseProfile, isEasyModeOn);
+
+    const rnd = g.rand ?? Math.random;
+    let acted = false;
+
+    setGame(prev => {
+      const next = cloneGame(prev);
+      if (next.winner || next.phase !== "main") return next;
+
+      const me = next.players[next.current];
+      if (!me.isAI) return next;
+        
+        // 感染
+        if (rnd() < profile.greed_infect && me.cost > 0) {
+          const playable = me.hand.filter(c => c.type === "infection");
+          for (const c of playable) {
+            for (const o of ORGANS) {
+              const ok = canPlaceInfection(me, c, o);
+              if (!ok.ok) continue;
+
+              const handIdx = me.hand.indexOf(c);
+              const need = getEffectiveCostForInfection(me, c, o);
+              if ((me.cost ?? 0) < need) continue;
+
+              // コスト先払い
+              me.cost -= need;
+
+              // 手札から取り出す
+              const placed = me.hand.splice(handIdx, 1)[0];
+
+              const attackerIdx = next.current as PlayerIndex;
+
+              // ★ ワクチン or 病原体隔離 があればここで無効化
+              if (
+                tryConsumeOpponentVaccineForInfection(next as Game, attackerIdx, placed) ||
+                tryConsumeOpponentIsolationForInfection(next as Game, attackerIdx, placed)
+              ) {
+                // 場に出さず自分の捨て札へ
+                me.discard.push(placed);
+                me.IS = effectiveIS(me);
+
+                acted = true;
+                return next;
+              }
+
+              // 通常感染処理
+              me.field[o].infections.push(placed);
+              me.IS = effectiveIS(me);
+              if (placed.id === "FLU" || placed.id === "COVID") {
+                me.flags.viralRecent = true;
+              }
+
+              next.log.push(
+                me.field[o].infections.filter(ic => ic.id === placed.id).length > 1
+                  ? `🤖 ${me.name}: 『${placed.name}』を ▶【${o}】 に重ね置き`
+                  : `🤖 ${me.name}: 『${placed.name}』を ▶【${o}】 に感染`
+              );
+              acted = true;
+              return next;
+            }
+          }
+        }
+
+        // 重症化
+        if (!acted && rnd() < profile.use_severity) {
+          const sevOrgan = me.hand.find(c => c.type === "state" && isOrganTargetedSeverity(c));
+          if (sevOrgan) {
+            for (const o of ORGANS) {
+              const intent = canPlaceSeverity(me, sevOrgan, o);
+              if (intent.ok) {
+                const need = (sevOrgan as any).cost ?? 1;
+                if ((me.cost ?? 0) >= need) {
+                  me.cost -= need;
+                  me.hand = me.hand.filter(x => x !== sevOrgan);
+                  me.field[o].states.push(sevOrgan);
+                  me.IS = effectiveIS(me);
+                  next.log.push(`🤖 ${me.name}: 『${sevOrgan.name}（重症化）』を ${o} に設置`);
+                  acted = true;
+                  return next;}
+              }
+            }
+          }
+          const sevGlobal = me.hand.find(c => c.type === "state" && isSeverity(c) && !isOrganTargetedSeverity(c));
+          if (sevGlobal) {
+            const need = (sevGlobal as any).cost ?? 1;
+            const g = canPlaceSeverityGlobal(me, sevGlobal);
+            if (g.ok && (me.cost ?? 0) >= need) {
+              me.cost -= need;
+              me.hand = me.hand.filter(x => x !== sevGlobal);
+              me.severityZone.push(sevGlobal);
+              me.IS = effectiveIS(me);
+              next.log.push(`🤖 ${me.name}: 『${sevGlobal.name}（重症化）』をゾーンへ`);
+              acted = true;
+              return next;}
+          }
+        }
+
+        // ABX伏せ
+        if (!acted && rnd() < profile.abx_aggression) {
+          const abx = me.hand.find(c => c.type === "antibiotic");
+          if (abx && (me.cost ?? 0) >= (abx.cost ?? 1)) {
+            me.cost -= (abx.cost ?? 1);
+            me.facedown.push(abx);
+            me.hand = me.hand.filter(x => x !== abx);
+            next.log.push(`🤖 ${me.name} は伏せカードを配置した`);
+            acted = true;
+            return next;
+          }
+        }
+
+        // アシスト
+if (!acted && rnd() < profile.denial_weight) {
+  const assist = me.hand.find(
+    c =>
+      c.type === "assist" &&
+      !c.face_down &&          // 伏せ専用（ワクチン・病原体隔離など）はここでは使わない
+      c.id !== "ASSIST_TBCAT"  // てべ猫は絶対に使わない（観賞用）
+  );
+
+  if (assist && (me.cost ?? 0) >= (assist.cost ?? 1)) {
+    me.cost -= (assist.cost ?? 1);
+    me.discard.push(assist);
+    me.hand = me.hand.filter(x => x !== assist);
+
+// ✅ 相手が使ったアシストは表でフラッシュ（プレイヤー1がAI想定）
+triggerFlashCard(assist, 1, false);
+
+next.log.push(`🤖 ${me.name}: アシスト『${assist.name ?? assist.id}』を使用`);
+acted = true;
+return next;
+
+  }
+}
+        return next;
+      });
+      return acted;
+    } finally {
+      aiBusyRef.current = false;}
+  }
+
+  const btnStyle: React.CSSProperties = {
+  padding: "12px 16px",
+  borderRadius: 12,
+  border: "1px solid rgba(255,255,255,0.18)",
+  background: "rgba(0,0,0,0.28)",   // ✅ 透過を強める（薄め）
+  color: "#fff",
+  fontSize: 50,
+  fontWeight: 1000,
+  cursor: "pointer",
+  backdropFilter: "blur(8px)",
+};
+
+ return (
+  <ErrorBoundary>
+
+<div style={{ position: "fixed", top: 8, left: 8, zIndex: 100000, color: "#0f0", fontSize: 12 }}>
+  MODE={mode} storyId={storyId} pendingBattle={pendingBattle ? "YES" : "NO"}
+</div>
+
+{/* ===== BOOT (てべ猫GAMES ロゴ) ===== */}
+{mode === "BOOT" && (
+  <div
+    style={{
+      position: "fixed",
+      inset: 0,
+      zIndex: 12000,
+      background: "#fff",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      transition: "opacity 700ms ease",
+      opacity: bootPhase === "out" ? 0 : 1,
+      pointerEvents: "auto",
+      userSelect: "none",
+    }}
+    onClick={(e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      skipBootToTitle();
+    }}
+  >
+    <img
+      src={IMG_BOOT_LOGO}
+      alt="てべ猫GAMES"
+      draggable={false}
+      style={{
+        width: "min(520px, 86vw)",
+        height: "auto",
+        userSelect: "none",
+        pointerEvents: "none",
+        filter: "drop-shadow(0 16px 40px rgba(0,0,0,0.65))",
+      }}
+    />
+  </div>
+)}
+
+{mode === "TITLE" && (
+  <div
+    style={{
+      position: "fixed",
+      inset: 0,
+      zIndex: 11000,
+      background: "#000",
+      color: "#fff",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 18,
+      overflow: "hidden",
+      isolation: "isolate",
+    }}
+
+// Ctrl+F: TITLE_ONCLICK
+onClick={() => {
+  setTitleRevealed(true);
+
+  // ✅ タップSE
+  playUiTap(seVolume);
+
+  // ✅ 初回はここで音を解禁しておく（これ以降はTITLE遷移で自然再生できる）
+  unlockAudioByUserGesture();
+
+  // ✅ 念のため：解禁済みならBGMも鳴らす（通る環境はここで即鳴る）
+  if (audioUnlocked) {
+    playOpeningBgm();
+    setBgmUnlocked(true);
+  }
+}}
+
+  >
+    {/* 背景 */}
+    <img
+      src={IMG_TITLE_BG}
+      alt=""
+      draggable={false}
+      style={{
+        position: "absolute",
+        inset: 0,
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        opacity: 0.95,
+        userSelect: "none",
+        pointerEvents: "none",
+        zIndex: 0,
+      }}
+    />
+
+    {/* 暗幕 */}
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        background: "linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0.85))",
+        pointerEvents: "none",
+        zIndex: 0,
+      }}
+    />
+
+    {/* タイトルロゴ（遅れてフェードイン：useEffectでtitleLogoVisibleをtrueにする） */}
+    <img
+      src={IMG_TITLE_LOGO}
+      alt="感染症カード戦記"
+      draggable={false}
+      style={{
+        width: "min(720px, 92vw)",
+        height: "auto",
+        userSelect: "none",
+        pointerEvents: "none",
+        filter: "drop-shadow(0 16px 40px rgba(0,0,0,0.75))",
+        position: "relative",
+        zIndex: 1,
+        opacity: titleLogoVisible ? 1 : 0,
+        transform: titleLogoVisible ? "translateY(0px)" : "translateY(6px)",
+        transition: "opacity 900ms ease, transform 900ms ease",
+      }}
+    />
+
+    <div
+  style={{
+    position: "absolute",
+    top: "78%",
+    left: "50%",
+    transform: "translate(-50%, -50%)",
+    zIndex: 3,
+    fontSize: "clamp(28px, 5vw, 54px)",
+    fontWeight: 900,
+    letterSpacing: "0.06em",
+    opacity: 0.9,
+    textShadow: "0 6px 24px rgba(0,0,0,0.75)",
+    pointerEvents: "none",
+    userSelect: "none",
+  }}
+>
+  tap to start
+</div>
+
+    {titleRevealed && (
+  <div
+    style={{
+      position: "absolute",
+      top: "50%",
+      left: "50%",
+      transform: "translate(-50%, -50%)",
+      zIndex: 4,
+      display: "flex",
+      flexDirection: "column",
+      gap: 12,
+      minWidth: 320,
+      width: "min(360px, 78vw)",
+      alignItems: "stretch",
+    }}
+    onClick={(e) => e.stopPropagation()}
+  >
+        {/* ===== 初回（名前未登録） ===== */}
+        {!playerName && !isLoop2 && (
+          <>
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); onPressStartFromTitle(); }}>
+              はじめから
+            </button>
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("SETTINGS"); }}>
+              設定
+            </button>
+          </>
+        )}
+
+        {/* ===== 1週目：2回目以降 ===== */}
+        {playerName && !isLoop2 && (
+          <>
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); startNewWeek1(); }}>
+              はじめから
+            </button>
+
+            {hasSaveW1 && (
+              <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); continueWeek("WEEK1"); }}>
+                つづきから
+              </button>
+            )}
+
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("KARTEKO"); }}>
+              カルテ庫
+            </button>
+
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("SETTINGS"); }}>
+              設定
+            </button>
+          </>
+        )}
+
+        {/* ===== 2週目：最初（2週目セーブ無し） ===== */}
+        {playerName && isLoop2 && !hasSaveW2 && (
+          <>
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); startNewWeek2(); }}>
+              はじめから（２週目）
+            </button>
+
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("KARTEKO"); }}>
+              カルテ庫
+            </button>
+
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("BABEL"); }}>
+              バベルの塔
+            </button>
+
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("SETTINGS"); }}>
+              設定
+            </button>
+          </>
+        )}
+
+        {/* ===== 2週目：2回目以降（2週目セーブ有り） ===== */}
+        {playerName && isLoop2 && hasSaveW2 && (
+          <>
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); startNewWeek2(); }}>
+              はじめから（２週目）
+            </button>
+
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); continueWeek("WEEK2"); }}>
+              つづきから（２週目）
+            </button>
+
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("KARTEKO"); }}>
+              カルテ庫
+            </button>
+
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("BABEL"); }}>
+              バベルの塔
+            </button>
+
+            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("SETTINGS"); }}>
+              設定
+            </button>
+          </>
+        )}
+      </div>
+    )}
+</div>
+)}
+
+{mode === "NAME" && (
+  <div
+    style={{
+      position: "fixed",
+      inset: 0,
+      zIndex: 11500,
+      background: "rgba(0,0,0,0.92)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      color: "#fff",
+      padding: 24,
+    }}
+  >
+    <div style={{ width: "min(520px, 92vw)" }}>
+      <div style={{ fontSize: 50, fontWeight: 900, marginBottom: 20 }}>プレイヤー名を入力</div>
+
+      <input
+        value={playerNameDraft}
+        onChange={(e) => setPlayerNameDraft(e.target.value)}
+        placeholder=""
+        style={{
+          width: "100%",
+          padding: "12px 14px",
+          borderRadius: 10,
+          border: "1px solid rgba(255,255,255,0.25)",
+          background: "rgba(255,255,255,0.08)",
+          color: "#fff",
+          fontSize: 50,
+          outline: "none",
+        }}
+      />
+
+{nameError && (
+  <div style={{ marginTop: 10, color: "#ff6b6b", fontWeight: 800 }}>
+    {nameError}
+  </div>
+)}
+
+      <div style={{ display: "flex", gap: 12, marginTop: 30, justifyContent: "flex-end" }}>
+        <button style={btnStyle} onClick={() => setMode("TITLE")}>戻る</button>
+        <button style={btnStyle} onClick={onSubmitName}>決定</button>
+      </div>
+    </div>
+  </div>
+)}
+
+{mode === "EASY_PROMPT" && (
+  <div
+    style={{
+      position: "fixed",
+      inset: 0,
+      zIndex: 11500,
+      background: "rgba(0,0,0,0.92)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      color: "#fff",
+      padding: 24,
+    }}
+  >
+    <div style={{ width: "min(560px, 92vw)" }}>
+      <div style={{ fontSize: 50, fontWeight: 900, marginBottom: 10 }}>
+        難易度「簡単」モードをONにしますか？
+      </div>
+      <div style={{ opacity: 1, marginBottom: 50 }}>
+        （あとで設定から変更できます）
+      </div>
+
+      <div style={{ display: "flex", gap: 280, justifyContent: "flex-end" }}>
+        <button style={btnStyle} onClick={() => onChooseEasyMode(false)}>いいえ</button>
+        <button style={btnStyle} onClick={() => onChooseEasyMode(true)}>はい</button>
+      </div>
+    </div>
+  </div>
+)}
+
+   {/* ✅ StoryPlayer は常時マウント（BATTLE中にunmountすると結果を反映できず無限再戦になる） */}
+<div
+  style={{
+    position: "fixed",
+    inset: 0,
+    zIndex: 5000,
+    // STORY以外ではクリックを完全に無効化して“裏”に回す
+    pointerEvents: mode === "STORY" ? "auto" : "none",
+    opacity: mode === "STORY" ? 1 : 0,
+  }}
+>
+  <StoryPlayer
+    key={`${storyId}:${loopCount}:${storyResetKey}`}
+    storyId={storyId}
+    loopCount={loopCount}
+    active={mode === "STORY"}   // ★これが重要
+    onStartBattle={onStartBattleFromStory}
+    onEndTo={(to) => {
+      if (to === "KARTEKO" && storyId === "WEEK1") {
+        setStoryResetKey(k => k + 1);
+        setStoryId("WEEK2");
+        setMode("STORY");
+        return;
+      }
+      setMode(to);
+    }}
+    onOpenDeckBuild={() => setMode("DECKBUILD")}
+    playerName={playerName}
+    bgmVolume={bgmVolume}
+    seVolume={seVolume}
+    onGoTitle={() => setMode("TITLE")}
+    onStopBgm={stopBgm}
+    onStoryReward={onStoryReward}
+  />
+</div>
+
+{mode === "SETTINGS" && (
+  <div style={{ position:"fixed", inset:0, zIndex:11500, background:"rgba(0,0,0,0.92)", color:"#fff", padding:24 }}>
+    <div style={{ width:"min(720px, 94vw)", margin:"0 auto" }}>
+      <div style={{ fontSize: 35, fontWeight: 900, marginBottom: 30 }}>設定</div>
+
+      <div style={{ marginBottom: 30 }}>
+        <div style={{ fontWeight: 900, marginBottom: 8 }}>BGM音量：{Math.round(bgmVolume*100)}%</div>
+        <input type="range" min={0} max={1} step={0.01} value={bgmVolume}
+          onChange={(e) => {
+  const v = Number(e.target.value);
+  setBgmVolume(v);
+
+  // ✅ BGM調整中はタイトルBGMを鳴らしてプレビュー
+  //（TITLE以外でも「設定中だけ」鳴らしてOKという要望なので、そのまま鳴らす）
+  playOpeningBgm();
+}}
+ style={{ width:"100%" }} />
+      </div>
+
+      <div style={{ marginBottom: 30 }}>
+        <div style={{ fontWeight: 900, marginBottom: 8 }}>SE音量：{Math.round(seVolume*100)}%</div>
+        <input type="range" min={0} max={1} step={0.01} value={seVolume}
+          onChange={(e) => {
+  const v = Number(e.target.value);
+  setSeVolume(v);
+
+  // ✅ SE調整中はUI_TAPを鳴らしてプレビュー
+  playUiTap(v);
+}}
+ style={{ width:"100%" }} />
+      </div>
+
+      <div style={{ marginBottom: 30 }}>
+        <div style={{ fontWeight: 900, marginBottom: 8 }}>難易度「簡単」モード</div>
+        <label style={{ display:"flex", gap:12, alignItems:"center" }}>
+          <input
+            type="checkbox"
+            checked={isEasyModeOn}
+            onChange={(e) => setEasyModeOnly(e.target.checked)}
+          />
+          <span>{isEasyModeOn ? "ON" : "OFF"}</span>
+        </label>
+      </div>
+
+      <div style={{ display:"flex", justifyContent:"flex-end", gap:12 }}>
+        <button style={btnStyle} onClick={()=>setMode("TITLE")}>戻る</button>
+      </div>
+    </div>
+  </div>
+)}
+
+{/* DECKBUILD 層 */}
+{mode === "DECKBUILD" && (
+  <div style={{ position: "fixed", inset: 0, zIndex: 8000 }}>
+    <DeckBuildScreen
+      allCardsById={ALL_CARDS_BY_ID}
+      loadOwned={loadOwned}
+      loadDecks={loadDecks}
+      saveDecks={saveDecks}
+      defaultDeckName={DEFAULT_DECK_NAME}
+
+      onDone={() => {
+  // ✅ カルテ庫から開いたならカルテ庫へ戻す
+  setMode(deckbuildReturnRef.current ?? "STORY");
+}}
+
+onBattle={() => {
+  // ✅ pendingBattle があるなら即BATTLE
+  if (pendingBattle) {
+    setMode("BATTLE");
+    return;
+  }
+
+  // ✅ 無いなら「いったんSTORYへ戻す」→ useLayoutEffect が queuedBattle を拾ってBATTLEへ行く
+  setMode("STORY");
+}}
+
+      // 任意：NEW表示を使ってるならここも渡す
+      isCardNew={isCardNew}
+      clearCardNew={clearCardNew}
+      clearAllNew={clearAllNew}
+    />
+  </div>
+)}
+
+{/* BATTLE/REWARD 層 */}
+   {(mode === "BATTLE" || mode === "REWARD") && (
+  <div
+  key={`battle-layer:${activeStageId}`} // ✅ modeを外してREWARDでもunmountしない
+  style={{ position: "fixed", inset: 0, zIndex: 9000 }}
+>
+
+    <GameBoardWithModals
+      key={`battle-${battleMountKey}`}
+      game={game}
+      you={game.players[0] as any}
+      ORGANS={ORGANS as Organ[]}
+      placeMode={placeMode}
+      canPlaceInfection={ui_canPlaceInfection}
+      canPlaceStateMix={ui_canPlaceStateMix}
+      canPlaceSeverity={ui_canPlaceSeverity}
+      canPlaceSeverityGlobal={ui_canPlaceSeverityGlobal}
+      isSeverity={ui_isSeverity}
+      isOrganTargetedSeverity={ui_isOrganTargetedSeverity}
+      endTurn={endTurn}
+      onPlayInfection={(o, opts) => playInfection(o, opts)}
+      onPlaceStateMix={(o) => placeStateMix(o)}
+      onPlaceSeverity={(o) => placeSeverity(o)}
+      applyAssistTarget={applyAssistTarget}
+      setFaceDownABX={setFaceDownABX}
+      activateABX={activateABX}
+      useAssist={useAssist}
+      hand={game.phase === "init" ? [] : game.players[0].hand}
+      facedown={game.phase === "init" ? [] : game.players[0].facedown}
+      selectedHandIndex={selectedHandIndex}
+      setSelectedHandIndex={setSelectedHandIndex}
+      selectedFacedownIndex={selectedFacedownIndex}
+      setSelectedFacedownIndex={setSelectedFacedownIndex}
+      phase={game.phase}
+      forceHandIndex={forceHandIndex}
+      onForceHandHandled={() => setForceHandIndex(null)}
+      resolveTrapPlacement={resolveTrapPlacement}
+      fx={fx}
+      stageId={activeStageId}
+      introBanner={introBanner}
+      pendingAssist={pendingAssist}
+      setPendingAssist={setPendingAssist}
+      controllerIdx={controllerIdx}
+
+      devInjectCard={({ owner, zone, cardId }) => {
+        const base = ALL_CARDS_BY_ID[String(cardId ?? "").trim()];
+        if (!base) {
+          console.warn("[DEV] unknown cardId:", cardId);
+          return;
+        }
+
+        setGame(prev => {
+          const next = cloneGame(prev);
+          const p = next.players?.[owner];
+          if (!p) return next;
+
+          const injected = { ...base };
+
+          if (zone === "hand") {
+            p.hand = Array.isArray(p.hand) ? [...p.hand, injected] : [injected];
+          } else {
+            p.facedown = Array.isArray(p.facedown) ? [...p.facedown, injected] : [injected];
+          }
+
+          next.log = [
+            ...(next.log ?? []),
+            `🧪 DEV: ${owner === 0 ? "先攻" : "後攻"} の ${zone} に ${injected.name ?? injected.id} を追加`
+          ];
+          return next;
+        });
+      }}
+
+      devSetCost={({ owner, cost }) => {
+        setGame(prev => {
+          const next = cloneGame(prev);
+          const p = next.players?.[owner];
+          if (!p) return next;
+
+          p.cost = Number(cost ?? 0);
+          next.log = [
+            ...(next.log ?? []),
+            `🧪 DEV: ${owner === 0 ? "先攻" : "後攻"} のコストを ${p.cost} に設定`
+          ];
+          return next;
+        });
+      }}
+
+      devClearAllInfections={({ owner }) => {
+        setGame(prev => {
+          const next = cloneGame(prev);
+          const p = next.players?.[owner];
+          if (!p) return next;
+
+          for (const o of ORGANS) {
+            const slot = p.field?.[o];
+            if (!slot) continue;
+            slot.infections = [];
+          }
+
+          p.IS = effectiveIS(p);
+
+          next.log = [
+            ...(next.log ?? []),
+            `🧪 DEV: ${owner === 0 ? "先攻" : "後攻"} の感染を全消去`
+          ];
+          return next;
+        });
+      }}
+    />
+
+    {/* ✅ 勝敗タップ層：BATTLE時だけ／最前面で必ず拾う */}
+{mode === "BATTLE" && battleResultWinner && (
+  <div
+    style={{
+      position: "fixed",
+      inset: 0,
+      zIndex: 2147483647,   // ★最大級（Portal勢にも勝つ）
+      background: "transparent",
+      pointerEvents: "auto",
+      cursor: "pointer",
+    }}
+    onClick={() => {
+  console.log("[App] battle result tapped");
+  lastWinnerSigRef.current = "";
+
+  const w = battleResultWinner;
+  if (!w) return;
+
+  // ✅ 勝敗（先攻=あなた）判定は helper を使う
+  const didWin = didPlayer0Win(w);
+
+  // ✅ ストーリー導線の時だけ「報酬後に返す」ためバッファする
+  if (rewardReturnRef.current === "STORY") {
+    pendingStoryBattleOutcomeRef.current = { didWin };
+  } else {
+    pendingStoryBattleOutcomeRef.current = null; // カルテ庫導線
+  }
+  setMode("REWARD");
+}}
+  />
+)}
+
+        {mode === "REWARD" && (
+  <div
+    onClick={applyRewardsAndContinue}
+    style={{
+      position: "fixed",
+      inset: 0,
+      zIndex: 2147483646,  // ★勝敗タップ層の1つ下
+              background: "rgba(0,0,0,0.55)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 24,
+              cursor: "pointer",
+            }}
+          >
+    {/* ✅ 中身クリックで閉じないなら stopPropagation を入れるが、
+        今回は「どこをタップしても次へ」なので入れない */}
+    <div style={{ width: "min(980px, 96vw)" }}>
+      <div
+        style={{
+          display: "flex",
+          gap: 24,
+          justifyContent: "center",
+          flexWrap: "wrap",
+        }}
+      >
+        {(rewardCards ?? []).map((r) => {
+          const src = withBase(cardImagePathByType(r.card));
+          return (
+            <div
+              key={r.id}
+              style={{
+                position: "relative",
+                width: 280,
+                maxWidth: "70vw",
+                textAlign: "center",
+              }}
+            >
+              {r.isNew && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: -10,
+                    left: -10,
+                    zIndex: 2,
+                    fontSize: 14,
+                    fontWeight: 900,
+                    padding: "6px 10px",
+                    borderRadius: 999,
+                    background: "rgba(255,255,255,0.92)",
+                    color: "#111",
+                    boxShadow: "0 8px 20px rgba(0,0,0,0.25)",
+                  }}
+                >
+                  NEW
+                </div>
+              )}
+
+              <img
+                src={src}
+                alt={r.card?.name ?? r.id}
+                style={{
+                  width: "100%",
+                  height: "auto",
+                  borderRadius: 14,
+                  boxShadow: "0 14px 40px rgba(0,0,0,0.45)",
+                  background: "rgba(255,255,255,0.06)",
+                  pointerEvents: "none", // ✅ 画像ドラッグ/選択を抑止（任意だがおすすめ）
+                  userSelect: "none",
+                }}
+                draggable={false}
+              />
+
+              <div
+                style={{
+                  marginTop: 10,
+                  fontSize: 18,
+                  fontWeight: 900,
+                  color: "#fff",
+                  textShadow: "0 2px 10px rgba(0,0,0,0.65)",
+                  pointerEvents: "none",
+                  userSelect: "none",
+                }}
+              >
+                {r.card?.name ?? r.id}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+)} </div>
+)}
+{mode === "KARTEKO" && (
+  <div style={{ position: "fixed", inset: 0, zIndex: 11500, background: "#000", color: "#fff" }}>
+    <KartekoScreen
+      onBack={() => setMode("TITLE")}
+      onSelectStage={(sid) => startBattleFromKarteko(sid)}
+    />
+  </div>
+)}
+
+    {/* デバッグ表示したいなら “STORY以外” で出す */}
+    {mode !== "STORY" && mode !== "BATTLE" && mode !== "REWARD" && (
+      <div style={{ color: "#fff", padding: 24 }}>MODE: {mode}</div>
+    )}
+  </ErrorBoundary>
+);
+}
