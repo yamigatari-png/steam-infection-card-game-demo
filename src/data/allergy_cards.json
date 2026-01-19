@@ -44,7 +44,7 @@
     "is": 0,
     "face_down": true,
     "once": true,
-    "cancel_abx": ["LVFX", "GRNX"],
+    "cancel_abx": ["LVFX", "CTFX", "LSFX"],
     "effect": "ニューキノロン系抗菌薬（レボフロキサシン、ガレノキサシン）を1度だけ無効化する。"
   }
 ]

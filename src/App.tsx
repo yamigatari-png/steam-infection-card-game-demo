@@ -1683,16 +1683,27 @@ const [nameError, setNameError] = useState<string>("");
 
   const [mode, setMode] = useState<AppMode>("BOOT");
 
-  // =========================
-// Ctrl+F: SETMODE_TRACER
-// “誰が mode を変えたか” を stack trace で可視化する
 // =========================
-const setModeTraced = (next: AppMode, reason: string) => {
-  // ここは毎回出るので、必要ならフィルタしてOK
-  console.log("[Mode] setMode ->", next, "reason =", reason, "from =", mode);
-  console.trace("[Mode] trace");
-  setMode(next);
-};
+// Ctrl+F: MODE_JUMP_TRACER
+// TITLE へ“勝手に戻された”瞬間を stack trace で可視化
+// =========================
+const prevModeRef = useRef<AppMode>("BOOT");
+
+useEffect(() => {
+  const prev = prevModeRef.current;
+
+  // ✅ BOOT→TITLE みたいな正規遷移は除外
+  const legit =
+    (prev === "BOOT" && mode === "TITLE") ||
+    (prev === "TITLE" && mode === "TITLE");
+
+  if (!legit && mode === "TITLE" && prev !== "TITLE") {
+    console.error("[ModeJump] FORCED TITLE", { prev, mode });
+    console.trace("[ModeJump] stack");
+  }
+
+  prevModeRef.current = mode;
+}, [mode]);
 
   const openingBgmRef = useRef<HTMLAudioElement | null>(null);
 const uiTapRef = useRef<HTMLAudioElement | null>(null);
@@ -1963,6 +1974,7 @@ function continueWeek(sid: "WEEK1" | "WEEK2") {
   }
 
   setStoryId(sid);
+  setStoryResetKey(k => k + 1);
   setMode("STORY");
 }
 
@@ -6843,7 +6855,7 @@ onClick={() => {
   }}
 >
   <StoryPlayer
-    key={`${storyId}:${loopCount}:${storyResetKey}`}
+    key={`${storyId}-${storyResetKey}`} 
     storyId={storyId}
     loopCount={loopCount}
     active={mode === "STORY"}   // ★これが重要

@@ -27,8 +27,8 @@ export type AssistTargetKind =
   | "hand_infection"
   | "organ_infected"
   | "opponent_hand_infection"
-  | "discard_abx";
-  | "opp_hand_reveal_infection"
+  | "discard_abx"
+  | "opp_hand_reveal_infection";
 
 export type PendingAssist = {
   id: AssistId;

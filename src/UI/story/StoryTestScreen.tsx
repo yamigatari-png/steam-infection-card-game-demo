@@ -86,6 +86,7 @@ const playerName = "あなた";
       console.log("END TO:", to);
       alert(`END TO: ${to}`);
     }}
+    onGoTitle={() => {}}
   />
 ) : mode === "BATTLE" ? (
   <div style={{ color: "#fff", padding: 24 }}>（仮）戦闘画面テスト中…</div>

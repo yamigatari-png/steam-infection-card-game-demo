@@ -41,7 +41,7 @@ export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {
   "メイドのモンスター":"メイドのモンスター",
   "魔王":"魔王",
   "元王":"王",
-  "てべ猫右":"てべ猫"
+  "てべ猫右":"てべ猫",
 };
 
 // public/ 配下は /assets/... で参照できる
