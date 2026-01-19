@@ -70,7 +70,7 @@ const TUTORIAL_IMGS = [
   withBase("help/tutorial7.png"),
 ];
 
-const BGM_BATTLE = withBase("bgm/battle.wav");
+const BGM_BATTLE = withBase("bgm/battle.mp3");
 const BGM_WIN = withBase("bgm/win.wav");
 const BGM_LOSE = withBase("bgm/lose.wav");
 
