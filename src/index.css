@@ -3,7 +3,12 @@
 
 /* ここからは任意の微調整（必要最低限） */
 html, body, #root {
-  height: 100%;
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;   /* 互換用 */
+  height: 100dvh;  /* スマホの実表示高に追従 */
+  overflow: hidden;
 }
 
 body {
