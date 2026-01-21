@@ -1231,7 +1231,7 @@ const IS_DEV: boolean = !!(import.meta as any)?.env?.DEV;
 
   const [devOpen, setDevOpen] = useState(false);
   const [devCardId, setDevCardId] = useState("");
-  const [devOwner, setDevOwner] = useState<0 | 1>(1); // デフォは後攻（あなた）
+  const [devOwner, setDevOwner] = useState<0 | 1>(1); 
 
 // ===== DEBUG: 相手手動ON/OFF（UIだけで切替）=====
 // localStorage に保存して、リロードしても維持
@@ -1737,7 +1737,7 @@ if (!card) return; //
     by: undefined,
     source: "log",
     key: `log:${game.log?.length ?? 0}:${latestLog}`,
-    durationMs: 2300,
+    durationMs: 2000,
   });
 }, [latestLog]);
 
@@ -1957,7 +1957,7 @@ useEffect(() => {
       by: undefined,
       source: "log",
       key: `log:abxEffect:${prevLen + idx}:${log}`,
-      durationMs: 2300,
+      durationMs: 2000,
       label: "ABX効果",
     });
   });
@@ -2359,7 +2359,7 @@ useEffect(() => {
 
     if (typeof by !== "number") return;
 
-  const isHuman = by === HUMAN_INDEX; // 後攻（あなた）
+  const isHuman = by === HUMAN_INDEX; 
   const isMe = isHuman;
 
 
@@ -2406,7 +2406,7 @@ useEffect(() => {
     return;
   }
 
-// ★ 相手（人間＝後攻）が使った重症化はフラッシュしない
+// ★ 人間が使った重症化はフラッシュしない
 if (isHuman && isSeverityCardLike(card)) {
   return;
 }
@@ -2561,13 +2561,13 @@ useEffect(() => {
       )}
 
 {/* ★ 戦闘開始テロップ：「〇〇が現れた！」 */}
-      {introBanner && (
-        <div className="absolute inset-0 z-[65] flex items-center justify-center pointer-events-none">
-          <div className="bg-black/70 px-6 py-3 rounded-2xl text-white text-3xl md:text-4xl font-bold shadow-xl">
-            {introBanner}
-          </div>
-        </div>
-      )}
+{introBanner && (
+  <div className="absolute inset-0 z-[65] flex items-center justify-center pointer-events-none">
+    <div className="bg-black/70 px-6 py-3 rounded-2xl text-white text-3xl md:text-4xl font-bold shadow-xl">
+      {`${oppName}が現れた！`}
+    </div>
+  </div>
+)}
 
       {/* 抗菌薬発動メッセージ */}
       {abxMessage && (
@@ -2699,12 +2699,19 @@ useEffect(() => {
                     ログ一覧
                   </button>
                   <button
-                    onClick={endTurn}
-                    disabled={game.phase !== "main" || !!game.winner || (debugOppManual && game.current !== controllerIdx)}
-                    className="px-3 py-1.5 rounded text-xs bg-slate-700 text-white disabled:opacity-40"
-                  >
-                    ターン終了
-                  </button>
+  onClick={() => {
+    if (game.current !== controllerIdx) return; // ✅ 相手ターンは無視
+    endTurn();
+  }}
+  disabled={
+    game.phase !== "main" ||
+    !!game.winner ||
+    game.current !== controllerIdx // ✅ ここが本命
+  }
+  className="px-3 py-1.5 rounded text-xs bg-slate-700 text-white disabled:opacity-40"
+>
+  ターン終了
+</button>
                   <button
                     onClick={() => setFacedownOpen(true)}
                     className="px-3 py-1.5 rounded border text-xs bg-indigo-50 border-indigo-200"
@@ -2890,12 +2897,19 @@ useEffect(() => {
     <div className="text-sm font-semibold">ログ</div>
     <div className="flex items-center gap-2">
       <button
-        onClick={endTurn}
-        disabled={game.phase !== "main" || !!game.winner || (debugOppManual && game.current !== controllerIdx)}
-        className="px-3 py-1.5 rounded bg-slate-700 text-white text-xs disabled:opacity-40"
-      >
-        終了
-      </button>
+  onClick={() => {
+    if (game.current !== controllerIdx) return; // ✅ 相手ターンは無視
+    endTurn();
+  }}
+  disabled={
+    game.phase !== "main" ||
+    !!game.winner ||
+    game.current !== controllerIdx // ✅ ここが本命
+  }
+  className="px-3 py-1.5 rounded bg-slate-700 text-white text-xs disabled:opacity-40"
+>
+  終了
+</button>
       <button
         onClick={() => setLogOpen(true)}
         className="px-3 py-1.5 rounded border text-xs"
@@ -3141,8 +3155,8 @@ useEffect(() => {
         onChange={(e) => setDevOwner(Number(e.target.value) as 0 | 1)}
         className="border rounded px-2 py-1"
       >
-        <option value={0}>先攻（イッチ）</option>
-        <option value={1}>後攻（あなた）</option>
+        <option value={0}>イッチ</option>
+        <option value={1}>後攻</option>
       </select>
     </div>
 

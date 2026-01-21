@@ -34,33 +34,6 @@ import { DeckBuildScreen } from "./UI/DeckBuildScreen";
 import { KartekoScreen } from "./UI/KartekoScreen";
 import { loadStoryState, clearStoryState } from "./logic/story/storyStorage";
 
-useEffect(() => {
-  const BASE_W = 812;
-  const BASE_H = 375;
-
-  const applyZoom = () => {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-
-    const scale = Math.min(vw / BASE_W, vh / BASE_H);
-
-    document.body.style.zoom = String(scale);
-    document.body.style.width = `${BASE_W}px`;
-    document.body.style.height = `${BASE_H}px`;
-
-    document.body.style.margin = "0";
-    document.body.style.position = "absolute";
-    document.body.style.left = "50%";
-    document.body.style.top = "50%";
-    document.body.style.transform = "translate(-50%, -50%)";
-    document.body.style.background = "black"; // ★黒帯
-  };
-
-  applyZoom();
-  window.addEventListener("resize", applyZoom);
-  return () => window.removeEventListener("resize", applyZoom);
-}, []);
-
 const asset = (p: string) => import.meta.env.BASE_URL + p.replace(/^\//, "");
 
 const IMG_BOOT_LOGO  = asset("assets/ui/boot_logo.png");
@@ -1701,6 +1674,32 @@ class ErrorBoundary extends React.Component<
 }
 
 export default function App() {
+useEffect(() => {
+  const BASE_W = 812;
+  const BASE_H = 375;
+
+  const applyZoom = () => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    const scale = Math.min(vw / BASE_W, vh / BASE_H);
+
+    document.body.style.zoom = String(scale);
+    document.body.style.width = `${BASE_W}px`;
+    document.body.style.height = `${BASE_H}px`;
+
+    document.body.style.margin = "0";
+    document.body.style.position = "absolute";
+    document.body.style.left = "50%";
+    document.body.style.top = "50%";
+    document.body.style.transform = "translate(-50%, -50%)";
+    document.body.style.background = "black"; // ★黒帯
+  };
+
+  applyZoom();
+  window.addEventListener("resize", applyZoom);
+  return () => window.removeEventListener("resize", applyZoom);
+}, []);
 
   // Ctrl+F: PLAYER_NAME_STATE
 const [playerName, setPlayerName] = useState<string>(() => {
@@ -4752,7 +4751,7 @@ function tryConsumeOpponentIsolationForInfection(
 
   const facedown = defender.facedown ?? [];
   const idx = facedown.findIndex(c => c.id === "ASSIST_ISOLATION");
-  if (idx < 0) return false; // 伏せ病原体隔離がなければ何もしない
+  if (idx < 0) return false;
 
   const iso = facedown.splice(idx, 1)[0];
 
@@ -5231,12 +5230,19 @@ if (traits?.includes("HCAP_state")) {
         ? selectedHandIndex
         : hand.findIndex(isFaceDownCandidate);
 
-    if (idx < 0) {
+        if (idx < 0) {
       next.log.push("⚠️ 伏せ可能なカード（ABX/トラップ/アレルギー/隔離）が手札にありません");
       return next;
     }
 
-        const card = hand.splice(idx, 1)[0];
+    // ✅ 追加：伏せカード配置にはコスト1が必須
+    if ((p.cost ?? 0) < 1) {
+      next.log.push("⚠️ 伏せカードの配置にはコスト1が必要です");
+      return next;
+    }
+
+    const card = hand.splice(idx, 1)[0];
+
     // ★ 伏せカードを出すときにコスト1支払い（0未満にはしない）
     p.cost = Math.max(0, (p.cost ?? 0) - 1);
 
@@ -5542,7 +5548,7 @@ if (c.id === "ASSIST_TBCAT") {
     switch (c.id) {
 
     case "ASSIST_DRAINAGE": {
-  const self = opp; // 自分側
+  const self = opp; 
 
   const hasAbscess = ORGANS.some(o =>
     ((self.field?.[o]?.states ?? []) as any[]).some(s => s?.id === "SEV_ABSCESS")
@@ -5646,7 +5652,7 @@ if (c.id === "ASSIST_TBCAT") {
 
   // 残りは山に戻してシャッフル（既存踏襲）
   p.deck.unshift(...rest);
-  shuffleInPlace(p.deck, game.rand ?? (() => Math.random()));
+  shuffleInPlace(p.deck, next.rand ?? (() => Math.random()));
 
   if (keeps.length === 0) {
     next.log.push("🧫 アンチバイオグラム：細菌/ウイルスがなく不発");
@@ -5668,7 +5674,7 @@ if (c.id === "ASSIST_TBCAT") {
   } else {
     setPendingAssist({
       id: "ASSIST_KILLED_GERM",
-      actor: actorIdx,
+      actor: actorIdx, 
       kind: "infection", // ← UI側が必要ならこの文字列で分岐させる
     });
     next.log.push("🧫 死菌：相手の場の感染カードを1枚選択してください");
@@ -5677,21 +5683,32 @@ if (c.id === "ASSIST_TBCAT") {
 }
 
 case "ASSIST_HAND_WASHING": {
-  const actor = next.current as PlayerIndex;
+  // ✅ useAssist() 冒頭で固定した actorIndex を必ず使う（next.current に依存しない）
+  const actor = actorIndex;
   const oppIndex = otherPlayer(actor);
   const oppPlayer = next.players[oppIndex];
 
-  next.log.push(`🧼 手洗い：判定開始（相手伏せ=${oppPlayer.facedown.length}）`);
+  const len = oppPlayer.facedown.length;
+  next.log.push(`🧼 手洗い：判定開始（actor=${actor} → opp=${oppIndex} / 相手伏せ=${len}）`);
 
-  if (oppPlayer.facedown.length === 0) {
+  if (len === 0) {
     next.log.push("ℹ️ 手洗い：相手の伏せカードが無く、効果なし");
     break;
   }
 
   const rndFunc = (next.rand ?? Math.random) as () => number;
-  const idx = Math.floor(rndFunc() * oppPlayer.facedown.length);
+
+  // ✅ next.rand が 1.0 を返す実装でも壊れないようにガード
+  const r0 = rndFunc();
+  const r = Math.max(0, Math.min(0.999999999, r0));
+  const idx = Math.floor(r * len);
 
   const removed = oppPlayer.facedown.splice(idx, 1)[0];
+  if (!removed) {
+    next.log.push(`⚠️ 手洗い：除去に失敗（r0=${r0} r=${r} idx=${idx} len=${len}）`);
+    break;
+  }
+
   oppPlayer.discard.push(removed);
 
   next.log.push(
@@ -5713,7 +5730,7 @@ case "ASSIST_ALCOHOL": {
 
   setPendingAssist({
     id: "ASSIST_ALCOHOL",
-    actor: next.current as PlayerIndex,
+    actor: actorIndex,
     kind: "opp_hand_reveal_infection", // ★ UIがこのkindを見て「相手手札公開モード」に入る
   });
 
@@ -5722,7 +5739,7 @@ case "ASSIST_ALCOHOL": {
 }
 
     case "ASSIST_ICU": {
-      const self = opp; // 自分側
+      const self = opp; 
 
       // 自分のどこかの臓器に感染がないと使えない
       const hasAnyTarget = ORGANS.some(o => {
@@ -5738,7 +5755,7 @@ case "ASSIST_ALCOHOL": {
       // 自分の感染臓器から1つ選ばせる
       setPendingAssist({
         id: "ASSIST_ICU",
-        actor: next.current as PlayerIndex,
+        actor: actorIndex,
         kind: "organ_infected",
       });
 
@@ -5832,27 +5849,29 @@ case "ASSIST_ALCOHOL": {
 }
 
 case "ASSIST_HEALTHCARE_COLLAPSE": {
-  // ✅ 1ゲームに1回（両プレイヤー共通）
-  if (!game.usedOncePerGameGlobal) game.usedOncePerGameGlobal = {};
-  if (game.usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"]) {
-    game.log.push("🏥 Assist『医療崩壊』は1ゲームに1回のみ（既に使用済み）");
+  // ✅ 1ゲームに1回（両プレイヤー共通）※必ず next を触る
+  if (!next.usedOncePerGameGlobal) next.usedOncePerGameGlobal = {};
+  if (next.usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"]) {
+    next.log.push("🏥 Assist『医療崩壊』は1ゲームに1回のみ（既に使用済み）");
     break;
   }
-  game.usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"] = true;
+  next.usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"] = true;
 
   // ✅ 永続効果ON（Game側にも持つ）
-  if (!game.globalEffects) game.globalEffects = {};
-  game.globalEffects.healthcareCollapse = true;
+  if (!next.globalEffects) next.globalEffects = {};
+  next.globalEffects.healthcareCollapse = true;
 
   // ✅ 両プレイヤーに永続フラグを立てる（computeISがgameを受け取らない設計のため）
-  game.players[0].flags.healthcareCollapseGlobal = true;
-  game.players[1].flags.healthcareCollapseGlobal = true;
+  next.players[0].flags = next.players[0].flags ?? ({} as any);
+  next.players[1].flags = next.players[1].flags ?? ({} as any);
+  (next.players[0].flags as any).healthcareCollapseGlobal = true;
+  (next.players[1].flags as any).healthcareCollapseGlobal = true;
 
-  game.log.push("🏥 Assist『医療崩壊』発動：以後、全プレイヤーの重症化カードは1枚につきIS+1");
+  next.log.push("🏥 Assist『医療崩壊』発動：以後、全プレイヤーの重症化カードは1枚につきIS+1");
 
   // ✅ すぐ反映（両プレイヤー）
-  recomputeIS(game.players[0]);
-  recomputeIS(game.players[1]);
+  recomputeIS(next.players[0]);
+  recomputeIS(next.players[1]);
   break;
 }
 

@@ -792,7 +792,84 @@ const WEEK2: StoryGraph = {
         "「よろしく頼むぞ、イッチ」",
       ui: { bg: "THRONE", right: "王1", centerRight: 1 },
     },
-    "w2_throne_018:GOTO": { id: "w2_throne_018:GOTO", kind: "GOTO", goto: "w2_throne_018" },
+    "w2_throne_018:GOTO": { id: "w2_throne_018:GOTO", kind: "GOTO", goto: "w2_throne_021_choice" },
+
+    w2_throne_021_choice: {
+      id: "w2_throne_021_choice",
+      kind: "CHOICE",
+      convo: "throne",
+      prompt: "――どうする？",
+      options: [
+        { label: "はい", goto: "w2_throne_022_yes" }, 
+        { label: "いいえ", goto: "w2_throne_022" },           // ★本流
+      ],
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+
+w2_throne_022_yes: {
+      id: "w2_throne_022_yes",
+      kind: "LINE",
+      convo: "throne",
+      speaker: "王",
+      text:
+        "「おお！ やってくれるか！」",
+      ui: {
+        bg: "THRONE",
+        left: "てべ猫",
+        centerLeft: 0.1,
+        leftScale: 1.05,
+        leftY: -250,
+        leftWidthPct: 40,
+        right: "王",
+        centerRight: 0,
+        rightScale: 1,
+        rightY: -60,
+        rightWidthPct: 45,
+      },
+    },
+    "w2_throne_022_yes:GOTO": { id: "w2_throne_022_yes:GOTO", kind: "GOTO", goto: "w2_throne_023_yes" },
+
+    w2_throne_023_yes: {
+      id: "w2_throne_023_yes",
+      kind: "LINE",
+      convo: "throne",
+      speaker: "ナレーション",
+      text:
+        "いや、でも、やりたいのはやまやまだけど、まだ研修医だから……",
+      ui: {
+        bg: "THRONE",
+        left: "てべ猫",
+        centerLeft: 0.1,
+        leftScale: 1.05,
+        leftY: -250,
+        leftWidthPct: 40,
+        right: "王",
+        centerRight: 0,
+        rightScale: 1,
+        rightY: -60,
+        rightWidthPct: 45,
+      },
+    },
+    "w2_throne_023_yes:GOTO": { id: "w2_throne_023_yes:GOTO", kind: "GOTO", goto: "w1_throne_soldier_enter_001" },
+
+w2_back_to_title_from_yes: {
+  id: "w2_back_to_title_from_yes",
+  kind: "END",
+  endTo: "TITLE",
+},
+
 
 
 
