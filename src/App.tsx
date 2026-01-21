@@ -6683,35 +6683,37 @@ return next;
  
 return (
   <ErrorBoundary>
-   <div
-  id="canvas"
-  ref={canvasRef}
-  style={{
-    position: "relative",
-    width: "100%",
-    height: "100%",
-    overflow: "hidden",
-    background: "#000", // 任意
-  }}
->
+     <div
+    id="canvas"
+    ref={canvasRef}
+    style={{
+      position: "fixed",   // ★親の高さ依存を消す
+      inset: 0,            // ★画面いっぱい
+      width: "100vw",
+      height: "100vh",
+      overflow: "hidden",
+      background: "#000",
+    }}
+  >
   {/* デバッグ表示はここに置いてOK */}
   <div style={{ position: "absolute", left: 8, top: 8, zIndex: 999999, color: "#0f0", fontSize: 14 }}>
     MODE={mode} storyId={storyId} pendingBattle={pendingBattle ? "YES" : "NO"} scale={scale.toFixed(3)}
   </div>
 
   {/* ✅ スケール適用層（論理キャンバス） */}
-  <div
+    <div
     id="scaled"
     style={{
       position: "absolute",
       left: "50%",
       top: "50%",
-      width: BASE_W,
-      height: BASE_H,
+      width: `${BASE_W}px`,
+      height: `${BASE_H}px`,
       transform: `translate(-50%, -50%) scale(${scale})`,
       transformOrigin: "center center",
     }}
   >
+
     {/* ===== BOOT (てべ猫GAMES ロゴ) ===== */}
     {mode === "BOOT" && (
       <div
