@@ -6572,8 +6572,17 @@ return next;
  
 return (
   <ErrorBoundary>
-
-<div style={{ position: "fixed", top: 8, left: 8, zIndex: 100000, color: "#0f0", fontSize: 12 }}>
+    {/* ✅ ここが「論理キャンバスの中」になる */}
+    <div
+      id="canvas"
+      style={{
+        position: "relative",
+        width: "100%",
+        height: "100%",
+        overflow: "hidden",
+      }}
+    >
+<div style={{ position: "absolute", top: 8, left: 8, zIndex: 100000, color: "#0f0", fontSize: 12 }}>
   MODE={mode} storyId={storyId} pendingBattle={pendingBattle ? "YES" : "NO"}
 </div>
 
@@ -6581,7 +6590,7 @@ return (
 {mode === "BOOT" && (
   <div
     style={{
-      position: "fixed",
+      position: "absolute",
       inset: 0,
       zIndex: 12000,
       background: "#fff",
@@ -6604,7 +6613,7 @@ return (
       alt="てべ猫GAMES"
       draggable={false}
       style={{
-        width: "min(520px, 86vw)",
+        width: 520,
         height: "auto",
         userSelect: "none",
         pointerEvents: "none",
@@ -6617,7 +6626,7 @@ return (
 {mode === "TITLE" && (
   <div
     style={{
-      position: "fixed",
+      position: "absolute",
       inset: 0,
       zIndex: 11000,
       background: "#000",
@@ -6684,7 +6693,7 @@ onClick={() => {
       alt="感染症カード戦記"
       draggable={false}
       style={{
-        width: "min(720px, 92vw)",
+        width: 720,
         height: "auto",
         userSelect: "none",
         pointerEvents: "none",
@@ -6704,7 +6713,7 @@ onClick={() => {
     left: "50%",
     transform: "translate(-50%, -50%)",
     zIndex: 3,
-    fontSize: "clamp(28px, 5vw, 54px)",
+    fontSize: 54,
     fontWeight: 900,
     letterSpacing: "0.06em",
     opacity: 0.9,
@@ -6728,7 +6737,7 @@ onClick={() => {
       flexDirection: "column",
       gap: 12,
       minWidth: 320,
-      width: "min(360px, 78vw)",
+      width: 360,
       alignItems: "stretch",
     }}
     onClick={(e) => e.stopPropagation()}
@@ -6821,7 +6830,7 @@ onClick={() => {
 {mode === "NAME" && (
   <div
     style={{
-      position: "fixed",
+      position: "absolute",
       inset: 0,
       zIndex: 11500,
       background: "rgba(0,0,0,0.92)",
@@ -6832,7 +6841,7 @@ onClick={() => {
       padding: 24,
     }}
   >
-    <div style={{ width: "min(520px, 92vw)" }}>
+    <div style={{ width: 520 }}>
       <div style={{ fontSize: 50, fontWeight: 900, marginBottom: 20 }}>プレイヤー名を入力</div>
 
       <input
@@ -6868,7 +6877,7 @@ onClick={() => {
 {mode === "EASY_PROMPT" && (
   <div
     style={{
-      position: "fixed",
+      position: "absolute",
       inset: 0,
       zIndex: 11500,
       background: "rgba(0,0,0,0.92)",
@@ -6898,7 +6907,7 @@ onClick={() => {
    {/* ✅ StoryPlayer は常時マウント（BATTLE中にunmountすると結果を反映できず無限再戦になる） */}
 <div
   style={{
-    position: "fixed",
+    position: "absolute",
     inset: 0,
     zIndex: 5000,
     // STORY以外ではクリックを完全に無効化して“裏”に回す
@@ -6957,7 +6966,7 @@ onClick={() => {
 
 {mode === "SETTINGS" && (
   <div style={{ position:"fixed", inset:0, zIndex:11500, background:"rgba(0,0,0,0.92)", color:"#fff", padding:24 }}>
-    <div style={{ width:"min(720px, 94vw)", margin:"0 auto" }}>
+    <div style={{ width: 720, margin: "0 auto" }}>
       <div style={{ fontSize: 35, fontWeight: 900, marginBottom: 30 }}>設定</div>
 
       <div style={{ marginBottom: 30 }}>
@@ -7008,7 +7017,7 @@ onClick={() => {
 
 {/* DECKBUILD 層 */}
 {mode === "DECKBUILD" && (
-  <div style={{ position: "fixed", inset: 0, zIndex: 8000 }}>
+  <div style={{ position: "absolute", inset: 0, zIndex: 8000 }}>
     <DeckBuildScreen
       allCardsById={ALL_CARDS_BY_ID}
       loadOwned={loadOwned}
@@ -7044,7 +7053,7 @@ onBattle={() => {
    {(mode === "BATTLE" || mode === "REWARD") && (
   <div
   key={`battle-layer:${activeStageId}`} // ✅ modeを外してREWARDでもunmountしない
-  style={{ position: "fixed", inset: 0, zIndex: 9000 }}
+  style={{ position: "absolute", inset: 0, zIndex: 9000 }}
 >
 
     <GameBoardWithModals
@@ -7154,7 +7163,7 @@ onBattle={() => {
 {mode === "BATTLE" && battleResultWinner && (
   <div
     style={{
-      position: "fixed",
+      position: "absolute",
       inset: 0,
       zIndex: 2147483647,   // ★最大級（Portal勢にも勝つ）
       background: "transparent",
@@ -7186,7 +7195,7 @@ onBattle={() => {
   <div
     onClick={applyRewardsAndContinue}
     style={{
-      position: "fixed",
+      position: "absolute",
       inset: 0,
       zIndex: 2147483646,  // ★勝敗タップ層の1つ下
               background: "rgba(0,0,0,0.55)",
@@ -7277,7 +7286,7 @@ onBattle={() => {
 )} </div>
 )}
 {mode === "KARTEKO" && (
-  <div style={{ position: "fixed", inset: 0, zIndex: 11500, background: "#000", color: "#fff" }}>
+  <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "#000", color: "#fff" }}>
     <KartekoScreen
       onBack={() => setMode("TITLE")}
       onSelectStage={(sid) => startBattleFromKarteko(sid)}
@@ -7289,6 +7298,7 @@ onBattle={() => {
     {mode !== "STORY" && mode !== "BATTLE" && mode !== "REWARD" && (
       <div style={{ color: "#fff", padding: 24 }}>MODE: {mode}</div>
     )}
+    </div>
  </ErrorBoundary>
 );
 } 

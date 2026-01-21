@@ -74,4 +74,5 @@ button {
   height: 1242px;
   overflow: hidden;
   transform-origin: center center;
+  position: relative; /* ✅ 追加：中のabsolute基準を安定化 */
 }
