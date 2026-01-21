@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useLayoutEffect } from "react";
+import React, { useMemo, useState, useEffect, useLayoutEffect, useRef } from "react";
 import infectionCards from "./data/infection_cards.json";
 import severityCards from "./data/severity_cards.json";
 import allergyCards from "./data/allergy_cards.json";
@@ -1684,6 +1684,10 @@ class ErrorBoundary extends React.Component<
 }
 
 export default function App() {
+  // Ctrl+F: ID_SCALED_LAYER
+  const BASE_W = 2208;
+  const BASE_H = 1242;
+
   // Ctrl+F: PLAYER_NAME_STATE
 const [playerName, setPlayerName] = useState<string>(() => {
   return (localStorage.getItem(LS_PLAYER_NAME) ?? "").trim();
@@ -1691,6 +1695,35 @@ const [playerName, setPlayerName] = useState<string>(() => {
 const [nameError, setNameError] = useState<string>("");
 
   const [mode, setMode] = useState<AppMode>("BOOT");
+
+    // Ctrl+F: ID_SCALED_LAYER
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(1);
+
+    useLayoutEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+
+    const recalc = () => {
+      const vw = el.clientWidth;
+      const vh = el.clientHeight;
+      if (!vw || !vh) return;
+
+      const s = Math.min(vw / BASE_W, vh / BASE_H);
+      setScale(s);
+    };
+
+    recalc();
+
+    // ✅ 初回に 0 サイズを引いた時の保険（次フレームでも計算）
+    const raf = requestAnimationFrame(() => recalc());
+
+    window.addEventListener("resize", recalc);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", recalc);
+    };
+  }, []);
 
 // =========================
 // Ctrl+F: MODE_JUMP_TRACER
@@ -6650,632 +6683,749 @@ return next;
  
 return (
   <ErrorBoundary>
-    {/* ✅ ここが「論理キャンバスの中」になる */}
-    <div
-      id="canvas"
-      style={{
-        position: "relative",
-        width: "100%",
-        height: "100%",
-        overflow: "hidden",
-      }}
-    >
-<div style={{ position: "absolute", top: 8, left: 8, zIndex: 100000, color: "#0f0", fontSize: 12 }}>
-  MODE={mode} storyId={storyId} pendingBattle={pendingBattle ? "YES" : "NO"}
-</div>
-
-{/* ===== BOOT (てべ猫GAMES ロゴ) ===== */}
-{mode === "BOOT" && (
-  <div
-    style={{
-      position: "absolute",
-      inset: 0,
-      zIndex: 12000,
-      background: "#fff",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      transition: "opacity 700ms ease",
-      opacity: bootPhase === "out" ? 0 : 1,
-      pointerEvents: "auto",
-      userSelect: "none",
-    }}
-    onClick={(e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      skipBootToTitle();
-    }}
-  >
-    <img
-      src={IMG_BOOT_LOGO}
-      alt="てべ猫GAMES"
-      draggable={false}
-      style={{
-        width: 520,
-        height: "auto",
-        userSelect: "none",
-        pointerEvents: "none",
-        filter: "drop-shadow(0 16px 40px rgba(0,0,0,0.65))",
-      }}
-    />
-  </div>
-)}
-
-{mode === "TITLE" && (
-  <div
-    style={{
-      position: "absolute",
-      inset: 0,
-      zIndex: 11000,
-      background: "#000",
-      color: "#fff",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 18,
-      overflow: "hidden",
-      isolation: "isolate",
-    }}
-
-// Ctrl+F: TITLE_ONCLICK
-onClick={() => {
-  setTitleRevealed(true);
-
-  // ✅ タップSE
-  playUiTap(seVolume);
-
-  // ✅ 初回はここで音を解禁しておく（これ以降はTITLE遷移で自然再生できる）
-  unlockAudioByUserGesture();
-
-  // ✅ 念のため：解禁済みならBGMも鳴らす（通る環境はここで即鳴る）
-  if (audioUnlocked) {
-    playOpeningBgm();
-    setBgmUnlocked(true);
-  }
-}}
-
-  >
-    {/* 背景 */}
-    <img
-      src={IMG_TITLE_BG}
-      alt=""
-      draggable={false}
-      style={{
-        position: "absolute",
-        inset: 0,
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        opacity: 0.95,
-        userSelect: "none",
-        pointerEvents: "none",
-        zIndex: 0,
-      }}
-    />
-
-    {/* 暗幕 */}
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        background: "linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0.85))",
-        pointerEvents: "none",
-        zIndex: 0,
-      }}
-    />
-
-    {/* タイトルロゴ（遅れてフェードイン：useEffectでtitleLogoVisibleをtrueにする） */}
-    <img
-      src={IMG_TITLE_LOGO}
-      alt="感染症カード戦記"
-      draggable={false}
-      style={{
-        width: 720,
-        height: "auto",
-        userSelect: "none",
-        pointerEvents: "none",
-        filter: "drop-shadow(0 16px 40px rgba(0,0,0,0.75))",
-        position: "relative",
-        zIndex: 1,
-        opacity: titleLogoVisible ? 1 : 0,
-        transform: titleLogoVisible ? "translateY(0px)" : "translateY(6px)",
-        transition: "opacity 900ms ease, transform 900ms ease",
-      }}
-    />
-
-    <div
+   <div
+  id="canvas"
+  ref={canvasRef}
   style={{
-    position: "absolute",
-    top: "78%",
-    left: "50%",
-    transform: "translate(-50%, -50%)",
-    zIndex: 3,
-    fontSize: 54,
-    fontWeight: 900,
-    letterSpacing: "0.06em",
-    opacity: 0.9,
-    textShadow: "0 6px 24px rgba(0,0,0,0.75)",
-    pointerEvents: "none",
-    userSelect: "none",
+    position: "relative",
+    width: "100%",
+    height: "100%",
+    overflow: "hidden",
+    background: "#000", // 任意
   }}
 >
-  tap to start
-</div>
+  {/* デバッグ表示はここに置いてOK */}
+  <div style={{ position: "absolute", left: 8, top: 8, zIndex: 999999, color: "#0f0", fontSize: 14 }}>
+    MODE={mode} storyId={storyId} pendingBattle={pendingBattle ? "YES" : "NO"} scale={scale.toFixed(3)}
+  </div>
 
-    {titleRevealed && (
+  {/* ✅ スケール適用層（論理キャンバス） */}
   <div
+    id="scaled"
     style={{
       position: "absolute",
-      top: "50%",
       left: "50%",
-      transform: "translate(-50%, -50%)",
-      zIndex: 4,
-      display: "flex",
-      flexDirection: "column",
-      gap: 12,
-      minWidth: 320,
-      width: 360,
-      alignItems: "stretch",
+      top: "50%",
+      width: BASE_W,
+      height: BASE_H,
+      transform: `translate(-50%, -50%) scale(${scale})`,
+      transformOrigin: "center center",
     }}
-    onClick={(e) => e.stopPropagation()}
   >
-        {/* ===== 初回（名前未登録） ===== */}
-        {!playerName && !isLoop2 && (
-          <>
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); onPressStartFromTitle(); }}>
-              はじめから
-            </button>
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("SETTINGS"); }}>
-              設定
-            </button>
-          </>
-        )}
+    {/* ===== BOOT (てべ猫GAMES ロゴ) ===== */}
+    {mode === "BOOT" && (
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 12000,
+          background: "#fff",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          transition: "opacity 700ms ease",
+          opacity: bootPhase === "out" ? 0 : 1,
+          pointerEvents: "auto",
+          userSelect: "none",
+        }}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          skipBootToTitle();
+        }}
+      >
+        <img
+          src={IMG_BOOT_LOGO}
+          alt="てべ猫GAMES"
+          draggable={false}
+          style={{
+            width: 520,
+            height: "auto",
+            userSelect: "none",
+            pointerEvents: "none",
+            filter: "drop-shadow(0 16px 40px rgba(0,0,0,0.65))",
+          }}
+        />
+      </div>
+    )}
 
-        {/* ===== 1週目：2回目以降 ===== */}
-        {playerName && !isLoop2 && (
-          <>
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); startNewWeek1(); }}>
-              はじめから
-            </button>
+    {mode === "TITLE" && (
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 11000,
+          background: "#000",
+          color: "#fff",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 18,
+          overflow: "hidden",
+          isolation: "isolate",
+        }}
+        // Ctrl+F: TITLE_ONCLICK
+        onClick={() => {
+          setTitleRevealed(true);
 
-            {hasSaveW1 && (
-              <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); continueWeek("WEEK1"); }}>
-                つづきから
-              </button>
+          // ✅ タップSE
+          playUiTap(seVolume);
+
+          // ✅ 初回はここで音を解禁しておく（これ以降はTITLE遷移で自然再生できる）
+          unlockAudioByUserGesture();
+
+          // ✅ 念のため：解禁済みならBGMも鳴らす（通る環境はここで即鳴る）
+          if (audioUnlocked) {
+            playOpeningBgm();
+            setBgmUnlocked(true);
+          }
+        }}
+      >
+        {/* 背景 */}
+        <img
+          src={IMG_TITLE_BG}
+          alt=""
+          draggable={false}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            opacity: 0.95,
+            userSelect: "none",
+            pointerEvents: "none",
+            zIndex: 0,
+          }}
+        />
+
+        {/* 暗幕 */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0.85))",
+            pointerEvents: "none",
+            zIndex: 0,
+          }}
+        />
+
+        {/* タイトルロゴ（遅れてフェードイン：useEffectでtitleLogoVisibleをtrueにする） */}
+        <img
+          src={IMG_TITLE_LOGO}
+          alt="感染症カード戦記"
+          draggable={false}
+          style={{
+            width: 720,
+            height: "auto",
+            userSelect: "none",
+            pointerEvents: "none",
+            filter: "drop-shadow(0 16px 40px rgba(0,0,0,0.75))",
+            position: "relative",
+            zIndex: 1,
+            opacity: titleLogoVisible ? 1 : 0,
+            transform: titleLogoVisible ? "translateY(0px)" : "translateY(6px)",
+            transition: "opacity 900ms ease, transform 900ms ease",
+          }}
+        />
+
+        <div
+          style={{
+            position: "absolute",
+            top: "78%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            zIndex: 3,
+            fontSize: 54,
+            fontWeight: 900,
+            letterSpacing: "0.06em",
+            opacity: 0.9,
+            textShadow: "0 6px 24px rgba(0,0,0,0.75)",
+            pointerEvents: "none",
+            userSelect: "none",
+          }}
+        >
+          tap to start
+        </div>
+
+        {titleRevealed && (
+          <div
+            style={{
+              position: "absolute",
+              top: "50%",
+              left: "50%",
+              transform: "translate(-50%, -50%)",
+              zIndex: 4,
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+              minWidth: 320,
+              width: 360,
+              alignItems: "stretch",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* ===== 初回（名前未登録） ===== */}
+            {!playerName && !isLoop2 && (
+              <>
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    onPressStartFromTitle();
+                  }}
+                >
+                  はじめから
+                </button>
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    setMode("SETTINGS");
+                  }}
+                >
+                  設定
+                </button>
+              </>
             )}
 
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("KARTEKO"); }}>
-              カルテ庫
-            </button>
+            {/* ===== 1週目：2回目以降 ===== */}
+            {playerName && !isLoop2 && (
+              <>
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    startNewWeek1();
+                  }}
+                >
+                  はじめから
+                </button>
 
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("SETTINGS"); }}>
-              設定
-            </button>
-          </>
-        )}
+                {hasSaveW1 && (
+                  <button
+                    style={btnStyle}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      playUiTap(seVolume);
+                      continueWeek("WEEK1");
+                    }}
+                  >
+                    つづきから
+                  </button>
+                )}
 
-        {/* ===== 2週目：最初（2週目セーブ無し） ===== */}
-        {playerName && isLoop2 && !hasSaveW2 && (
-          <>
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); startNewWeek2(); }}>
-              はじめから（２週目）
-            </button>
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    setMode("KARTEKO");
+                  }}
+                >
+                  カルテ庫
+                </button>
 
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("KARTEKO"); }}>
-              カルテ庫
-            </button>
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    setMode("SETTINGS");
+                  }}
+                >
+                  設定
+                </button>
+              </>
+            )}
 
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("BABEL"); }}>
-              バベルの塔
-            </button>
+            {/* ===== 2週目：最初（2週目セーブ無し） ===== */}
+            {playerName && isLoop2 && !hasSaveW2 && (
+              <>
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    startNewWeek2();
+                  }}
+                >
+                  はじめから（２週目）
+                </button>
 
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("SETTINGS"); }}>
-              設定
-            </button>
-          </>
-        )}
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    setMode("KARTEKO");
+                  }}
+                >
+                  カルテ庫
+                </button>
 
-        {/* ===== 2週目：2回目以降（2週目セーブ有り） ===== */}
-        {playerName && isLoop2 && hasSaveW2 && (
-          <>
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); startNewWeek2(); }}>
-              はじめから（２週目）
-            </button>
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    setMode("BABEL");
+                  }}
+                >
+                  バベルの塔
+                </button>
 
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); continueWeek("WEEK2"); }}>
-              つづきから（２週目）
-            </button>
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    setMode("SETTINGS");
+                  }}
+                >
+                  設定
+                </button>
+              </>
+            )}
 
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("KARTEKO"); }}>
-              カルテ庫
-            </button>
+            {/* ===== 2週目：2回目以降（2週目セーブ有り） ===== */}
+            {playerName && isLoop2 && hasSaveW2 && (
+              <>
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    startNewWeek2();
+                  }}
+                >
+                  はじめから（２週目）
+                </button>
 
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("BABEL"); }}>
-              バベルの塔
-            </button>
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    continueWeek("WEEK2");
+                  }}
+                >
+                  つづきから（２週目）
+                </button>
 
-            <button style={btnStyle} onClick={(e) => { e.stopPropagation(); playUiTap(seVolume); setMode("SETTINGS"); }}>
-              設定
-            </button>
-          </>
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    setMode("KARTEKO");
+                  }}
+                >
+                  カルテ庫
+                </button>
+
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    setMode("BABEL");
+                  }}
+                >
+                  バベルの塔
+                </button>
+
+                <button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    setMode("SETTINGS");
+                  }}
+                >
+                  設定
+                </button>
+              </>
+            )}
+          </div>
         )}
       </div>
     )}
-</div>
-)}
 
-{mode === "NAME" && (
-  <div
-    style={{
-      position: "absolute",
-      inset: 0,
-      zIndex: 11500,
-      background: "rgba(0,0,0,0.92)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      color: "#fff",
-      padding: 24,
-    }}
-  >
-    <div style={{ width: 520 }}>
-      <div style={{ fontSize: 50, fontWeight: 900, marginBottom: 20 }}>プレイヤー名を入力</div>
-
-      <input
-        value={playerNameDraft}
-        onChange={(e) => setPlayerNameDraft(e.target.value)}
-        placeholder=""
+    {mode === "NAME" && (
+      <div
         style={{
-          width: "100%",
-          padding: "12px 14px",
-          borderRadius: 10,
-          border: "1px solid rgba(255,255,255,0.25)",
-          background: "rgba(255,255,255,0.08)",
+          position: "absolute",
+          inset: 0,
+          zIndex: 11500,
+          background: "rgba(0,0,0,0.92)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
           color: "#fff",
-          fontSize: 50,
-          outline: "none",
+          padding: 24,
+        }}
+      >
+        <div style={{ width: 520 }}>
+          <div style={{ fontSize: 50, fontWeight: 900, marginBottom: 20 }}>プレイヤー名を入力</div>
+
+          <input
+            value={playerNameDraft}
+            onChange={(e) => setPlayerNameDraft(e.target.value)}
+            placeholder=""
+            style={{
+              width: "100%",
+              padding: "12px 14px",
+              borderRadius: 10,
+              border: "1px solid rgba(255,255,255,0.25)",
+              background: "rgba(255,255,255,0.08)",
+              color: "#fff",
+              fontSize: 50,
+              outline: "none",
+            }}
+          />
+
+          {nameError && (
+            <div style={{ marginTop: 10, color: "#ff6b6b", fontWeight: 800 }}>
+              {nameError}
+            </div>
+          )}
+
+          <div style={{ display: "flex", gap: 12, marginTop: 30, justifyContent: "flex-end" }}>
+            <button style={btnStyle} onClick={() => setMode("TITLE")}>
+              戻る
+            </button>
+            <button style={btnStyle} onClick={onSubmitName}>
+              決定
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {mode === "EASY_PROMPT" && (
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 11500,
+          background: "rgba(0,0,0,0.92)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "#fff",
+          padding: 24,
+        }}
+      >
+        <div style={{ width: 560 }}>
+          <div style={{ fontSize: 50, fontWeight: 900, marginBottom: 10 }}>難易度「簡単」モードをONにしますか？</div>
+          <div style={{ opacity: 1, marginBottom: 50 }}>（あとで設定から変更できます）</div>
+
+          <div style={{ display: "flex", gap: 280, justifyContent: "flex-end" }}>
+            <button style={btnStyle} onClick={() => onChooseEasyMode(false)}>
+              いいえ
+            </button>
+            <button style={btnStyle} onClick={() => onChooseEasyMode(true)}>
+              はい
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* ✅ StoryPlayer は常時マウント（BATTLE中にunmountすると結果を反映できず無限再戦になる） */}
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        zIndex: 5000,
+        // STORY以外ではクリックを完全に無効化して“裏”に回す
+        pointerEvents: mode === "STORY" ? "auto" : "none",
+        opacity: mode === "STORY" ? 1 : 0,
+      }}
+    >
+      <StoryPlayer
+        key={`${storyId}-${storyResetKey}`}
+        storyId={storyId}
+        loopCount={loopCount}
+        active={mode === "STORY"} // ★これが重要
+        onStartBattle={onStartBattleFromStory}
+        onEndTo={(to) => {
+          // ✅ WEEK1のEND→TITLEは「ループ進行」：loopCountを+1
+          if (to === "TITLE" && storyId === "WEEK1") {
+            setLoopCount((prev) => {
+              const next = prev + 1;
+              try {
+                localStorage.setItem(LS_LOOP_COUNT, String(next));
+              } catch {}
+              return next;
+            });
+            setMode("TITLE");
+            return;
+          }
+
+          // 既存：カルテ庫へ飛ぶ導線（WEEK1→WEEK2に切替）
+          if (to === "KARTEKO" && storyId === "WEEK1") {
+            setStoryResetKey((k) => k + 1);
+            setStoryId("WEEK2");
+            setMode("STORY");
+            return;
+          }
+
+          setMode(to);
+        }}
+        onOpenDeckBuild={() => setMode("DECKBUILD")}
+        playerName={playerName}
+        bgmVolume={bgmVolume}
+        seVolume={seVolume}
+        onGoTitle={() => setMode("TITLE")}
+        onStopBgm={stopBgm}
+        onStoryReward={onStoryReward}
+        onJumpStory={(to, nodeId, opts) => {
+          try {
+            localStorage.setItem("icg_story_jump_v1", JSON.stringify({ to, nodeId, bumpLoop: !!opts?.bumpLoop, t: Date.now() }));
+          } catch {}
+
+          if (opts?.bumpLoop) setLoopCount((v) => v + 1);
+
+          setStoryResetKey((k) => k + 1); // ★これ入れる（超重要）
+          setStoryId(to);
+          setMode("STORY");
         }}
       />
-
-{nameError && (
-  <div style={{ marginTop: 10, color: "#ff6b6b", fontWeight: 800 }}>
-    {nameError}
-  </div>
-)}
-
-      <div style={{ display: "flex", gap: 12, marginTop: 30, justifyContent: "flex-end" }}>
-        <button style={btnStyle} onClick={() => setMode("TITLE")}>戻る</button>
-        <button style={btnStyle} onClick={onSubmitName}>決定</button>
-      </div>
     </div>
-  </div>
-)}
 
-{mode === "EASY_PROMPT" && (
-  <div
-    style={{
-      position: "absolute",
-      inset: 0,
-      zIndex: 11500,
-      background: "rgba(0,0,0,0.92)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      color: "#fff",
-      padding: 24,
-    }}
-  >
-    <div style={{ width: 560 }}>
-      <div style={{ fontSize: 50, fontWeight: 900, marginBottom: 10 }}>
-        難易度「簡単」モードをONにしますか？
+    {mode === "SETTINGS" && (
+      <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "rgba(0,0,0,0.92)", color: "#fff", padding: 24 }}>
+        <div style={{ width: 720, margin: "0 auto" }}>
+          <div style={{ fontSize: 35, fontWeight: 900, marginBottom: 30 }}>設定</div>
+
+          <div style={{ marginBottom: 30 }}>
+            <div style={{ fontWeight: 900, marginBottom: 8 }}>BGM音量：{Math.round(bgmVolume * 100)}%</div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={bgmVolume}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setBgmVolume(v);
+
+                // ✅ BGM調整中はタイトルBGMを鳴らしてプレビュー
+                //（TITLE以外でも「設定中だけ」鳴らしてOKという要望なので、そのまま鳴らす）
+                playOpeningBgm();
+              }}
+              style={{ width: "100%" }}
+            />
+          </div>
+
+          <div style={{ marginBottom: 30 }}>
+            <div style={{ fontWeight: 900, marginBottom: 8 }}>SE音量：{Math.round(seVolume * 100)}%</div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={seVolume}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setSeVolume(v);
+
+                // ✅ SE調整中はUI_TAPを鳴らしてプレビュー
+                playUiTap(v);
+              }}
+              style={{ width: "100%" }}
+            />
+          </div>
+
+          <div style={{ marginBottom: 30 }}>
+            <div style={{ fontWeight: 900, marginBottom: 8 }}>難易度「簡単」モード</div>
+            <label style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <input type="checkbox" checked={isEasyModeOn} onChange={(e) => setEasyModeOnly(e.target.checked)} />
+              <span>{isEasyModeOn ? "ON" : "OFF"}</span>
+            </label>
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
+            <button style={btnStyle} onClick={() => setMode("TITLE")}>
+              戻る
+            </button>
+          </div>
+        </div>
       </div>
-      <div style={{ opacity: 1, marginBottom: 50 }}>
-        （あとで設定から変更できます）
+    )}
+
+    {/* DECKBUILD 層 */}
+    {mode === "DECKBUILD" && (
+      <div style={{ position: "absolute", inset: 0, zIndex: 8000 }}>
+        <DeckBuildScreen
+          allCardsById={ALL_CARDS_BY_ID}
+          loadOwned={loadOwned}
+          loadDecks={loadDecks}
+          saveDecks={saveDecks}
+          defaultDeckName={DEFAULT_DECK_NAME}
+          onDone={() => {
+            // ✅ カルテ庫から開いたならカルテ庫へ戻す
+            setMode(deckbuildReturnRef.current ?? "STORY");
+          }}
+          onBattle={() => {
+            // ✅ pendingBattle があるなら即BATTLE
+            if (pendingBattle) {
+              setMode("BATTLE");
+              return;
+            }
+
+            // ✅ 無いなら「いったんSTORYへ戻す」→ useLayoutEffect が queuedBattle を拾ってBATTLEへ行く
+            setMode("STORY");
+          }}
+          // 任意：NEW表示を使ってるならここも渡す
+          isCardNew={isCardNew}
+          clearCardNew={clearCardNew}
+          clearAllNew={clearAllNew}
+        />
       </div>
+    )}
 
-      <div style={{ display: "flex", gap: 280, justifyContent: "flex-end" }}>
-        <button style={btnStyle} onClick={() => onChooseEasyMode(false)}>いいえ</button>
-        <button style={btnStyle} onClick={() => onChooseEasyMode(true)}>はい</button>
-      </div>
-    </div>
-  </div>
-)}
+    {/* BATTLE/REWARD 層 */}
+    {(mode === "BATTLE" || mode === "REWARD") && (
+      <div key={`battle-layer:${activeStageId}`} // ✅ modeを外してREWARDでもunmountしない
+        style={{ position: "absolute", inset: 0, zIndex: 9000 }}
+      >
+        <GameBoardWithModals
+          key={`battle-${battleMountKey}`}
+          game={game}
+          you={game.players[0] as any}
+          ORGANS={ORGANS as Organ[]}
+          placeMode={placeMode}
+          canPlaceInfection={ui_canPlaceInfection}
+          canPlaceStateMix={ui_canPlaceStateMix}
+          canPlaceSeverity={ui_canPlaceSeverity}
+          canPlaceSeverityGlobal={ui_canPlaceSeverityGlobal}
+          isSeverity={ui_isSeverity}
+          isOrganTargetedSeverity={ui_isOrganTargetedSeverity}
+          endTurn={endTurn}
+          onPlayInfection={(o, opts) => playInfection(o, opts)}
+          onPlaceStateMix={(o) => placeStateMix(o)}
+          onPlaceSeverity={(o) => placeSeverity(o)}
+          applyAssistTarget={applyAssistTarget}
+          setFaceDownABX={setFaceDownABX}
+          activateABX={activateABX}
+          useAssist={useAssist}
+          hand={game.phase === "init" ? [] : game.players[0].hand}
+          facedown={game.phase === "init" ? [] : game.players[0].facedown}
+          selectedHandIndex={selectedHandIndex}
+          setSelectedHandIndex={setSelectedHandIndex}
+          selectedFacedownIndex={selectedFacedownIndex}
+          setSelectedFacedownIndex={setSelectedFacedownIndex}
+          phase={game.phase}
+          forceHandIndex={forceHandIndex}
+          onForceHandHandled={() => setForceHandIndex(null)}
+          resolveTrapPlacement={resolveTrapPlacement}
+          fx={fx}
+          stageId={activeStageId}
+          introBanner={introBanner}
+          pendingAssist={pendingAssist}
+          setPendingAssist={setPendingAssist}
+          controllerIdx={controllerIdx}
+          devInjectCard={({ owner, zone, cardId }) => {
+            const base = ALL_CARDS_BY_ID[String(cardId ?? "").trim()];
+            if (!base) {
+              console.warn("[DEV] unknown cardId:", cardId);
+              return;
+            }
 
-   {/* ✅ StoryPlayer は常時マウント（BATTLE中にunmountすると結果を反映できず無限再戦になる） */}
-<div
-  style={{
-    position: "absolute",
-    inset: 0,
-    zIndex: 5000,
-    // STORY以外ではクリックを完全に無効化して“裏”に回す
-    pointerEvents: mode === "STORY" ? "auto" : "none",
-    opacity: mode === "STORY" ? 1 : 0,
-  }}
->
-  <StoryPlayer
-    key={`${storyId}-${storyResetKey}`} 
-    storyId={storyId}
-    loopCount={loopCount}
-    active={mode === "STORY"}   // ★これが重要
-    onStartBattle={onStartBattleFromStory}
-    onEndTo={(to) => {
-  // ✅ WEEK1のEND→TITLEは「ループ進行」：loopCountを+1
-  if (to === "TITLE" && storyId === "WEEK1") {
-    setLoopCount(prev => {
-      const next = prev + 1;
-      try { localStorage.setItem(LS_LOOP_COUNT, String(next)); } catch {}
-      return next;
-    });
-    setMode("TITLE");
-    return;
-  }
+            setGame((prev) => {
+              const next = cloneGame(prev);
+              const p = next.players?.[owner];
+              if (!p) return next;
 
-  // 既存：カルテ庫へ飛ぶ導線（WEEK1→WEEK2に切替）
-  if (to === "KARTEKO" && storyId === "WEEK1") {
-    setStoryResetKey(k => k + 1);
-    setStoryId("WEEK2");
-    setMode("STORY");
-    return;
-  }
+              const injected = { ...base };
 
-  setMode(to);
-}}
-    onOpenDeckBuild={() => setMode("DECKBUILD")}
-    playerName={playerName}
-    bgmVolume={bgmVolume}
-    seVolume={seVolume}
-    onGoTitle={() => setMode("TITLE")}
-    onStopBgm={stopBgm}
-    onStoryReward={onStoryReward}
-    onJumpStory={(to, nodeId, opts) => {
-  try {
-    localStorage.setItem("icg_story_jump_v1", JSON.stringify({ to, nodeId, bumpLoop: !!opts?.bumpLoop, t: Date.now() }));
-  } catch {}
+              if (zone === "hand") {
+                p.hand = Array.isArray(p.hand) ? [...p.hand, injected] : [injected];
+              } else {
+                p.facedown = Array.isArray(p.facedown) ? [...p.facedown, injected] : [injected];
+              }
 
-  if (opts?.bumpLoop) setLoopCount(v => v + 1);
+              next.log = [...(next.log ?? []), `🧪 DEV: ${owner === 0 ? "先攻" : "後攻"} の ${zone} に ${injected.name ?? injected.id} を追加`];
+              return next;
+            });
+          }}
+          devSetCost={({ owner, cost }) => {
+            setGame((prev) => {
+              const next = cloneGame(prev);
+              const p = next.players?.[owner];
+              if (!p) return next;
 
-  setStoryResetKey(k => k + 1); // ★これ入れる（超重要）
-  setStoryId(to);
-  setMode("STORY");
-}}
-  />
-</div>
+              p.cost = Number(cost ?? 0);
+              next.log = [...(next.log ?? []), `🧪 DEV: ${owner === 0 ? "先攻" : "後攻"} のコストを ${p.cost} に設定`];
+              return next;
+            });
+          }}
+          devClearAllInfections={({ owner }) => {
+            setGame((prev) => {
+              const next = cloneGame(prev);
+              const p = next.players?.[owner];
+              if (!p) return next;
 
-{mode === "SETTINGS" && (
-  <div style={{ position:"absolute", inset:0, zIndex:11500, background:"rgba(0,0,0,0.92)", color:"#fff", padding:24 }}>
-    <div style={{ width: 720, margin: "0 auto" }}>
-      <div style={{ fontSize: 35, fontWeight: 900, marginBottom: 30 }}>設定</div>
+              for (const o of ORGANS) {
+                const slot = p.field?.[o];
+                if (!slot) continue;
+                slot.infections = [];
+              }
 
-      <div style={{ marginBottom: 30 }}>
-        <div style={{ fontWeight: 900, marginBottom: 8 }}>BGM音量：{Math.round(bgmVolume*100)}%</div>
-        <input type="range" min={0} max={1} step={0.01} value={bgmVolume}
-          onChange={(e) => {
-  const v = Number(e.target.value);
-  setBgmVolume(v);
+              p.IS = effectiveIS(p);
 
-  // ✅ BGM調整中はタイトルBGMを鳴らしてプレビュー
-  //（TITLE以外でも「設定中だけ」鳴らしてOKという要望なので、そのまま鳴らす）
-  playOpeningBgm();
-}}
- style={{ width:"100%" }} />
-      </div>
+              next.log = [...(next.log ?? []), `🧪 DEV: ${owner === 0 ? "先攻" : "後攻"} の感染を全消去`];
+              return next;
+            });
+          }}
+        />
 
-      <div style={{ marginBottom: 30 }}>
-        <div style={{ fontWeight: 900, marginBottom: 8 }}>SE音量：{Math.round(seVolume*100)}%</div>
-        <input type="range" min={0} max={1} step={0.01} value={seVolume}
-          onChange={(e) => {
-  const v = Number(e.target.value);
-  setSeVolume(v);
+        {/* ✅ 勝敗タップ層：BATTLE時だけ／最前面で必ず拾う */}
+        {mode === "BATTLE" && battleResultWinner && (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              zIndex: 2147483647, // ★最大級（Portal勢にも勝つ）
+              background: "transparent",
+              pointerEvents: "auto",
+              cursor: "pointer",
+            }}
+            onClick={() => {
+              console.log("[App] battle result tapped");
+              lastWinnerSigRef.current = "";
 
-  // ✅ SE調整中はUI_TAPを鳴らしてプレビュー
-  playUiTap(v);
-}}
- style={{ width:"100%" }} />
-      </div>
+              const w = battleResultWinner;
+              if (!w) return;
 
-      <div style={{ marginBottom: 30 }}>
-        <div style={{ fontWeight: 900, marginBottom: 8 }}>難易度「簡単」モード</div>
-        <label style={{ display:"flex", gap:12, alignItems:"center" }}>
-          <input
-            type="checkbox"
-            checked={isEasyModeOn}
-            onChange={(e) => setEasyModeOnly(e.target.checked)}
+              // ✅ 勝敗（先攻=あなた）判定は helper を使う
+              const didWin = didPlayer0Win(w);
+
+              // ✅ ストーリー導線の時だけ「報酬後に返す」ためバッファする
+              if (rewardReturnRef.current === "STORY") {
+                pendingStoryBattleOutcomeRef.current = { didWin };
+              } else {
+                pendingStoryBattleOutcomeRef.current = null; // カルテ庫導線
+              }
+              setMode("REWARD");
+            }}
           />
-          <span>{isEasyModeOn ? "ON" : "OFF"}</span>
-        </label>
-      </div>
-
-      <div style={{ display:"flex", justifyContent:"flex-end", gap:12 }}>
-        <button style={btnStyle} onClick={()=>setMode("TITLE")}>戻る</button>
-      </div>
-    </div>
-  </div>
-)}
-
-{/* DECKBUILD 層 */}
-{mode === "DECKBUILD" && (
-  <div style={{ position: "absolute", inset: 0, zIndex: 8000 }}>
-    <DeckBuildScreen
-      allCardsById={ALL_CARDS_BY_ID}
-      loadOwned={loadOwned}
-      loadDecks={loadDecks}
-      saveDecks={saveDecks}
-      defaultDeckName={DEFAULT_DECK_NAME}
-
-      onDone={() => {
-  // ✅ カルテ庫から開いたならカルテ庫へ戻す
-  setMode(deckbuildReturnRef.current ?? "STORY");
-}}
-
-onBattle={() => {
-  // ✅ pendingBattle があるなら即BATTLE
-  if (pendingBattle) {
-    setMode("BATTLE");
-    return;
-  }
-
-  // ✅ 無いなら「いったんSTORYへ戻す」→ useLayoutEffect が queuedBattle を拾ってBATTLEへ行く
-  setMode("STORY");
-}}
-
-      // 任意：NEW表示を使ってるならここも渡す
-      isCardNew={isCardNew}
-      clearCardNew={clearCardNew}
-      clearAllNew={clearAllNew}
-    />
-  </div>
-)}
-
-{/* BATTLE/REWARD 層 */}
-   {(mode === "BATTLE" || mode === "REWARD") && (
-  <div
-  key={`battle-layer:${activeStageId}`} // ✅ modeを外してREWARDでもunmountしない
-  style={{ position: "absolute", inset: 0, zIndex: 9000 }}
->
-
-    <GameBoardWithModals
-      key={`battle-${battleMountKey}`}
-      game={game}
-      you={game.players[0] as any}
-      ORGANS={ORGANS as Organ[]}
-      placeMode={placeMode}
-      canPlaceInfection={ui_canPlaceInfection}
-      canPlaceStateMix={ui_canPlaceStateMix}
-      canPlaceSeverity={ui_canPlaceSeverity}
-      canPlaceSeverityGlobal={ui_canPlaceSeverityGlobal}
-      isSeverity={ui_isSeverity}
-      isOrganTargetedSeverity={ui_isOrganTargetedSeverity}
-      endTurn={endTurn}
-      onPlayInfection={(o, opts) => playInfection(o, opts)}
-      onPlaceStateMix={(o) => placeStateMix(o)}
-      onPlaceSeverity={(o) => placeSeverity(o)}
-      applyAssistTarget={applyAssistTarget}
-      setFaceDownABX={setFaceDownABX}
-      activateABX={activateABX}
-      useAssist={useAssist}
-      hand={game.phase === "init" ? [] : game.players[0].hand}
-      facedown={game.phase === "init" ? [] : game.players[0].facedown}
-      selectedHandIndex={selectedHandIndex}
-      setSelectedHandIndex={setSelectedHandIndex}
-      selectedFacedownIndex={selectedFacedownIndex}
-      setSelectedFacedownIndex={setSelectedFacedownIndex}
-      phase={game.phase}
-      forceHandIndex={forceHandIndex}
-      onForceHandHandled={() => setForceHandIndex(null)}
-      resolveTrapPlacement={resolveTrapPlacement}
-      fx={fx}
-      stageId={activeStageId}
-      introBanner={introBanner}
-      pendingAssist={pendingAssist}
-      setPendingAssist={setPendingAssist}
-      controllerIdx={controllerIdx}
-
-      devInjectCard={({ owner, zone, cardId }) => {
-        const base = ALL_CARDS_BY_ID[String(cardId ?? "").trim()];
-        if (!base) {
-          console.warn("[DEV] unknown cardId:", cardId);
-          return;
-        }
-
-        setGame(prev => {
-          const next = cloneGame(prev);
-          const p = next.players?.[owner];
-          if (!p) return next;
-
-          const injected = { ...base };
-
-          if (zone === "hand") {
-            p.hand = Array.isArray(p.hand) ? [...p.hand, injected] : [injected];
-          } else {
-            p.facedown = Array.isArray(p.facedown) ? [...p.facedown, injected] : [injected];
-          }
-
-          next.log = [
-            ...(next.log ?? []),
-            `🧪 DEV: ${owner === 0 ? "先攻" : "後攻"} の ${zone} に ${injected.name ?? injected.id} を追加`
-          ];
-          return next;
-        });
-      }}
-
-      devSetCost={({ owner, cost }) => {
-        setGame(prev => {
-          const next = cloneGame(prev);
-          const p = next.players?.[owner];
-          if (!p) return next;
-
-          p.cost = Number(cost ?? 0);
-          next.log = [
-            ...(next.log ?? []),
-            `🧪 DEV: ${owner === 0 ? "先攻" : "後攻"} のコストを ${p.cost} に設定`
-          ];
-          return next;
-        });
-      }}
-
-      devClearAllInfections={({ owner }) => {
-        setGame(prev => {
-          const next = cloneGame(prev);
-          const p = next.players?.[owner];
-          if (!p) return next;
-
-          for (const o of ORGANS) {
-            const slot = p.field?.[o];
-            if (!slot) continue;
-            slot.infections = [];
-          }
-
-          p.IS = effectiveIS(p);
-
-          next.log = [
-            ...(next.log ?? []),
-            `🧪 DEV: ${owner === 0 ? "先攻" : "後攻"} の感染を全消去`
-          ];
-          return next;
-        });
-      }}
-    />
-
-    {/* ✅ 勝敗タップ層：BATTLE時だけ／最前面で必ず拾う */}
-{mode === "BATTLE" && battleResultWinner && (
-  <div
-    style={{
-      position: "absolute",
-      inset: 0,
-      zIndex: 2147483647,   // ★最大級（Portal勢にも勝つ）
-      background: "transparent",
-      pointerEvents: "auto",
-      cursor: "pointer",
-    }}
-    onClick={() => {
-  console.log("[App] battle result tapped");
-  lastWinnerSigRef.current = "";
-
-  const w = battleResultWinner;
-  if (!w) return;
-
-  // ✅ 勝敗（先攻=あなた）判定は helper を使う
-  const didWin = didPlayer0Win(w);
-
-  // ✅ ストーリー導線の時だけ「報酬後に返す」ためバッファする
-  if (rewardReturnRef.current === "STORY") {
-    pendingStoryBattleOutcomeRef.current = { didWin };
-  } else {
-    pendingStoryBattleOutcomeRef.current = null; // カルテ庫導線
-  }
-  setMode("REWARD");
-}}
-  />
-)}
+        )}
 
         {mode === "REWARD" && (
-  <div
-    onClick={applyRewardsAndContinue}
-    style={{
-      position: "absolute",
-      inset: 0,
-      zIndex: 2147483646,  // ★勝敗タップ層の1つ下
+          <div
+            onClick={applyRewardsAndContinue}
+            style={{
+              position: "absolute",
+              inset: 0,
+              zIndex: 2147483646, // ★勝敗タップ層の1つ下
               background: "rgba(0,0,0,0.55)",
               display: "flex",
               alignItems: "center",
@@ -7284,176 +7434,160 @@ onBattle={() => {
               cursor: "pointer",
             }}
           >
-    {/* ✅ 中身クリックで閉じないなら stopPropagation を入れるが、
-        今回は「どこをタップしても次へ」なので入れない */}
-    <div style={{ width: 980 }}>
-      <div
-        style={{
-          display: "flex",
-          gap: 24,
-          justifyContent: "center",
-          flexWrap: "wrap",
-        }}
-      >
-        {(rewardCards ?? []).map((r) => {
-          const src = withBase(cardImagePathByType(r.card));
-          return (
-            <div
-              key={r.id}
-              style={{
-                position: "relative",
-                width: 280,
-                maxWidth: 720,
-                textAlign: "center",
-              }}
-            >
-              {r.isNew && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: -10,
-                    left: -10,
-                    zIndex: 2,
-                    fontSize: 14,
-                    fontWeight: 900,
-                    padding: "6px 10px",
-                    borderRadius: 999,
-                    background: "rgba(255,255,255,0.92)",
-                    color: "#111",
-                    boxShadow: "0 8px 20px rgba(0,0,0,0.25)",
-                  }}
-                >
-                  NEW
-                </div>
-              )}
+            <div style={{ width: 980 }}>
+              <div style={{ display: "flex", gap: 24, justifyContent: "center", flexWrap: "wrap" }}>
+                {(rewardCards ?? []).map((r) => {
+                  const src = withBase(cardImagePathByType(r.card));
+                  return (
+                    <div key={r.id} style={{ position: "relative", width: 280, maxWidth: 720, textAlign: "center" }}>
+                      {r.isNew && (
+                        <div
+                          style={{
+                            position: "absolute",
+                            top: -10,
+                            left: -10,
+                            zIndex: 2,
+                            fontSize: 14,
+                            fontWeight: 900,
+                            padding: "6px 10px",
+                            borderRadius: 999,
+                            background: "rgba(255,255,255,0.92)",
+                            color: "#111",
+                            boxShadow: "0 8px 20px rgba(0,0,0,0.25)",
+                          }}
+                        >
+                          NEW
+                        </div>
+                      )}
 
-              <img
-                src={src}
-                alt={r.card?.name ?? r.id}
-                style={{
-                  width: "100%",
-                  height: "auto",
-                  borderRadius: 14,
-                  boxShadow: "0 14px 40px rgba(0,0,0,0.45)",
-                  background: "rgba(255,255,255,0.06)",
-                  pointerEvents: "none", // ✅ 画像ドラッグ/選択を抑止（任意だがおすすめ）
-                  userSelect: "none",
-                }}
-                draggable={false}
-              />
+                      <img
+                        src={src}
+                        alt={r.card?.name ?? r.id}
+                        style={{
+                          width: "100%",
+                          height: "auto",
+                          borderRadius: 14,
+                          boxShadow: "0 14px 40px rgba(0,0,0,0.45)",
+                          background: "rgba(255,255,255,0.06)",
+                          pointerEvents: "none",
+                          userSelect: "none",
+                        }}
+                        draggable={false}
+                      />
 
-              <div
-                style={{
-                  marginTop: 10,
-                  fontSize: 18,
-                  fontWeight: 900,
-                  color: "#fff",
-                  textShadow: "0 2px 10px rgba(0,0,0,0.65)",
-                  pointerEvents: "none",
-                  userSelect: "none",
-                }}
-              >
-                {r.card?.name ?? r.id}
+                      <div
+                        style={{
+                          marginTop: 10,
+                          fontSize: 18,
+                          fontWeight: 900,
+                          color: "#fff",
+                          textShadow: "0 2px 10px rgba(0,0,0,0.65)",
+                          pointerEvents: "none",
+                          userSelect: "none",
+                        }}
+                      >
+                        {r.card?.name ?? r.id}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-          );
-        })}
+          </div>
+        )}
       </div>
-    </div>
-  </div>
-)} </div>
-)}
-{mode === "KARTEKO" && (
-  <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "#000", color: "#fff" }}>
-    <KartekoScreen
-      onBack={() => setMode("TITLE")}
-      onSelectStage={(sid) => startBattleFromKarteko(sid)}
-    />
-  </div>
-)}
+    )}
 
-{mode === "BABEL" && (
-  <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "#000", color: "#fff", padding: 24 }}>
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-      <div style={{ fontSize: 36, fontWeight: 900 }}>バベルの塔</div>
-      <button style={btnStyle} onClick={() => setMode("TITLE")}>戻る</button>
-    </div>
+    {mode === "KARTEKO" && (
+      <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "#000", color: "#fff" }}>
+        <KartekoScreen onBack={() => setMode("TITLE")} onSelectStage={(sid) => startBattleFromKarteko(sid)} />
+      </div>
+    )}
 
-    <div style={{ opacity: 0.9, marginBottom: 14, fontSize: 22 }}>
-      解放：{Math.min((babelProgress.maxCleared ?? 0) + 1, MAX_BABEL_FLOORS)}F / {MAX_BABEL_FLOORS}F　
-      （クリア済み：{babelProgress.maxCleared ?? 0}F）
-    </div>
-
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-      {Array.from({ length: MAX_BABEL_FLOORS }, (_, i) => i + 1).map((f) => {
-        const unlocked = f <= (babelProgress.maxCleared ?? 0) + 1;
-        const cleared = f <= (babelProgress.maxCleared ?? 0);
-        return (
-          <button
-            key={f}
-            style={{
-              ...btnStyle,
-              width: 160,
-              fontSize: 28,
-              opacity: unlocked ? 1 : 0.35,
-              borderColor: cleared ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.18)",
-            }}
-            onClick={() => startBattleFromBabel(f)}
-          >
-            {f}F
+    {mode === "BABEL" && (
+      <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "#000", color: "#fff", padding: 24 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <div style={{ fontSize: 36, fontWeight: 900 }}>バベルの塔</div>
+          <button style={btnStyle} onClick={() => setMode("TITLE")}>
+            戻る
           </button>
-        );
-      })}
-    </div>
-  </div>
-)}
-{mode === "BABEL" && babelDialog && (
-  <div
-    onClick={() => {
-      if (babelDialog === "INTRO") {
-        setBabelProgress(p => ({ ...p, seenIntro: true }));
-      }
-      if (babelDialog === "OUTRO") {
-        setBabelProgress(p => ({ ...p, seenOutro: true }));
-      }
-      setBabelDialog(null);
-    }}
-    style={{
-      position: "absolute",
-      inset: 0,
-      zIndex: 13000,
-      background: "rgba(0,0,0,0.72)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      color: "#fff",
-      padding: 24,
-      cursor: "pointer",
-    }}
-  >
-    <div style={{ width: 920, fontSize: 34, fontWeight: 900, lineHeight: 1.6 }}>
-      {babelDialog === "INTRO" ? (
-        <>
-          <div style={{ marginBottom: 18 }}>てべ猫「よし、バベルの塔だ！」</div>
-          <div style={{ opacity: 0.9 }}>（低層の敵を連戦でなぎ倒して、頂上を目指せ）</div>
-          <div style={{ marginTop: 26, opacity: 0.75, fontSize: 22 }}>tap</div>
-        </>
-      ) : (
-        <>
-          <div style={{ marginBottom: 18 }}>てべ猫「……登り切った。これが、感染症の塔の終点か」</div>
-          <div style={{ opacity: 0.9 }}>（おめでとう。バベルの塔・完全制覇）</div>
-          <div style={{ marginTop: 26, opacity: 0.75, fontSize: 22 }}>tap</div>
-        </>
-      )}
-    </div>
-  </div>
-)}
+        </div>
+
+        <div style={{ opacity: 0.9, marginBottom: 14, fontSize: 22 }}>
+          解放：{Math.min((babelProgress.maxCleared ?? 0) + 1, MAX_BABEL_FLOORS)}F / {MAX_BABEL_FLOORS}F　（クリア済み：
+          {babelProgress.maxCleared ?? 0}F）
+        </div>
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          {Array.from({ length: MAX_BABEL_FLOORS }, (_, i) => i + 1).map((f) => {
+            const unlocked = f <= (babelProgress.maxCleared ?? 0) + 1;
+            const cleared = f <= (babelProgress.maxCleared ?? 0);
+            return (
+              <button
+                key={f}
+                style={{
+                  ...btnStyle,
+                  width: 160,
+                  fontSize: 28,
+                  opacity: unlocked ? 1 : 0.35,
+                  borderColor: cleared ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.18)",
+                }}
+                onClick={() => startBattleFromBabel(f)}
+              >
+                {f}F
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    )}
+
+    {mode === "BABEL" && babelDialog && (
+      <div
+        onClick={() => {
+          if (babelDialog === "INTRO") {
+            setBabelProgress((p) => ({ ...p, seenIntro: true }));
+          }
+          if (babelDialog === "OUTRO") {
+            setBabelProgress((p) => ({ ...p, seenOutro: true }));
+          }
+          setBabelDialog(null);
+        }}
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 13000,
+          background: "rgba(0,0,0,0.72)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "#fff",
+          padding: 24,
+          cursor: "pointer",
+        }}
+      >
+        <div style={{ width: 920, fontSize: 34, fontWeight: 900, lineHeight: 1.6 }}>
+          {babelDialog === "INTRO" ? (
+            <>
+              <div style={{ marginBottom: 18 }}>てべ猫「よし、バベルの塔だ！」</div>
+              <div style={{ opacity: 0.9 }}>（低層の敵を連戦でなぎ倒して、頂上を目指せ）</div>
+              <div style={{ marginTop: 26, opacity: 0.75, fontSize: 22 }}>tap</div>
+            </>
+          ) : (
+            <>
+              <div style={{ marginBottom: 18 }}>てべ猫「……登り切った。これが、感染症の塔の終点か」</div>
+              <div style={{ opacity: 0.9 }}>（おめでとう。バベルの塔・完全制覇）</div>
+              <div style={{ marginTop: 26, opacity: 0.75, fontSize: 22 }}>tap</div>
+            </>
+          )}
+        </div>
+      </div>
+    )}
 
     {/* デバッグ表示したいなら “STORY以外” で出す */}
-    {mode !== "STORY" && mode !== "BATTLE" && mode !== "REWARD" && (
-      <div style={{ color: "#fff", padding: 24 }}>MODE: {mode}</div>
-    )}
-    </div>
+    {mode !== "STORY" && mode !== "BATTLE" && mode !== "REWARD" && <div style={{ color: "#fff", padding: 24 }}>MODE: {mode}</div>}
+  </div>
+</div>
  </ErrorBoundary>
 );
 } 
