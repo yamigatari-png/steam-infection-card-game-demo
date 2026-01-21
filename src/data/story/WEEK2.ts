@@ -46,7 +46,6 @@ const WEEK2: StoryGraph = {
       ui: { bg: "HOSP_EXT" },
       effects: [
         { type: "PLAY_BGM", key: "BGM01" },
-        { type: "PLAY_SE", key: "SE32_HOSP_FRONT" }, 
         { type: "FADE_IN", ms: 1000 },
       ],
     },
@@ -800,7 +799,7 @@ const WEEK2: StoryGraph = {
       convo: "throne",
       prompt: "――どうする？",
       options: [
-        { label: "はい", goto: "w2_throne_022_yes" }, 
+        { label: "はい", goto: "w1_after_b1_0060", gotoStoryId: "WEEK1"  }, 
         { label: "いいえ", goto: "w2_throne_022" },           // ★本流
       ],
   ui: {
@@ -818,51 +817,1203 @@ const WEEK2: StoryGraph = {
   },
 },
 
-w2_throne_022_yes: {
-      id: "w2_throne_022_yes",
-      kind: "LINE",
-      convo: "throne",
-      speaker: "王",
-      text:
-        "「おお！ やってくれるか！」",
-      ui: {
-        bg: "THRONE",
-        left: "てべ猫",
-        centerLeft: 0.1,
-        leftScale: 1.05,
-        leftY: -250,
-        leftWidthPct: 40,
-        right: "王",
-        centerRight: 0,
-        rightScale: 1,
-        rightY: -60,
-        rightWidthPct: 45,
-      },
-    },
-    "w2_throne_022_yes:GOTO": { id: "w2_throne_022_yes:GOTO", kind: "GOTO", goto: "w2_throne_023_yes" },
+// =========================
+// WEEK2：玉座の間（分岐の続き）
+// =========================
 
-    w2_throne_023_yes: {
-      id: "w2_throne_023_yes",
-      kind: "LINE",
-      convo: "throne",
-      speaker: "ナレーション",
-      text:
-        "いや、でも、やりたいのはやまやまだけど、まだ研修医だから……",
-      ui: {
-        bg: "THRONE",
-        left: "てべ猫",
-        centerLeft: 0.1,
-        leftScale: 1.05,
-        leftY: -250,
-        leftWidthPct: 40,
-        right: "王",
-        centerRight: 0,
-        rightScale: 1,
-        rightY: -60,
-        rightWidthPct: 45,
-      },
-    },
-    "w2_throne_023_yes:GOTO": { id: "w2_throne_023_yes:GOTO", kind: "GOTO", goto: "w1_throne_soldier_enter_001" },
+w2_throne_022: {
+  id: "w2_throne_022",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "てべ猫",
+  text: "「え？ イッチ？」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_022:GOTO": { id: "w2_throne_022:GOTO", kind: "GOTO", goto: "w2_throne_023" },
+
+w2_throne_023: {
+  id: "w2_throne_023",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "王",
+  text:
+    "「なに？ 聞き違いか。まさか勇者が行きたくないと言う訳が……」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_023:GOTO": { id: "w2_throne_023:GOTO", kind: "GOTO", goto: "w2_throne_0235" },
+
+w2_throne_0235: {
+  id: "w2_throne_0235",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "王",
+  text:
+    "「もう一度聞くぞ。勇者として魔王討伐へ旅立つな？」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_0235:GOTO": { id: "w2_throne_0235:GOTO", kind: "GOTO", goto: "w2_throne_024" },
+
+w2_throne_024: {
+  id: "w2_throne_024",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "ナレーション",
+  text: "いや、モンスターとか普通に無理",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_024:GOTO": { id: "w2_throne_024:GOTO", kind: "GOTO", goto: "w2_throne_025" },
+
+w2_throne_025: {
+  id: "w2_throne_025",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "てべ猫",
+  text: "「え？ え？ これ、どうなってんの！？」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_025:GOTO": { id: "w2_throne_025:GOTO", kind: "GOTO", goto: "w2_throne_026" },
+
+w2_throne_026: {
+  id: "w2_throne_026",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "王",
+  text:
+    "「貴様……！ もしや、勇者の偽物だな！？」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_026:GOTO": { id: "w2_throne_026:GOTO", kind: "GOTO", goto: "w2_throne_0265" },
+
+w2_throne_0265: {
+  id: "w2_throne_0265",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "王",
+  text:
+    "「おい、てべ猫。もう一度儀式だ！」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_0265:GOTO": { id: "w2_throne_0265:GOTO", kind: "GOTO", goto: "w2_throne_027" },
+
+w2_throne_027: {
+  id: "w2_throne_027",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "てべ猫",
+  text:
+    "　　　　　「勇者がいるのに、次の儀式なんてできないよ？\n　　　　　勇者が二人いたら世界がバグっちゃうって！」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_027:GOTO": { id: "w2_throne_027:GOTO", kind: "GOTO", goto: "w2_throne_028" },
+
+w2_throne_028: {
+  id: "w2_throne_028",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "王",
+  text: "「なに？」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_028:GOTO": { id: "w2_throne_028:GOTO", kind: "GOTO", goto: "w2_throne_0285" },
+
+w2_throne_0285: {
+  id: "w2_throne_0285",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "王",
+  text: "「ぐぅ……では、偽物の勇者を倒せば良いのだな？」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_0285:GOTO": { id: "w2_throne_0285:GOTO", kind: "GOTO", goto: "w2_throne_029" },
+
+w2_throne_029: {
+  id: "w2_throne_029",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "ナレーション",
+  text: "ちょっと、そんな一方的に！",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_029:GOTO": { id: "w2_throne_029:GOTO", kind: "GOTO", goto: "w2_throne_030" },
+
+w2_throne_030: {
+  id: "w2_throne_030",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "てべ猫",
+  text: "「ちょ、ちょっと待ってよ。こんなこと初めてで分からないよ！」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_030:GOTO": { id: "w2_throne_030:GOTO", kind: "GOTO", goto: "w2_throne_031" },
+
+w2_throne_031: {
+  id: "w2_throne_031",
+  kind: "LINE",
+  convo: "throne",
+  speaker: "王",
+  text: "「仕方あるまい。この世界には勇者が必要なのだ！」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_throne_031:GOTO": { id: "w2_throne_031:GOTO", kind: "GOTO", goto: "w2_prebattle_001" },
+
+// -------------------------
+// 戦闘前：SE⑫（戦闘前）
+// ※あなたのテンプレ通り STOP_BGM + SE12
+// -------------------------
+w2_prebattle_001: {
+  id: "w2_prebattle_001",
+  kind: "EFFECT",
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
+  goto: "w2_deckbuild_001",
+},
+
+// -------------------------
+// デッキ構築
+// -------------------------
+w2_deckbuild_001: {
+  id: "w2_deckbuild_001",
+  kind: "LINE",
+  convo: "deckbuild",
+  speaker: "ナレーション",
+  text: "",
+  ui: { bg: "BLACK" },
+  effects: [
+    { type: "OPEN_DECK_BUILD" },
+  ],
+},
+"w2_deckbuild_001:GOTO": { id: "w2_deckbuild_001:GOTO", kind: "GOTO", goto: "w2_battle_001" },
+
+// -------------------------
+// バトル１（王）
+// -------------------------
+w2_battle_001: {
+  id: "w2_battle_001",
+  kind: "BATTLE",
+  stageId: 30,
+  enemyId: "king", 
+  winGoto: "w2_after_b1_001",
+  loseGoto: "w2_defeat_001",
+  reward: { cards: 3 },
+},
+
+// =========================
+// 敗北（WEEK2）
+// =========================
+w2_defeat_001: {
+  id: "w2_defeat_001",
+  kind: "LINE",
+  convo: "defeat_w2_b1",
+  speaker: "ナレーション",
+  text: "あなたは意識が遠のいた……",
+  ui: { bg: "BLACK" },
+},
+"w2_defeat_001:GOTO": { id: "w2_defeat_001:GOTO", kind: "GOTO", goto: "w2_end_title_001" },
+w2_end_title_001: { id: "w2_end_title_001", kind: "END", endTo: "TITLE" },
+
+
+// -------------------------
+// 勝利後：BGM④（指定に合わせる）
+// -------------------------
+w2_after_b1_001: {
+  id: "w2_after_b1_001",
+  kind: "EFFECT",
+  effects: [{ type: "FADE_IN", ms: 900 }],
+  goto: "w2_after_b1_002",
+},
+
+w2_after_b1_002: {
+  id: "w2_after_b1_002",
+  kind: "LINE",
+  convo: "throne_after_b1",
+  speaker: "てべ猫",
+  text: "「ええーーー！ イッチ！？ 王様！？」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王2",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+  effects: [
+    { type: "PLAY_BGM", key: "BGM04" }, 
+  ],
+},
+"w2_after_b1_002:GOTO": { id: "w2_after_b1_002:GOTO", kind: "GOTO", goto: "w2_after_b1_003" },
+
+w2_after_b1_003: {
+  id: "w2_after_b1_003",
+  kind: "LINE",
+  convo: "throne_after_b1",
+  speaker: "ナレーション",
+  text: "いや、急に襲ってくるから！",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "王2",
+    centerRight: 0,
+    rightScale: 1,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w2_after_b1_003:GOTO": { id: "w2_after_b1_003:GOTO", kind: "GOTO", goto: "w2_after_b1_004" },
+
+w2_after_b1_004: {
+  id: "w2_after_b1_004",
+  kind: "LINE",
+  convo: "throne_after_b1",
+  speaker: "兵士A",
+  text: "「なんだ、何の音だ！？」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "兵士A",
+    centerRight: 0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 52,
+  },
+  effects: [
+    { type: "PLAY_SE", key: "SE07_DOOR" },
+  ],
+},
+"w2_after_b1_004:GOTO": { id: "w2_after_b1_004:GOTO", kind: "GOTO", goto: "w2_after_b1_005" },
+
+w2_after_b1_005: {
+  id: "w2_after_b1_005",
+  kind: "LINE",
+  convo: "throne_after_b1",
+  speaker: "兵士A",
+  text: "「王！！ ……なんてことだ……」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "兵士A",
+    centerRight: 0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 52,
+  },
+},
+"w2_after_b1_005:GOTO": { id: "w2_after_b1_005:GOTO", kind: "GOTO", goto: "w2_after_b1_0055" },
+
+w2_after_b1_0055: {
+  id: "w2_after_b1_0055",
+  kind: "LINE",
+  convo: "throne_after_b1",
+  speaker: "兵士A",
+  text: "「貴様ー！」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "兵士A",
+    centerRight: 0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 52,
+  },
+},
+"w2_after_b1_0055:GOTO": { id: "w2_after_b1_0055:GOTO", kind: "GOTO", goto: "w2_after_b1_006" },
+
+w2_after_b1_006: {
+  id: "w2_after_b1_006",
+  kind: "LINE",
+  convo: "throne_after_b1",
+  speaker: "ナレーション",
+  text: "やっば！",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "兵士A",
+    centerRight: 0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 52,
+  },
+},
+"w2_after_b1_006:GOTO": { id: "w2_after_b1_006:GOTO", kind: "GOTO", goto: "w2_after_b1_007" },
+
+w2_after_b1_007: {
+  id: "w2_after_b1_007",
+  kind: "LINE",
+  convo: "throne_after_b1",
+  speaker: "てべ猫",
+  text: "「あ、待ってよ、イッチ！」",
+  ui: {
+    bg: "THRONE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "兵士A",
+    centerRight: 0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 52,
+  },
+},
+"w2_after_b1_007:GOTO": { id: "w2_after_b1_007:GOTO", kind: "GOTO", goto: "w2_after_b1_escape_fx" },
+
+// SE⑩（去る）→ 城下町へ
+w2_after_b1_escape_fx: {
+  id: "w2_after_b1_escape_fx",
+  kind: "EFFECT",
+  effects: [
+    { type: "PLAY_SE", key: "SE10_LEAVE" }, 
+    { type: "WAIT", ms: 200 },
+  ],
+  goto: "w2_town_001",
+},
+
+// =========================
+// 城下町：走るSE＋追跡戦（兵士A）
+// =========================
+w2_town_001: {
+  id: "w2_town_001",
+  kind: "EFFECT",
+  effects: [
+    { type: "PLAY_SE", key: "SE04_RUN" }, // ★走る
+    { type: "WAIT", ms: 200 },
+  ],
+  goto: "w2_town_002",
+},
+
+w2_town_002: {
+  id: "w2_town_002",
+  kind: "LINE",
+  convo: "town",
+  speaker: "兵士B",
+  text: "「偽勇者め！」",
+  ui: {
+    bg: "TOWN",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "兵士B",
+    centerRight: 0,
+    rightScale: 1.0,
+    rightY: -120,
+    rightWidthPct: 52,
+  },
+},
+"w2_town_002:GOTO": { id: "w2_town_002:GOTO", kind: "GOTO", goto: "w2_town_003" },
+
+w2_town_003: {
+  id: "w2_town_003",
+  kind: "LINE",
+  convo: "town",
+  speaker: "てべ猫",
+  text: "「イッチ、危ない！」",
+  ui: {
+    bg: "TOWN",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "兵士B",
+    centerRight: 0,
+    rightScale: 1.0,
+    rightY: -120,
+    rightWidthPct: 52,
+  },
+},
+"w2_town_003:GOTO": { id: "w2_town_003:GOTO", kind: "GOTO", goto: "w2_prebattle_002" },
+
+w2_prebattle_002: {
+  id: "w2_prebattle_002",
+  kind: "EFFECT",
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
+  goto: "w2_deckbuild_002",
+},
+
+w2_deckbuild_002: {
+  id: "w2_deckbuild_002",
+  kind: "LINE",
+  convo: "deckbuild",
+  speaker: "ナレーション",
+  text: "",
+  ui: { bg: "BLACK" },
+  effects: [{ type: "OPEN_DECK_BUILD" }],
+},
+"w2_deckbuild_002:GOTO": { id: "w2_deckbuild_002:GOTO", kind: "GOTO", goto: "w2_battle_002" },
+
+w2_battle_002: {
+  id: "w2_battle_002",
+  kind: "BATTLE",
+  stageId: 31,
+  enemyId: "soldierB", 
+  winGoto: "w2_after_b2_001",
+  loseGoto: "w2_defeat_001",
+  reward: { cards: 3 },
+},
+
+w2_after_b2_001: {
+  id: "w2_after_b2_001",
+  kind: "EFFECT",
+  effects: [{ type: "PLAY_BGM", key: "BGM04"},{ type: "FADE_IN", ms: 700 }],
+  goto: "w2_after_b2_002",
+},
+
+w2_after_b2_002: {
+  id: "w2_after_b2_002",
+  kind: "LINE",
+  convo: "after_b2",
+  speaker: "てべ猫",
+  text: "「もうなんでこうなっちゃうんだよー！」",
+  ui: {
+    bg: "TOWN",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_after_b2_002:GOTO": { id: "w2_after_b2_002:GOTO", kind: "GOTO", goto: "w2_after_b2_003" },
+
+w2_after_b2_003: {
+  id: "w2_after_b2_003",
+  kind: "LINE",
+  convo: "after_b2",
+  speaker: "ナレーション",
+  text: "「俺も分かんないって！ 魔王討伐行かないって言っただけなのに！」",
+  ui: {
+    bg: "TOWN",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_after_b2_003:GOTO": { id: "w2_after_b2_003:GOTO", kind: "GOTO", goto: "w2_after_b2_004" },
+
+w2_after_b2_004: {
+  id: "w2_after_b2_004",
+  kind: "LINE",
+  convo: "after_b2",
+  speaker: "てべ猫",
+  text: "「それがダメなんだよ、イッチ！」",
+  ui: {
+    bg: "TOWN",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_after_b2_004:GOTO": { id: "w2_after_b2_004:GOTO", kind: "GOTO", goto: "w2_after_b2_005" },
+
+w2_after_b2_005: {
+  id: "w2_after_b2_005",
+  kind: "LINE",
+  convo: "after_b2",
+  speaker: "ナレーション",
+  text: "「とりあえず脱出するぞ！」",
+  ui: {
+    bg: "TOWN",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+  effects: [
+    { type: "PLAY_SE", key: "SE10_LEAVE" },
+  ],
+},
+"w2_after_b2_005:GOTO": { id: "w2_after_b2_005:GOTO", kind: "GOTO", goto: "w2_after_b2_escape_fx" },
+
+w2_after_b2_escape_fx: {
+  id: "w2_after_b2_escape_fx",
+  kind: "EFFECT",
+  effects: [
+    { type: "FADE_OUT", ms: 500 },
+    { type: "WAIT", ms: 300 },
+    { type: "FADE_IN", ms: 800 }, 
+  ],
+  goto: "w2_outside_001",
+},
+
+// =========================
+// 城の外（兵士B）→ バトル３
+// =========================
+w2_outside_001: {
+  id: "w2_outside_001",
+  kind: "EFFECT",
+  effects: [
+    { type: "PLAY_SE", key: "SE04_RUN" },
+    { type: "WAIT", ms: 200 },
+  ],
+  goto: "w2_outside_002",
+},
+
+w2_outside_002: {
+  id: "w2_outside_002",
+  kind: "LINE",
+  convo: "outside",
+  speaker: "てべ猫",
+  text: "てべ猫「イッチ、城の外まで追いかけてきてる！」",
+  ui: {
+    bg: "CASTLE_OUT", // ★あなたのBGキーに合わせて（無ければBLACKでも可）
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+  effects: [{ type: "PLAY_BGM", key: "BGM04" }],
+},
+"w2_outside_002:GOTO": { id: "w2_outside_002:GOTO", kind: "GOTO", goto: "w2_outside_003" },
+
+w2_outside_003: {
+  id: "w2_outside_003",
+  kind: "LINE",
+  convo: "outside",
+  speaker: "兵士C",
+  text: "「逃がさん！」",
+  ui: {
+    bg: "CASTLE_OUT",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "兵士C",
+    centerRight: 0,
+    rightScale: 1.0,
+    rightY: -120,
+    rightWidthPct: 52,
+  },
+},
+"w2_outside_003:GOTO": { id: "w2_outside_003:GOTO", kind: "GOTO", goto: "w2_prebattle_003" },
+
+w2_prebattle_003: {
+  id: "w2_prebattle_003",
+  kind: "EFFECT",
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
+  goto: "w2_deckbuild_003",
+},
+w2_deckbuild_003: {
+  id: "w2_deckbuild_003",
+  kind: "LINE",
+  convo: "deckbuild",
+  speaker: "ナレーション",
+  text: "",
+  ui: { bg: "BLACK" },
+  effects: [{ type: "OPEN_DECK_BUILD" }],
+},
+"w2_deckbuild_003:GOTO": { id: "w2_deckbuild_003:GOTO", kind: "GOTO", goto: "w2_battle_003" },
+
+w2_battle_003: {
+  id: "w2_battle_003",
+  kind: "BATTLE",
+  stageId: 32,
+  enemyId: "SOLDIER_C", 
+  winGoto: "w2_after_b3_001",
+  loseGoto: "w2_defeat_001",
+  reward: { cards: 3 },
+},
+
+w2_after_b3_001: {
+  id: "w2_after_b3_001",
+  kind: "EFFECT",
+  effects: [{ type: "FADE_IN", ms: 650 }],
+  goto: "w2_bridge_before_001",
+},
+
+// =========================
+// 橋（壊れる前）→ バトル４
+// =========================
+w2_bridge_before_001: {
+  id: "w2_bridge_before_001",
+  kind: "LINE",
+  convo: "bridge",
+  speaker: "てべ猫",
+  text: "「あの橋を渡って森に逃げ込もう！」",
+  ui: {
+    bg: "BRIDGE_FIXED", 
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+  effects: [{ type: "PLAY_BGM", key: "BGM04" }],
+},
+"w2_bridge_before_001:GOTO": { id: "w2_bridge_before_001:GOTO", kind: "GOTO", goto: "w2_bridge_before_002" },
+
+w2_bridge_before_002: {
+  id: "w2_bridge_before_002",
+  kind: "LINE",
+  convo: "bridge",
+  speaker: "ナレーション",
+  text: "まだ来てるな……なんとか足止めできればいいんだけど……",
+  ui: {
+    bg: "BRIDGE_FIXED",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+  effects: [{ type: "PLAY_SE", key: "SE38_MANY_STEPS" }], 
+},
+"w2_bridge_before_002:GOTO": { id: "w2_bridge_before_002:GOTO", kind: "GOTO", goto: "w2_bridge_before_003" },
+
+w2_bridge_before_003: {
+  id: "w2_bridge_before_003",
+  kind: "LINE",
+  convo: "bridge",
+  speaker: "てべ猫",
+  text: "「え、イッチ？」",
+  ui: {
+    bg: "BRIDGE_FIXED",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_bridge_before_003:GOTO": { id: "w2_bridge_before_003:GOTO", kind: "GOTO", goto: "w2_prebattle_004" },
+
+w2_prebattle_004: {
+  id: "w2_prebattle_004",
+  kind: "EFFECT",
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
+  goto: "w2_deckbuild_004",
+},
+w2_deckbuild_004: {
+  id: "w2_deckbuild_004",
+  kind: "LINE",
+  convo: "deckbuild",
+  speaker: "ナレーション",
+  text: "",
+  ui: { bg: "BLACK" },
+  effects: [{ type: "OPEN_DECK_BUILD" }],
+},
+"w2_deckbuild_004:GOTO": { id: "w2_deckbuild_004:GOTO", kind: "GOTO", goto: "w2_battle_004" },
+
+w2_battle_004: {
+  id: "w2_battle_004",
+  kind: "BATTLE",
+  stageId: 33,
+  enemyId: "BRIDGE",
+  winGoto: "w2_bridge_after_001",
+  loseGoto: "w2_defeat_001",
+  reward: { cards: 3 },
+},
+
+// =========================
+// 橋（壊れた後）→ 森へ
+// =========================
+w2_bridge_after_001: {
+  id: "w2_bridge_after_001",
+  kind: "EFFECT",
+  effects: [
+    { type: "FADE_IN", ms: 600 },
+    { type: "PLAY_BGM", key: "BGM04" },
+    { type: "PLAY_SE", key: "SE23_COLLAPSE" }, 
+    { type: "WAIT", ms: 250 },
+  ],
+  goto: "w2_bridge_after_002",
+},
+
+w2_bridge_after_002: {
+  id: "w2_bridge_after_002",
+  kind: "LINE",
+  convo: "bridge_after",
+  speaker: "てべ猫",
+  text: "「橋、壊しちゃったーーー！」",
+  ui: {
+    bg: "BRIDGE_BROKEN", 
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_bridge_after_002:GOTO": { id: "w2_bridge_after_002:GOTO", kind: "GOTO", goto: "w2_bridge_after_003" },
+
+w2_bridge_after_003: {
+  id: "w2_bridge_after_003",
+  kind: "LINE",
+  convo: "bridge_after",
+  speaker: "ナレーション",
+  text: "これで追ってこれないだろ",
+  ui: {
+    bg: "BRIDGE_BROKEN",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_bridge_after_003:GOTO": { id: "w2_bridge_after_003:GOTO", kind: "GOTO", goto: "w2_bridge_after_004" },
+
+w2_bridge_after_004: {
+  id: "w2_bridge_after_004",
+  kind: "LINE",
+  convo: "bridge_after",
+  speaker: "てべ猫",
+  text: "「そうだけど……」",
+  ui: {
+    bg: "BRIDGE_BROKEN",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_bridge_after_004:GOTO": { id: "w2_bridge_after_004:GOTO", kind: "GOTO", goto: "w2_bridge_leave_fx" },
+
+w2_bridge_leave_fx: {
+  id: "w2_bridge_leave_fx",
+  kind: "EFFECT",
+  effects: [
+    { type: "PLAY_SE", key: "SE10_LEAVE" },
+    { type: "FADE_OUT", ms: 700 },
+    { type: "WAIT", ms: 200 },
+  ],
+  goto: "w2_forest_001",
+},
+
+// =========================
+// 森（洞穴）→ 盗賊（バトル５）
+// ※森はBGM①に切り替え
+// =========================
+w2_forest_001: {
+  id: "w2_forest_001",
+  kind: "EFFECT",
+  effects: [
+    { type: "PLAY_BGM", key: "BGM05" }, 
+    { type: "PLAY_SE", key: "SE04_RUN" },
+    { type: "WAIT", ms: 200 },
+  ],
+  goto: "w2_forest_002",
+},
+
+w2_forest_002: {
+  id: "w2_forest_002",
+  kind: "LINE",
+  convo: "forest",
+  speaker: "ナレーション",
+  text: "はぁ……はぁ……",
+  ui: {
+    bg: "FOREST_CAVE", 
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_forest_002:GOTO": { id: "w2_forest_002:GOTO", kind: "GOTO", goto: "w2_forest_0025" },
+
+w2_forest_0025: {
+  id: "w2_forest_0025",
+  kind: "LINE",
+  convo: "forest",
+  speaker: "ナレーション",
+  text: "ここまで来れば大丈夫だろ",
+  ui: {
+    bg: "FOREST_CAVE", 
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_forest_0025:GOTO": { id: "w2_forest_0025:GOTO", kind: "GOTO", goto: "w2_forest_003" },
+
+w2_forest_003: {
+  id: "w2_forest_003",
+  kind: "LINE",
+  convo: "forest",
+  speaker: "てべ猫",
+  text: "　　　　「もうめちゃくちゃだよ……\n　　　　イッチに魔王を倒させるシナリオが、どうしてくれんのさ！」",
+  ui: {
+    bg: "FOREST_CAVE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_forest_003:GOTO": { id: "w2_forest_003:GOTO", kind: "GOTO", goto: "w2_forest_004" },
+
+w2_forest_004: {
+  id: "w2_forest_004",
+  kind: "LINE",
+  convo: "forest",
+  speaker: "ナレーション",
+  text: "倒させるって、お前……。人を使ってなにさせるつもりだよ……",
+  ui: {
+    bg: "FOREST_CAVE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_forest_004:GOTO": { id: "w2_forest_004:GOTO", kind: "GOTO", goto: "w2_forest_0045" },
+
+w2_forest_0045: {
+  id: "w2_forest_0045",
+  kind: "LINE",
+  convo: "forest",
+  speaker: "ナレーション",
+  text: "あれ？ ちょっと待って。ここって……",
+  ui: {
+    bg: "FOREST_CAVE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_forest_0045:GOTO": { id: "w2_forest_0045:GOTO", kind: "GOTO", goto: "w2_forest_005" },
+
+w2_forest_005: {
+  id: "w2_forest_005",
+  kind: "LINE",
+  convo: "forest",
+  speaker: "てべ猫",
+  text: "「どうしたの、イッチ？」",
+  ui: {
+    bg: "FOREST_CAVE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_forest_005:GOTO": { id: "w2_forest_005:GOTO", kind: "GOTO", goto: "w2_forest_006" },
+
+w2_forest_006: {
+  id: "w2_forest_006",
+  kind: "LINE",
+  convo: "forest",
+  speaker: "ナレーション",
+  text: "盗賊のアジトだったって聞いた気がするんだけど……",
+  ui: {
+    bg: "FOREST_CAVE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_forest_006:GOTO": { id: "w2_forest_006:GOTO", kind: "GOTO", goto: "w2_forest_007" },
+
+w2_forest_007: {
+  id: "w2_forest_007",
+  kind: "LINE",
+  convo: "forest",
+  speaker: "てべ猫",
+  text: "　　　　　　「そうだよ。よく知ってるね。\n　　　　　　こんなとこにいたら盗賊に襲われちゃうよ」",
+  ui: {
+    bg: "FOREST_CAVE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+  },
+},
+"w2_forest_007:GOTO": { id: "w2_forest_007:GOTO", kind: "GOTO", goto: "w2_forest_bandit_enter_fx" },
+
+w2_forest_bandit_enter_fx: {
+  id: "w2_forest_bandit_enter_fx",
+  kind: "EFFECT",
+  effects: [
+    { type: "PLAY_SE", key: "SE21_THUD" }, 
+    { type: "WAIT", ms: 200 },
+  ],
+  goto: "w2_forest_008",
+},
+
+w2_forest_008: {
+  id: "w2_forest_008",
+  kind: "LINE",
+  convo: "forest",
+  speaker: "盗賊",
+  text: "「おい、お前ら！ 何者だ！？」",
+  ui: {
+    bg: "FOREST_CAVE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "盗賊",
+    centerRight: 0,
+    rightScale: 1.0,
+    rightY: -110,
+    rightWidthPct: 52,
+  },
+},
+"w2_forest_008:GOTO": { id: "w2_forest_008:GOTO", kind: "GOTO", goto: "w2_forest_009" },
+
+w2_forest_009: {
+  id: "w2_forest_009",
+  kind: "LINE",
+  convo: "forest",
+  speaker: "てべ猫",
+  text: "「出たーーー！」",
+  ui: {
+    bg: "FOREST_CAVE",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "盗賊",
+    centerRight: 0,
+    rightScale: 1.0,
+    rightY: -110,
+    rightWidthPct: 52,
+  },
+},
+"w2_forest_009:GOTO": { id: "w2_forest_009:GOTO", kind: "GOTO", goto: "w2_prebattle_005" },
+
+w2_prebattle_005: {
+  id: "w2_prebattle_005",
+  kind: "EFFECT",
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
+  goto: "w2_deckbuild_005",
+},
+w2_deckbuild_005: {
+  id: "w2_deckbuild_005",
+  kind: "LINE",
+  convo: "deckbuild",
+  speaker: "ナレーション",
+  text: "",
+  ui: { bg: "BLACK" },
+  effects: [{ type: "OPEN_DECK_BUILD" }],
+},
+"w2_deckbuild_005:GOTO": { id: "w2_deckbuild_005:GOTO", kind: "GOTO", goto: "w2_battle_005" },
+
+w2_battle_005: {
+  id: "w2_battle_005",
+  kind: "BATTLE",
+  stageId: 34,
+  enemyId: "BANDIT", 
+  winGoto: "w2_after_b5_001",
+  loseGoto: "w2_defeat_001",
+  reward: { cards: 3 },
+},
+
+w2_after_b5_001: {
+  id: "w2_after_b5_001",
+  kind: "EFFECT",
+  effects: [
+    { type: "FADE_IN", ms: 700 },
+    { type: "PLAY_BGM", key: "BGM01" },
+  ],
+  goto: "w2_after_b5_002",
+},
+
+
+
+
 
 w2_back_to_title_from_yes: {
   id: "w2_back_to_title_from_yes",

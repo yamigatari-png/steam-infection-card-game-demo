@@ -304,9 +304,61 @@ export const STAGES: Stage[] = [
   },
 
 
+{
+    id: 30,
+    name: "General",
+    bg: "/stages/stage-30.png",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/king.png",
+    oppName: "王",
+    aiLevel: 27,
+    enemyDeckId: "FORMER_KING",
+  },
+{
+    id: 31,
+    name: "General",
+    bg: "/stages/stage-1.png",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/soldierB.png",
+    oppName: "兵士B",
+    aiLevel: 29,
+    enemyDeckId: "soldierB",
+  },
+  {
+    id: 32,
+    name: "General",
+    bg: "/stages/stage-2.png",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/soldierC.png",
+    oppName: "兵士C",
+    aiLevel: 30,
+    enemyDeckId: "soldierC",
+  },
+{
+    id: 33,
+    name: "General",
+    bg: "/stages/stage-31.png",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/BRIDGE.png",
+    oppName: "橋",
+    aiLevel: 31,
+    enemyDeckId: "BRIDGE",
+  },
+{
+    id: 34,
+    name: "General",
+    bg: "/stages/stage-31.png",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/BANDIT.png",
+    oppName: "盗賊",
+    aiLevel: 32,
+    enemyDeckId: "BANDIT",
+  },
 
 
-  
+
+
+
 ];
 
 // ★ stageId（= Stage.id）で引く

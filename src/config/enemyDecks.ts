@@ -607,6 +607,90 @@ MAOU: {
     "ASSIST_HAND_WASHING", // ← 40枚目
   ],
 },
+soldierB: {
+  name: "soldierB",
+  ids: [
+    // これも一旦流用（後で差別化）
+    "BFRAG","BFRAG","BFRAG",
+    "SAUR","SAUR","SAUR",
+    "ECOLI","ECOLI","ECOLI",
+    "KLEB","KLEB","KLEB",
+    "MYCO","MYCO","MYCO",
+    "CAND","CAND","CAND",
+    "ENTERO","ENTERO","ENTERO",
+    "SERR","SERR","SERR",
+    "PROT","PROT","PROT",
+    "FLU","LIST","LIST","LIST",
+    "AMP","CTRX",
+    "SEV_ABSCESS","SEV_ABSCESS","SEV_ESBL",
+    "SEV_BACTEREMIA_SIMPLE",
+    "VACCINE_SPN","ASSIST_PROLONGED_HOSP",
+    "ASSIST_HAND_WASHING", // ← 40枚目
+  ],
+},
+soldierC: {
+  name: "soldierC",
+  ids: [
+    // これも一旦流用（後で差別化）
+    "BFRAG","BFRAG","BFRAG",
+    "SAUR","SAUR","SAUR",
+    "ECOLI","ECOLI","ECOLI",
+    "KLEB","KLEB","KLEB",
+    "MYCO","MYCO","MYCO",
+    "CAND","CAND","CAND",
+    "ENTERO","ENTERO","ENTERO",
+    "SERR","SERR","SERR",
+    "PROT","PROT","PROT",
+    "FLU","LIST","LIST","LIST",
+    "AMP","CTRX",
+    "SEV_ABSCESS","SEV_ABSCESS","SEV_ESBL",
+    "SEV_BACTEREMIA_SIMPLE",
+    "VACCINE_SPN","ASSIST_PROLONGED_HOSP",
+    "ASSIST_HAND_WASHING", // ← 40枚目
+  ],
+},
+BRIDGE: {
+  name: "BRIDGE",
+  ids: [
+    // これも一旦流用（後で差別化）
+    "BFRAG","BFRAG","BFRAG",
+    "SAUR","SAUR","SAUR",
+    "ECOLI","ECOLI","ECOLI",
+    "KLEB","KLEB","KLEB",
+    "MYCO","MYCO","MYCO",
+    "CAND","CAND","CAND",
+    "ENTERO","ENTERO","ENTERO",
+    "SERR","SERR","SERR",
+    "PROT","PROT","PROT",
+    "FLU","LIST","LIST","LIST",
+    "AMP","CTRX",
+    "SEV_ABSCESS","SEV_ABSCESS","SEV_ESBL",
+    "SEV_BACTEREMIA_SIMPLE",
+    "VACCINE_SPN","ASSIST_PROLONGED_HOSP",
+    "ASSIST_HAND_WASHING", // ← 40枚目
+  ],
+},
+BANDIT: {
+  name: "BANDIT",
+  ids: [
+    // これも一旦流用（後で差別化）
+    "BFRAG","BFRAG","BFRAG",
+    "SAUR","SAUR","SAUR",
+    "ECOLI","ECOLI","ECOLI",
+    "KLEB","KLEB","KLEB",
+    "MYCO","MYCO","MYCO",
+    "CAND","CAND","CAND",
+    "ENTERO","ENTERO","ENTERO",
+    "SERR","SERR","SERR",
+    "PROT","PROT","PROT",
+    "FLU","LIST","LIST","LIST",
+    "AMP","CTRX",
+    "SEV_ABSCESS","SEV_ABSCESS","SEV_ESBL",
+    "SEV_BACTEREMIA_SIMPLE",
+    "VACCINE_SPN","ASSIST_PROLONGED_HOSP",
+    "ASSIST_HAND_WASHING", // ← 40枚目
+  ],
+},
 
 
 

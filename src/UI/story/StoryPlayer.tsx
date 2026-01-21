@@ -351,6 +351,7 @@ export function StoryPlayer(props: {
   onGoTitle: () => void;
   onStopBgm?: () => void;
   onStoryReward?: (reward: { kind: "SPECIAL_CARD"; cardId: string; once?: boolean }) => void;
+  onJumpStory?: (to: "WEEK1" | "WEEK2", nodeId: string, opts?: { bumpLoop?: boolean }) => void;
 }) {
   const active = props.active !== false; 
   const bgmRef = React.useRef<HTMLAudioElement | null>(null);
@@ -760,6 +761,21 @@ const unlockAudio = async () => {
 };
 
   const [state, setState] = useState<StoryState>(() => {
+
+  // ★ジャンプ要求があれば最優先で適用
+try {
+  const raw = localStorage.getItem("icg_story_jump_v1");
+  if (raw) {
+    const j = JSON.parse(raw);
+    if (j?.to === props.storyId && typeof j?.nodeId === "string") {
+      if ((graph.nodes as any)[j.nodeId]) {
+        localStorage.removeItem("icg_story_jump_v1"); // ★1回使ったら消す
+        return createInitialState(props.storyId, j.nodeId, props.loopCount);
+      }
+    }
+  }
+} catch {}
+
   const saved = loadStoryState(props.storyId);
 
   // ✅ saved が同じストーリーでも nodeId が不整合なら捨てる
@@ -838,7 +854,7 @@ return stepUntilRenderable(graph, s0, () => {});
 const resetToStart = () => {
   clearStoryState(props.storyId);
  // localStorage を消す（あなたの storyStorage 実装に依存）
-  setState(createInitialState(props.storyId, graph.start, props.loopCount));
+  setState(stepUntilRenderable(graph, createInitialState(props.storyId, graph.start, props.loopCount), () => {}));
 };
 
   const currentNode: StoryNode | undefined = useMemo(() => {
@@ -1332,8 +1348,22 @@ if (currentNode.kind === "END") {
   playTapSE();
   await unlockAudio(); // ★追加：CHOICEでも音を解禁する
 
-  const next = applyChoice(graph, state, currentNode.id, idx);
-  setState(next);
+  const opt = currentNode.options[idx];
+
+if (opt?.gotoStoryId) {
+  // ★別週へジャンプ（WEEK1/WEEK2の切替が必要）
+  // ストレージも混ざると事故るので、ここでセーブは消すのが安全
+  clearStoryState(props.storyId);
+
+  // 任意：フラグ引き継ぎたいならここで扱う（今回は不要なら捨ててOK）
+  props.onJumpStory?.(opt.gotoStoryId, opt.goto, { bumpLoop: opt.gotoStoryId === "WEEK1" });
+
+  return;
+}
+
+// ★同一週内の通常分岐
+const next = applyChoice(graph, state, currentNode.id, idx);
+setState(next);
 }}
 >
   {o.label}

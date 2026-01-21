@@ -41,7 +41,11 @@ export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {
   "メイドのモンスター":"メイドのモンスター",
   "魔王":"魔王",
   "元王":"王",
+  "王2":"王",
   "てべ猫右":"てべ猫",
+  "兵士B":"兵士B",
+  "兵士C":"兵士C",
+  "盗賊":"盗賊",
 };
 
 // public/ 配下は /assets/... で参照できる
@@ -49,6 +53,7 @@ export const SPEAKER_PORTRAIT: Partial<Record<Speaker, string>> = {
   "てべ猫": "/assets/storyavatars/tebeneko.png",
   "王": "/assets/storyavatars/king.png",
   "王1": "/assets/storyavatars/king1.png",
+  "王2": "/assets/storyavatars/king2.png",
   "先輩": "/assets/storyavatars/senpai.png",
   "兵士A": "/assets/storyavatars/soldierA.png",
   "元兵士１": "/assets/storyavatars/ex-soldier1.png",
@@ -85,6 +90,9 @@ export const SPEAKER_PORTRAIT: Partial<Record<Speaker, string>> = {
   "魔王": "/assets/storyavatars/MAOU.png",
   "元王": "/assets/storyavatars/FORMER_KING.png",
   "てべ猫右": "/assets/storyavatars/tebenekoRt.png",
+  "兵士B": "/assets/storyavatars/soldierB.png",
+  "兵士C": "/assets/storyavatars/soldierC.png",
+  "盗賊": "/assets/storyavatars/BANDIT.png",
 };
 
 export function getPortrait(s?: Speaker): string | null {

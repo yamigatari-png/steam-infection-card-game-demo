@@ -1769,6 +1769,11 @@ const [loopCount, setLoopCount] = useState<number>(() => {
   return Number.isFinite(n) ? n : 0;
 });
 
+// Ctrl+F: LOOPCOUNT_PERSIST
+useEffect(() => {
+  try { localStorage.setItem(LS_LOOP_COUNT, String(loopCount ?? 0)); } catch {}
+}, [loopCount]);
+
 // Ctrl+F: STORY_RESET_KEY
 const [storyResetKey, setStoryResetKey] = useState<number>(0);
 
@@ -6908,14 +6913,27 @@ onClick={() => {
     active={mode === "STORY"}   // ★これが重要
     onStartBattle={onStartBattleFromStory}
     onEndTo={(to) => {
-      if (to === "KARTEKO" && storyId === "WEEK1") {
-        setStoryResetKey(k => k + 1);
-        setStoryId("WEEK2");
-        setMode("STORY");
-        return;
-      }
-      setMode(to);
-    }}
+  // ✅ WEEK1のEND→TITLEは「ループ進行」：loopCountを+1
+  if (to === "TITLE" && storyId === "WEEK1") {
+    setLoopCount(prev => {
+      const next = prev + 1;
+      try { localStorage.setItem(LS_LOOP_COUNT, String(next)); } catch {}
+      return next;
+    });
+    setMode("TITLE");
+    return;
+  }
+
+  // 既存：カルテ庫へ飛ぶ導線（WEEK1→WEEK2に切替）
+  if (to === "KARTEKO" && storyId === "WEEK1") {
+    setStoryResetKey(k => k + 1);
+    setStoryId("WEEK2");
+    setMode("STORY");
+    return;
+  }
+
+  setMode(to);
+}}
     onOpenDeckBuild={() => setMode("DECKBUILD")}
     playerName={playerName}
     bgmVolume={bgmVolume}
@@ -6923,6 +6941,17 @@ onClick={() => {
     onGoTitle={() => setMode("TITLE")}
     onStopBgm={stopBgm}
     onStoryReward={onStoryReward}
+    onJumpStory={(to, nodeId, opts) => {
+  try {
+    localStorage.setItem("icg_story_jump_v1", JSON.stringify({ to, nodeId, bumpLoop: !!opts?.bumpLoop, t: Date.now() }));
+  } catch {}
+
+  if (opts?.bumpLoop) setLoopCount(v => v + 1);
+
+  setStoryResetKey(k => k + 1); // ★これ入れる（超重要）
+  setStoryId(to);
+  setMode("STORY");
+}}
   />
 </div>
 

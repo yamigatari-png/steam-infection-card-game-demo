@@ -1,27 +1,23 @@
-/* === Tailwind v4: これだけでOK === */
+/* === Tailwind v4 === */
 @import "tailwindcss";
 
-/* ここからは任意の微調整（必要最低限） */
+/* ===== 基本 ===== */
 html, body {
-  background: black;
+  margin: 0;
+  background: #000;
   overflow: hidden;
 }
 
 body {
-  margin: 0;
-  /* 画面を中央固定してしまう旧CSSを撤去して、アプリ全体を伸ばせるようにする */
-  /* place-items: center; ← これがUI崩れの主因なので削除 */
-  /* 共有の下地色（お好みで）： */
-  background-color: #f8fafc; /* = tailwindのslate-50 に近い */
-  color: #0f172a; /* = slate-900 に近い */
+  color: #0f172a;
 }
 
-/* Tailwindを使うので、ボタン見た目はユーティリティで作るのが基本。
-   ただしブラウザ初期値に合わせたいなら最低限のリセットだけ。 */
+/* ボタンは最低限 */
 button {
   font: inherit;
 }
 
+/* ===== エフェクト（あなたの既存を残す） ===== */
 @keyframes hit-shake-left {
   0%   { transform: translateX(0); }
   20%  { transform: translateX(-8px); }
@@ -53,25 +49,17 @@ button {
 }
 
 @keyframes cure-pop {
-  0% {
-    transform: scale(0.9);
-    opacity: 0;
-  }
-  30% {
-    transform: scale(1.1);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 0;
-  }
+  0% { transform: scale(0.9); opacity: 0; }
+  30% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
 }
-/* ===== スマホ横画面・縦横比固定・黒帯 ===== */
 
+/* ===== Fit（全部見せる）レターボックス ===== */
+/* 画面全体を黒で埋めて、真ん中にゲームを置く */
 #viewport {
   position: fixed;
   inset: 0;
-  background: black;
+  background: #000;
 
   display: flex;
   align-items: center;
@@ -80,38 +68,10 @@ button {
   overflow: hidden;
 }
 
-/* ゲーム本体：横画面 16:9 固定 */
-#game-root {
-  width: 100vw;
-  height: calc(100vw * 9 / 16);
-
-  max-height: 100vh;
-  max-width: calc(100vh * 16 / 9);
-
-  background: black;
-}
-
-/* ============================
-   Mobile: 固定アスペクトで全体を収める
-   余白は黒（レターボックス）
-============================ */
-
-/* 画面全体を黒で埋める（余白用） */
-#viewport {
-  position: fixed;
-  inset: 0;
-  background: #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* ここが「ゲーム本体」。基準サイズを決めて、それを等倍縮小する */
+/* ゲーム本体：基準サイズをJSでscaleして縮小する */
 #game-root {
   width: 2208px;
   height: 1242px;
   overflow: hidden;
   transform-origin: center center;
 }
-
-/* JSから scale を入れるので、CSS側は何もしない */

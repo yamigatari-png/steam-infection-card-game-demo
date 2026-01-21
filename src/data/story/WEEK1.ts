@@ -46,7 +46,6 @@ const WEEK1: StoryGraph = {
       ui: { bg: "HOSP_EXT" },
       effects: [
         { type: "PLAY_BGM", key: "BGM01" },
-        { type: "PLAY_SE", key: "SE32_HOSP_FRONT" }, // 病院前（あなたのSE㉜想定）
         { type: "FADE_IN", ms: 1000 },
       ],
     },
@@ -918,7 +917,7 @@ w1_opening_title: {
     w1_throne_prebattle_001: {
       id: "w1_throne_prebattle_001",
       kind: "EFFECT",
-      effects: [{ type: "STOP_BGM" }, { type: "PLAY_SE", key: "SE12_PREBATTLE" }],
+      effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
       goto: "w1_tutorial_001",
     },
 
@@ -1137,6 +1136,53 @@ w1_end_title_001: {
       },
     },
     "w1_after_b1_006:GOTO": { id: "w1_after_b1_006:GOTO", kind: "GOTO", goto: "w1_throne_soldier_enter_001" },
+
+ //WEEK2からの分岐
+    w1_after_b1_0060: {
+      id: "w1_after_b1_0060",
+      kind: "LINE",
+      convo: "THRONE",
+      speaker: "王",
+      text:
+        "「おお！ やってくれるか！」",
+      ui: {
+        bg: "THRONE",
+        left: "てべ猫",
+        centerLeft: 0.1,
+        leftScale: 1.05,
+        leftY: -250,
+        leftWidthPct: 40,
+        right: "王",
+        centerRight: 0,
+        rightScale: 1,
+        rightY: -60,
+        rightWidthPct: 45,
+      },
+    },
+    "w1_after_b1_0060:GOTO": { id: "w1_after_b1_0060:GOTO", kind: "GOTO", goto: "w1_after_b1_0065" },
+
+    w1_after_b1_0065: {
+      id: "w1_after_b1_0065",
+      kind: "LINE",
+      convo: "THRONE",
+      speaker: "ナレーション",
+      text:
+        "いや、待って！ やっぱ無理！ 学会の準備しなきゃだから……",
+      ui: {
+        bg: "THRONE",
+        left: "てべ猫",
+        centerLeft: 0.1,
+        leftScale: 1.05,
+        leftY: -250,
+        leftWidthPct: 40,
+        right: "王",
+        centerRight: 0,
+        rightScale: 1,
+        rightY: -60,
+        rightWidthPct: 45,
+      },
+    },
+    "w1_after_b1_0065:GOTO": { id: "w1_after_b1_0065:GOTO", kind: "GOTO", goto: "w1_throne_soldier_enter_001"},
 
     // 兵士A登場：SE④（走る） + BGM④へ
     w1_throne_soldier_enter_001: {
@@ -1446,7 +1492,7 @@ w1_end_title_001: {
     w1_prebattle_002: {
       id: "w1_prebattle_002",
       kind: "EFFECT",
-      effects: [{ type: "STOP_BGM" },{ type: "PLAY_SE", key: "SE12_PREBATTLE" }],
+      effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
       goto: "w1_deckbuild_001",
     },
 
@@ -1878,7 +1924,7 @@ w1_castle_out_monster_002: {
 w1_prebattle_003: {
   id: "w1_prebattle_003",
   kind: "EFFECT",
-  effects: [{ type: "STOP_BGM" },{ type: "PLAY_SE", key: "SE12_PREBATTLE" }],
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
   goto: "w1_deckbuild_002",
 },
 
@@ -2187,7 +2233,7 @@ w1_castle_out2_013: {
     w1_prebattle_004: {
       id: "w1_prebattle_004",
       kind: "EFFECT",
-      effects: [{ type: "STOP_BGM" },{ type: "PLAY_SE", key: "SE12_PREBATTLE" }],
+      effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
       goto: "w1_deckbuild_003",
     },
 
@@ -2386,7 +2432,7 @@ w1_rescue_0025: {
     w1_prebattle_005: {
       id: "w1_prebattle_005",
       kind: "EFFECT",
-      effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" }],
+      effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
       goto: "w1_deckbuild_004",
     },
 
@@ -5701,7 +5747,7 @@ w1_temple_road_005: {
 w1_prebattle_018: {
   id: "w1_prebattle_018",
   kind: "EFFECT",
-  effects: [ { type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
   goto: "w1_deckbuild_018",
 },
 w1_deckbuild_018: {
@@ -6581,7 +6627,7 @@ w1_volcano_012: {
 w1_prebattle_020: {
   id: "w1_prebattle_020",
   kind: "EFFECT",
-  effects: [{ type: "STOP_BGM" }, { type: "PLAY_SE", key: "SE12_PREBATTLE" }],
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
   goto: "w1_deckbuild_020",
 },
 
@@ -6716,7 +6762,7 @@ w1_crater_006: {
 w1_prebattle_021: {
   id: "w1_prebattle_021",
   kind: "EFFECT",
-  effects: [{ type: "STOP_BGM" }, { type: "PLAY_SE", key: "SE12_PREBATTLE" }],
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
   goto: "w1_deckbuild_021",
 },
 w1_deckbuild_021: {
@@ -6764,7 +6810,7 @@ w1_after_b21_002: {
 w1_prebattle_022: {
   id: "w1_prebattle_022",
   kind: "EFFECT",
-  effects: [{ type: "STOP_BGM" }, { type: "PLAY_SE", key: "SE12_PREBATTLE" }],
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
   goto: "w1_deckbuild_022",
 },
 
