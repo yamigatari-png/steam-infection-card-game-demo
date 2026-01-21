@@ -37,6 +37,7 @@ export function StoryTextBox(props: {
   const wrapCols = props.wrapCols;
   const hideSpeakerLabel = props.hideSpeakerLabel ?? false;
   const scrollBody = props.scrollBody ?? true;
+  const [isMultiLine, setIsMultiLine] = useState(false);
 
   const wrapByCols = (t: string, cols: number) => {
     if (!cols || cols <= 0) return t;
@@ -80,18 +81,19 @@ export function StoryTextBox(props: {
   const dummyRef = useRef<HTMLDivElement | null>(null);
   const [textAlign, setTextAlign] = useState<"left" | "center">("left");
   const [fullBlockW, setFullBlockW] = useState<number>(0);
+  const [availW, setAvailW] = useState<number>(0); // ★本文エリアの実効幅
 
-  const baseTypeMs = props.typeMs ?? 45;
+  const baseTypeMs = props.typeMs ?? 8;
   const typingTimerRef = useRef<number | null>(null);
 
   // ★タイピング世代（古いtick混入を防ぐ）
   const typingRunIdRef = useRef(0);
 
   const extraWait = (ch: string) => {
-    if (ch === "。") return 220;
-    if (ch === "、") return 120;
-    if (ch === "\n") return 260;
-    if (ch === "！" || ch === "？") return 220;
+    if (ch === "。") return 120;
+    if (ch === "、") return 80;
+    if (ch === "\n") return 160;
+    if (ch === "！" || ch === "？") return 120;
     return 0;
   };
 
@@ -109,44 +111,43 @@ export function StoryTextBox(props: {
 
   // textAlign 判定
   useLayoutEffect(() => {
-    const el = bodyRef.current;
-    if (!el) return;
+  const el = bodyRef.current;
+  const d = dummyRef.current;
+  if (!el || !d) return;
 
-    const t = pages[page] ?? "";
+  const t = pages[page] ?? "";
 
-    // 明示改行があるなら左揃え固定
-    if (t.includes("\n")) {
-      setTextAlign("left");
-      return;
-    }
+  const measure = () => {
+    const bodyW = el.clientWidth;
+// ★引かない：paddingで引くので、ここでは生の幅を持つ
+const nextAvailW = Math.max(1, bodyW);
+setAvailW(nextAvailW);
 
-    const cs = window.getComputedStyle(el);
-    const padL = parseFloat(cs.paddingLeft || "0") || 0;
-    const padR = parseFloat(cs.paddingRight || "0") || 0;
-    const avail = Math.max(0, el.clientWidth - padL - padR);
+// dummyW は「文字そのものの幅」(padding抜き)
+const dummyW = d.scrollWidth;
+setFullBlockW(dummyW);
 
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+const hasManualNL = t.includes("\n");
+// ★1行判定も padding 分を足して比較する
+const requiredW = dummyW + Math.max(0, insetX) + 6;
+const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
 
-    const fw = cs.fontWeight || "400";
-    const ff = cs.fontFamily || "sans-serif";
-    ctx.font = `${fw} ${fontSize}px ${ff}`;
+    setTextAlign(fitsOneLine ? "center" : "left");
+    setIsMultiLine(!fitsOneLine);
+  };
 
-    const w = ctx.measureText(t).width;
+  // ★レイアウト確定後に測る
+  const raf = requestAnimationFrame(measure);
 
-    setTextAlign(w <= avail ? "center" : "left");
-  }, [page, pages, fontSize]);
+  // ★リサイズ・フォント反映で幅が変わるので監視
+  const ro = new ResizeObserver(() => measure());
+  ro.observe(el);
 
-  // 「中央寄せ時に位置固定」用：完成形ダミー幅
-  useLayoutEffect(() => {
-    requestAnimationFrame(() => {
-      const d = dummyRef.current;
-      if (!d) return;
-      const w = d.getBoundingClientRect().width;
-      if (Number.isFinite(w) && w > 0) setFullBlockW(w);
-    });
-  }, [page, pages, textAlign, fontSize, insetX]);
+  return () => {
+    cancelAnimationFrame(raf);
+    ro.disconnect();
+  };
+}, [page, pages, fontSize, lineHeight, insetX]);
 
   // ページが変わったらタイプ開始
   useEffect(() => {
@@ -294,7 +295,7 @@ export function StoryTextBox(props: {
       style={{
         margin: "0 24px 18px 24px",
         pointerEvents: "auto",
-        maxWidth: 1200,
+        maxWidth: 2208 - 300, //テキスト黒背景幅
         width: "100%",
         marginLeft: "auto",
         marginRight: "auto",
@@ -359,8 +360,8 @@ export function StoryTextBox(props: {
             whiteSpace: "pre-wrap",
             lineHeight,
             fontSize,
-            overflowWrap: "anywhere",
-            wordBreak: "break-word",
+            overflowWrap: "normal",
+            wordBreak: "normal",
             flex: 1,
             overflow: scrollBody ? "auto" : "hidden",
             textAlign: textAlign === "center" ? "center" : "left",
@@ -373,27 +374,55 @@ export function StoryTextBox(props: {
               display: "inline-block",
               paddingLeft: Math.max(0, insetX),
               paddingRight: 6,
+              whiteSpace: "pre",
+              overflowWrap: "normal",
+              wordBreak: "normal",
             }}
           >
             {pages[page] ?? ""}
           </div>
 
           <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-            <div
-              style={{
-                display: "inline-block",
-                paddingLeft: Math.max(0, insetX),
-                paddingRight: 6,
-                width: textAlign === "center" ? fullBlockW : "auto",
-                overflow: "hidden",
-                textAlign: "left",
-              }}
-            >
-              {visibleText}
-            </div>
-          </div>
-        </div>
+ <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+  {(() => {
+    const safeAvailW = Math.max(1, availW || 1);
+const requiredW = (fullBlockW || safeAvailW) + Math.max(0, insetX) + 6;
+// ★wrapper幅は「文字幅 + padding」で中央固定
+const blockW = Math.max(1, Math.min(requiredW, safeAvailW));
 
+    // 1行中央 or 2行以上（長い行を中央に見せたい）
+    const centerBlock = textAlign === "center" || isMultiLine;
+
+    return (
+      <div
+        style={{
+          width: centerBlock ? blockW : "100%",
+          marginLeft: centerBlock ? "auto" : 0,
+          marginRight: centerBlock ? "auto" : 0,
+        }}
+      >
+        <div
+          style={{
+            display: "block",
+            paddingLeft: Math.max(0, insetX),
+            paddingRight: 6,
+            width: "100%",
+            overflow: "hidden",
+            textAlign: "left",       // ★左からタイプ
+            whiteSpace: "pre-wrap",
+            overflowWrap: "normal",
+            wordBreak: "normal",
+          }}
+        >
+          {visibleText}
+        </div>
+      </div>
+    );
+  })()}
+</div>
+</div>
+
+        </div>
         <div
           style={{
             height: BTN_H,

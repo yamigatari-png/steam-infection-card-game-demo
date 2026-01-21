@@ -1427,7 +1427,7 @@ if (currentNode.kind === "LINE") {
             left: 12,
             right: 12,
             top: 64,
-            maxWidth: 1200,
+            maxWidth: 2208 - 600,
             marginLeft: "auto",
             marginRight: "auto",
             zIndex: 40,

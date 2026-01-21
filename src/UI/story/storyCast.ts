@@ -46,6 +46,8 @@ export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {
   "兵士B":"兵士B",
   "兵士C":"兵士C",
   "盗賊":"盗賊",
+  "勇者":"勇者",
+  "3匹のモンスター":"3匹のモンスター",
 };
 
 // public/ 配下は /assets/... で参照できる
@@ -93,6 +95,8 @@ export const SPEAKER_PORTRAIT: Partial<Record<Speaker, string>> = {
   "兵士B": "/assets/storyavatars/soldierB.png",
   "兵士C": "/assets/storyavatars/soldierC.png",
   "盗賊": "/assets/storyavatars/BANDIT.png",
+  "勇者": "/assets/storyavatars/HERO.png",
+  "3匹のモンスター": "/assets/storyavatars/3匹のモンスター.png",
 };
 
 export function getPortrait(s?: Speaker): string | null {

@@ -1,15 +1,65 @@
 /* === Tailwind v4 === */
 @import "tailwindcss";
 
-/* ===== 基本 ===== */
+/* ===== “テンプレCSS殺し” + 画面固定 ===== */
 html, body {
+  width: 100%;
+  height: 100%;
   margin: 0;
   background: #000;
   overflow: hidden;
+
+  /* ここが残ってると崩れる：念のため上書き */
+  display: block !important;
 }
 
-body {
-  color: #0f172a;
+/* iOS/Safariの100vh罠対策も含めて固定 */
+#viewport {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  overflow: hidden;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  /* 新しいViewport単位（対応ブラウザはこれが効く） */
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+
+  /* ノッチ分の安全域（必要なら） */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ゲーム本体：論理キャンバス（基準サイズ） */
+#game-root {
+  width: 2208px;
+  height: 1242px;
+  overflow: hidden;
+
+  /* transformで縮小する前提 */
+  transform-origin: center center;
+
+  /* 子のabsolute基準 */
+  position: relative;
+
+  /* 変な選択やズームの暴発を抑える */
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* Viteテンプレの #root 系が残ってたら確実に無効化 */
+#root {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: initial !important;
 }
 
 /* ボタンは最低限 */
@@ -26,7 +76,6 @@ button {
   80%  { transform: translateX(6px); }
   100% { transform: translateX(0); }
 }
-
 @keyframes hit-shake-right {
   0%   { transform: translateX(0); }
   20%  { transform: translateX(8px); }
@@ -35,44 +84,12 @@ button {
   80%  { transform: translateX(-6px); }
   100% { transform: translateX(0); }
 }
+.hit-shake-left { animation: hit-shake-left 0.4s ease-in-out; }
+.hit-shake-right { animation: hit-shake-right 0.4s ease-in-out; }
 
-.hit-shake-left {
-  animation: hit-shake-left 0.4s ease-in-out;
-}
-
-.hit-shake-right {
-  animation: hit-shake-right 0.4s ease-in-out;
-}
-
-.cure-pop {
-  animation: cure-pop 0.8s ease-out forwards;
-}
-
+.cure-pop { animation: cure-pop 0.8s ease-out forwards; }
 @keyframes cure-pop {
   0% { transform: scale(0.9); opacity: 0; }
   30% { transform: scale(1.1); opacity: 1; }
   100% { transform: scale(1); opacity: 0; }
-}
-
-/* ===== Fit（全部見せる）レターボックス ===== */
-/* 画面全体を黒で埋めて、真ん中にゲームを置く */
-#viewport {
-  position: fixed;
-  inset: 0;
-  background: #000;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  overflow: hidden;
-}
-
-/* ゲーム本体：基準サイズをJSでscaleして縮小する */
-#game-root {
-  width: 2208px;
-  height: 1242px;
-  overflow: hidden;
-  transform-origin: center center;
-  position: relative; /* ✅ 追加：中のabsolute基準を安定化 */
 }

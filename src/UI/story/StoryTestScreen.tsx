@@ -33,8 +33,7 @@ const playerName = "あなた";
     return (
       <div
         style={{
-          width: "100vw",
-          height: "100vh",
+          width: "100%", height: "100%",
           background: "#000",
           display: "flex",
           alignItems: "center",
@@ -51,7 +50,7 @@ const playerName = "あなた";
   }
 
   return (
-    <div style={{ width: "100vw", height: "100vh", background: "#000" }}>
+    <div style={{ width: "100%", height: "100%", background: "#000" }}>
 {mode === "STORY" ? (
   <StoryPlayer
     storyId="WEEK1"

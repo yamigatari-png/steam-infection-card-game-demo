@@ -44,6 +44,16 @@ const SE_UI_TAP   = asset("assets/se/UI_TAP.wav");
 const LS_AUDIO_UNLOCKED = "regulea_audio_unlocked_v1";
 const LS_ACTIVE_DECK_INDEX = "icg_active_deck_index_v1";
 
+// ===== Babel progress (end content) =====
+const LS_BABEL_PROGRESS = "icg_babel_progress_v1";
+const MAX_BABEL_FLOORS = 40;
+
+type BabelProgress = {
+  maxCleared: number;   // クリア済み最大階（0なら未クリア）
+  seenIntro: boolean;   // 開始セリフを見たか
+  seenOutro: boolean;   // 完走セリフを見たか
+};
+
 type AppMode =
   | "BOOT"
   | "TITLE"
@@ -1674,33 +1684,6 @@ class ErrorBoundary extends React.Component<
 }
 
 export default function App() {
-useEffect(() => {
-  const BASE_W = 812;
-  const BASE_H = 375;
-
-  const applyZoom = () => {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-
-    const scale = Math.min(vw / BASE_W, vh / BASE_H);
-
-    document.body.style.zoom = String(scale);
-    document.body.style.width = `${BASE_W}px`;
-    document.body.style.height = `${BASE_H}px`;
-
-    document.body.style.margin = "0";
-    document.body.style.position = "absolute";
-    document.body.style.left = "50%";
-    document.body.style.top = "50%";
-    document.body.style.transform = "translate(-50%, -50%)";
-    document.body.style.background = "black"; // ★黒帯
-  };
-
-  applyZoom();
-  window.addEventListener("resize", applyZoom);
-  return () => window.removeEventListener("resize", applyZoom);
-}, []);
-
   // Ctrl+F: PLAYER_NAME_STATE
 const [playerName, setPlayerName] = useState<string>(() => {
   return (localStorage.getItem(LS_PLAYER_NAME) ?? "").trim();
@@ -1757,6 +1740,33 @@ const setModeTrace = (next: AppMode, reason?: string) => {
 };
 
 const [battleSessionId, setBattleSessionId] = useState(0);
+
+// ===== BABEL state =====
+const [babelProgress, setBabelProgress] = useState<BabelProgress>(() => {
+  try {
+    const raw = localStorage.getItem(LS_BABEL_PROGRESS);
+    if (!raw) return { maxCleared: 0, seenIntro: false, seenOutro: false };
+    const j = JSON.parse(raw);
+    return {
+      maxCleared: Number(j?.maxCleared ?? 0) || 0,
+      seenIntro: !!j?.seenIntro,
+      seenOutro: !!j?.seenOutro,
+    };
+  } catch {
+    return { maxCleared: 0, seenIntro: false, seenOutro: false };
+  }
+});
+
+useEffect(() => {
+  try { localStorage.setItem(LS_BABEL_PROGRESS, JSON.stringify(babelProgress)); } catch {}
+}, [babelProgress]);
+
+type BabelDialogKind = null | "INTRO" | "OUTRO";
+const [babelDialog, setBabelDialog] = useState<BabelDialogKind>(null);
+
+// 直前に選んだ階と勝敗を保持（REWARD後に使う）
+const babelSelectedFloorRef = useRef<number>(1);
+const lastDidWinRef = useRef<boolean>(false);
 
   const [bgmUnlocked, setBgmUnlocked] = useState(false);
   // Ctrl+F: TITLE_REVEALED
@@ -1843,6 +1853,16 @@ const [activeStageId, setActiveStageId] = useState<number>(0);
 
 // ✅ バトルごとの強制再マウント用
 const [battleMountKey, setBattleMountKey] = useState<number>(0);
+
+// ===== BABEL enter: show intro once =====
+useEffect(() => {
+  if (mode !== "BABEL") return;
+
+  // 初回だけ INTRO
+  if (!babelProgress.seenIntro) {
+    setBabelDialog("INTRO");
+  }
+}, [mode, babelProgress.seenIntro]);
 
 /// Ctrl+F: TITLE_BGM
 useEffect(() => {
@@ -2009,6 +2029,36 @@ function continueWeek(sid: "WEEK1" | "WEEK2") {
   setMode("STORY");
 }
 
+function getBabelStageId(floor: number): number {
+  // ★ここはあなたの stage 設計に合わせて決める必要がある。
+  // まずは「2001〜2040」をバベル用ステージIDにする、という仮置きで動かす。
+  return 2000 + floor;
+}
+
+function startBattleFromBabel(floor: number) {
+  const f = Math.max(1, Math.min(MAX_BABEL_FLOORS, floor));
+  const maxUnlock = (babelProgress.maxCleared ?? 0) + 1;
+
+  // 未解放階は開始させない
+  if (f > maxUnlock) {
+    playUiTap(seVolume);
+    return;
+  }
+
+  babelSelectedFloorRef.current = f;
+
+  // ✅ 報酬後は BABEL に戻す（あなたの既存設計に合わせる）
+  rewardReturnRef.current = "BABEL";
+
+  const stageId = getBabelStageId(f);
+
+  setIntroBanner(`バベルの塔 ${f}F`);
+  setActiveStageId(stageId);
+  setBattleMountKey(k => k + 1);
+
+  setMode("BATTLE");
+}
+
 function startBattleFromKarteko(stageId: number) {
   if (pendingBattle) return;
 
@@ -2109,7 +2159,8 @@ const [battleResultWinner, setBattleResultWinner] = useState<Winner | null>(null
 const rewardWinnerRef = useRef<Winner | null>(null);
 
 // ✅ 報酬画面が終わるまで「どこへ戻るか」を保持
-const rewardReturnRef = useRef<"KARTEKO" | "STORY">("STORY");
+type RewardReturn = "KARTEKO" | "STORY" | "BABEL";
+const rewardReturnRef = useRef<RewardReturn>("STORY");
 
 // ✅ ストーリー導線の「勝敗」を報酬後に確実に返すためのバッファ
 const pendingStoryBattleOutcomeRef = useRef<{ didWin: boolean } | null>(null);
@@ -2305,7 +2356,11 @@ return picked.map((card: any) => ({
 // Ctrl+F: APPLY_REWARD
 // Ctrl+F: APPLY_REWARD
 function applyRewardsAndContinue() {
-  const goBack: AppMode = (rewardReturnRef.current === "KARTEKO") ? "KARTEKO" : "STORY";
+  const rr = rewardReturnRef.current;
+  const goBack: AppMode =
+    rr === "KARTEKO" ? "KARTEKO" :
+    rr === "BABEL"   ? "BABEL"   :
+    "STORY";
 
   // ✅ まず「didWin」を確実に決める（pendingが無くても winnerRef から復元）
   let didWin: boolean | null = null;
@@ -2344,7 +2399,7 @@ function applyRewardsAndContinue() {
       // ※ battleResolvedRef は立てない（未解決扱い）
     }
   } else {
-    // KARTEKO導線：Story cb は関係ないので掃除してOK
+    // KARTEKO/BABEL は Story cb 不要 → 掃除してOK
     pendingStoryBattleOutcomeRef.current = null;
     rewardWinnerRef.current = null;
     storyBattleResultCbRef.current = null;
@@ -2357,6 +2412,27 @@ function applyRewardsAndContinue() {
     for (const r of rewardCards) addOwnedCard(r.id, 1);
   }
   setRewardCards(null);
+
+  // ===== return to BABEL =====
+if (rewardReturnRef.current === "BABEL") {
+  const floor = babelSelectedFloorRef.current;
+  const didWin = lastDidWinRef.current === true;
+
+  if (didWin) {
+    setBabelProgress(prev => {
+      const nextMax = Math.max(prev.maxCleared ?? 0, floor);
+      return { ...prev, maxCleared: nextMax };
+    });
+
+    // 40F勝利でOUTRO（まだ見てない場合）
+    if (floor >= MAX_BABEL_FLOORS && !babelProgress.seenOutro) {
+      setBabelDialog("OUTRO");
+    }
+  }
+
+  setMode("BABEL");
+  return;
+}
 
   // ✅ 後始末（ここはあなたの既存方針を維持）
   rewardReturnRef.current = "STORY";
@@ -6369,6 +6445,8 @@ if (next.current === 0) {
 function handleBattleResult_STEP6(w: Winner) {
   const didWin = didPlayer0Win(w);
 
+  lastDidWinRef.current = didWin;
+
   // ① Story 側へ結果を返す（必ず一度だけ）
   const cb = battleResultCbRef.current;
   battleResultCbRef.current = null;
@@ -7291,6 +7369,83 @@ onBattle={() => {
       onBack={() => setMode("TITLE")}
       onSelectStage={(sid) => startBattleFromKarteko(sid)}
     />
+  </div>
+)}
+
+{mode === "BABEL" && (
+  <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "#000", color: "#fff", padding: 24 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+      <div style={{ fontSize: 36, fontWeight: 900 }}>バベルの塔</div>
+      <button style={btnStyle} onClick={() => setMode("TITLE")}>戻る</button>
+    </div>
+
+    <div style={{ opacity: 0.9, marginBottom: 14, fontSize: 22 }}>
+      解放：{Math.min((babelProgress.maxCleared ?? 0) + 1, MAX_BABEL_FLOORS)}F / {MAX_BABEL_FLOORS}F　
+      （クリア済み：{babelProgress.maxCleared ?? 0}F）
+    </div>
+
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+      {Array.from({ length: MAX_BABEL_FLOORS }, (_, i) => i + 1).map((f) => {
+        const unlocked = f <= (babelProgress.maxCleared ?? 0) + 1;
+        const cleared = f <= (babelProgress.maxCleared ?? 0);
+        return (
+          <button
+            key={f}
+            style={{
+              ...btnStyle,
+              width: 160,
+              fontSize: 28,
+              opacity: unlocked ? 1 : 0.35,
+              borderColor: cleared ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.18)",
+            }}
+            onClick={() => startBattleFromBabel(f)}
+          >
+            {f}F
+          </button>
+        );
+      })}
+    </div>
+  </div>
+)}
+{mode === "BABEL" && babelDialog && (
+  <div
+    onClick={() => {
+      if (babelDialog === "INTRO") {
+        setBabelProgress(p => ({ ...p, seenIntro: true }));
+      }
+      if (babelDialog === "OUTRO") {
+        setBabelProgress(p => ({ ...p, seenOutro: true }));
+      }
+      setBabelDialog(null);
+    }}
+    style={{
+      position: "absolute",
+      inset: 0,
+      zIndex: 13000,
+      background: "rgba(0,0,0,0.72)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      color: "#fff",
+      padding: 24,
+      cursor: "pointer",
+    }}
+  >
+    <div style={{ width: 920, fontSize: 34, fontWeight: 900, lineHeight: 1.6 }}>
+      {babelDialog === "INTRO" ? (
+        <>
+          <div style={{ marginBottom: 18 }}>てべ猫「よし、バベルの塔だ！」</div>
+          <div style={{ opacity: 0.9 }}>（低層の敵を連戦でなぎ倒して、頂上を目指せ）</div>
+          <div style={{ marginTop: 26, opacity: 0.75, fontSize: 22 }}>tap</div>
+        </>
+      ) : (
+        <>
+          <div style={{ marginBottom: 18 }}>てべ猫「……登り切った。これが、感染症の塔の終点か」</div>
+          <div style={{ opacity: 0.9 }}>（おめでとう。バベルの塔・完全制覇）</div>
+          <div style={{ marginTop: 26, opacity: 0.75, fontSize: 22 }}>tap</div>
+        </>
+      )}
+    </div>
   </div>
 )}
 

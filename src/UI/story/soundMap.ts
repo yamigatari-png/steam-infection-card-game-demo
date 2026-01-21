@@ -21,6 +21,7 @@ export const SE_MAP: Record<string, string> = {
   SE25_COINS: "/assets/se/SE25_COINS.wav",
   SE26_SHOT: "/assets/se/SE26_SHOT.wav",
   SE27_EXPLOSION: "/assets/se/SE27_EXPLOSION.wav",
+  SE28_SWORD_DRAW: "/assets/se/SE28_SWORD_DRAW.wav",
   SE30_RIVER: "/assets/se/SE30_RIVER.wav",
   SE23_COLLAPSE: "/assets/se/SE23_COLLAPSE.wav",
   SE36_MEOW: "/assets/se/SE36_MEOW.wav",

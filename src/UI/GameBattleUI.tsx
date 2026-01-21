@@ -22,7 +22,7 @@ const ORG_ICON_SRC: Record<string, string> = {
   "腸管": withBase("organs/腸管.png"),
   "肝胆道": withBase("organs/肝胆道.png"),
   "尿路": withBase("organs/尿路.png"),
-  "子宮・付属器": withBase("organs/子宮・付属器.png"),
+  "生殖器": withBase("organs/生殖器.png"),
 };
 
 /** 小さなカードサムネ（既存の CardThumb を置き換えてもOK） */

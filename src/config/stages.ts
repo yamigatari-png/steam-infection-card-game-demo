@@ -354,6 +354,16 @@ export const STAGES: Stage[] = [
     aiLevel: 32,
     enemyDeckId: "BANDIT",
   },
+{
+    id: 35,
+    name: "General",
+    bg: "/stages/stage-31.png",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/HERO.png",
+    oppName: "盗賊",
+    aiLevel: 33,
+    enemyDeckId: "HERO",
+  },
 
 
 
