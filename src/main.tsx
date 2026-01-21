@@ -13,24 +13,10 @@ function applyScale() {
   const vw = window.visualViewport?.width ?? window.innerWidth;
   const vh = window.visualViewport?.height ?? window.innerHeight;
 
-  // ✅ 縦持ち判定（ここが重要）
-  const isPortrait = vh > vw;
+  // ✅ Fit厳守（回転しない）
+  const scale = Math.min(vw / BASE_W, vh / BASE_H);
 
-  // 縦持ちは 90°回転して “横(16:9)” として扱う
-  // 回転後の見かけの幅/高さが入れ替わるので計算も入れ替える
-  const fitW = isPortrait ? vh : vw;
-  const fitH = isPortrait ? vw : vh;
-
-  const scale = Math.min(fitW / BASE_W, fitH / BASE_H);
-
-  if (isPortrait) {
-    // ✅ 90°回転 + Fit
-    // rotate(90deg) すると座標系が回るので translate で中央に戻す
-    game.style.transform = `rotate(90deg) scale(${scale})`;
-  } else {
-    // ✅ 通常 Fit
-    game.style.transform = `scale(${scale})`;
-  }
+  game.style.transform = `scale(${scale})`;
 }
 
 const el = document.getElementById("game-root");
@@ -41,8 +27,13 @@ if (!el) {
 }
 
 applyScale();
-window.addEventListener("resize", applyScale);
-window.addEventListener("orientationchange", applyScale);
-window.visualViewport?.addEventListener("resize", applyScale);
+
+// ✅ スマホは値の更新が遅れることがあるので rAF を噛ませて安定化
+const onResize = () => requestAnimationFrame(applyScale);
+
+window.addEventListener("resize", onResize);
+window.addEventListener("orientationchange", onResize);
+window.visualViewport?.addEventListener("resize", onResize);
+window.visualViewport?.addEventListener("scroll", onResize); // アドレスバー変動対策
 
 createRoot(el).render(<App />);

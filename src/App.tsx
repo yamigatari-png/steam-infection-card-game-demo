@@ -6888,7 +6888,7 @@ onClick={() => {
       padding: 24,
     }}
   >
-    <div style={{ width: "min(560px, 92vw)" }}>
+    <div style={{ width: 560 }}>
       <div style={{ fontSize: 50, fontWeight: 900, marginBottom: 10 }}>
         難易度「簡単」モードをONにしますか？
       </div>
@@ -6965,7 +6965,7 @@ onClick={() => {
 </div>
 
 {mode === "SETTINGS" && (
-  <div style={{ position:"fixed", inset:0, zIndex:11500, background:"rgba(0,0,0,0.92)", color:"#fff", padding:24 }}>
+  <div style={{ position:"absolute", inset:0, zIndex:11500, background:"rgba(0,0,0,0.92)", color:"#fff", padding:24 }}>
     <div style={{ width: 720, margin: "0 auto" }}>
       <div style={{ fontSize: 35, fontWeight: 900, marginBottom: 30 }}>設定</div>
 
@@ -7208,7 +7208,7 @@ onBattle={() => {
           >
     {/* ✅ 中身クリックで閉じないなら stopPropagation を入れるが、
         今回は「どこをタップしても次へ」なので入れない */}
-    <div style={{ width: "min(980px, 96vw)" }}>
+    <div style={{ width: 980 }}>
       <div
         style={{
           display: "flex",
@@ -7225,7 +7225,7 @@ onBattle={() => {
               style={{
                 position: "relative",
                 width: 280,
-                maxWidth: "70vw",
+                maxWidth: 720,
                 textAlign: "center",
               }}
             >

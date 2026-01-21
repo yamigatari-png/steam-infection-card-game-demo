@@ -2012,13 +2012,12 @@ w2_after_b5_001: {
 },
 
 
-w2_back_to_title_from_yes: {
-  id: "w2_back_to_title_from_yes",
+
+w2_end_002: {
+  id: "w2_end_002",
   kind: "END",
   endTo: "TITLE",
 },
-
-
     
   },
 };
