@@ -15,6 +15,7 @@ import { getPortrait } from "./storyCast";
 import { SE_MAP, BGM_MAP } from "./soundMap";
 import type { StoryEffect } from "../../logic/story/storyTypes";
 import { BG_IMAGE, type BgKey } from "../../logic/story/storyTypes";
+import type { StoryJumpOptions } from "../../logic/story/storyTypes";
 
 // ★中央FX（渦/手など）
 const CENTER_FX_IMAGE: Record<string, string> = {
@@ -351,7 +352,7 @@ export function StoryPlayer(props: {
   onGoTitle: () => void;
   onStopBgm?: () => void;
   onStoryReward?: (reward: { kind: "SPECIAL_CARD"; cardId: string; once?: boolean }) => void;
-  onJumpStory?: (to: "WEEK1" | "WEEK2", nodeId: string, opts?: { bumpLoop?: boolean }) => void;
+  onJumpStory?: (to: "WEEK1" | "WEEK2", nodeId: string, opts?: StoryJumpOptions) => void;
 }) {
   const active = props.active !== false; 
   const bgmRef = React.useRef<HTMLAudioElement | null>(null);
@@ -762,7 +763,7 @@ const unlockAudio = async () => {
 
   const [state, setState] = useState<StoryState>(() => {
 
-  // ★ジャンプ要求があれば最優先で適用
+  // ★ジャンプ要求があれば最優先で適用（carry も flags に混ぜる）
 try {
   const raw = localStorage.getItem("icg_story_jump_v1");
   if (raw) {
@@ -770,7 +771,16 @@ try {
     if (j?.to === props.storyId && typeof j?.nodeId === "string") {
       if ((graph.nodes as any)[j.nodeId]) {
         localStorage.removeItem("icg_story_jump_v1"); // ★1回使ったら消す
-        return createInitialState(props.storyId, j.nodeId, props.loopCount);
+
+        const base = createInitialState(props.storyId, j.nodeId, props.loopCount);
+
+        // ★carry を state に埋め込む（型が厳しいなら any でOK）
+        if (j?.carry && typeof j.carry === "object") {
+          (base as any).flags = { ...((base as any).flags ?? {}), ...j.carry };
+        }
+
+        // ★GOTO開始などに備えて renderable まで踏む
+        return stepUntilRenderable(graph, base, () => {});
       }
     }
   }
@@ -860,6 +870,35 @@ const resetToStart = () => {
   const currentNode: StoryNode | undefined = useMemo(() => {
     return graph.nodes[state.nodeId];
   }, [graph.nodes, state.nodeId]);
+
+  // =========================
+// Ctrl+F: WEEK2_RETURN_AFTER_WEEK1_ENDING
+// WEEK2経由フラグが立っていたら、WEEK1のエンド後文を出さずにWEEK2へ戻す
+// =========================
+useEffect(() => {
+  if (!active) return;
+  if (!currentNode) return;
+
+  // ★ここが「WEEK1の最後の文章ノード」
+  if (props.storyId === "WEEK1" && currentNode.id === "w1_after_b29_ending_002") {
+    const fromW2 = !!(state as any)?.flags?.fromWeek2FinalChoice;
+    if (!fromW2) return;
+
+    // ★無限ループ防止：このフラグを落としてから飛ぶ
+    const nextState = {
+      ...(state as any),
+      flags: { ...(((state as any).flags) ?? {}), fromWeek2FinalChoice: false },
+    };
+
+    setState(nextState);
+    try { saveStoryState(nextState); } catch {}
+
+    // ★WEEK2の選択肢に戻す（UIボタン追加なし）
+    props.onJumpStory?.("WEEK2", "w2_choice_final_001");
+  }
+  // currentNode.id の変化で反応させる
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [active, currentNode?.id]);
 
   // ====== NEXT / SKIP はここ（LINEブロックの外）に置く ======
 
@@ -1355,9 +1394,11 @@ if (opt?.gotoStoryId) {
   // ストレージも混ざると事故るので、ここでセーブは消すのが安全
   clearStoryState(props.storyId);
 
-  // 任意：フラグ引き継ぎたいならここで扱う（今回は不要なら捨ててOK）
-  props.onJumpStory?.(opt.gotoStoryId, opt.goto, { bumpLoop: opt.gotoStoryId === "WEEK1" });
-
+  // フラグ引き継ぎたいならここで扱う（今回は不要なら捨ててOK）
+  props.onJumpStory?.(opt.gotoStoryId, opt.goto, {
+  bumpLoop: opt.gotoStoryId === "WEEK1",
+  carry: opt.carry ?? null,
+});
   return;
 }
 

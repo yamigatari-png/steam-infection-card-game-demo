@@ -329,7 +329,7 @@ const WEEK1: StoryGraph = {
       text: "（ニャー…）",
       ui: { bg: "CORRIDOR", left: "てべ猫",
         centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40,},
-      effects: [{ type: "PLAY_SE", key: "SE36_MEOW" }], // あなたのSE㊱
+      effects: [{ type: "PLAY_SE", key: "SE36_MEOW" }],
     },
     "w1_corridor_007:GOTO": { id: "w1_corridor_007:GOTO", kind: "GOTO", goto: "w1_corridor_008" },
 
@@ -497,7 +497,7 @@ w1_opening_title: {
     bg: "OPENING",
 
     // ★ タイトル画像（貼り付け用）
-    titleImage: "/assets/ui/title/opening_title.png",
+    titleImage: "/assets/ui/title_logo.webp",
 
     // ★ 表示調整（任意）
     titleWidthPct: 78,        // 画面幅に対する割合
@@ -2450,8 +2450,8 @@ w1_deckbuild_004: {
 w1_battle_004: {
   id: "w1_battle_004",
   kind: "BATTLE",
-  stageId: 4, // ★バトル５のステージ番号に合わせて調整
-  enemyId: "FORMER_SOLDIER_3", // ★実IDに合わせて
+  stageId: 4,
+  enemyId: "FORMER_SOLDIER_3", 
   winGoto: "w1_after_b5_001",
   loseGoto: "w1_defeat_001",
   reward: { cards: 3 },
@@ -2651,8 +2651,8 @@ w1_deckbuild_005: {
 w1_battle_005: {
   id: "w1_battle_005",
   kind: "BATTLE",
-  stageId: 5, // ★バトル６のステージ番号に合わせて調整
-  enemyId: "FORMER_PRIEST", // ★実IDに合わせて
+  stageId: 5, 
+  enemyId: "FORMER_PRIEST", 
   winGoto: "w1_after_b6_001",
   loseGoto: "w1_defeat_001",
   reward: { cards: 3 },
@@ -4813,15 +4813,13 @@ w1_battle_014: {
   id: "w1_battle_014",
   kind: "BATTLE",
   stageId: 13,
-  enemyId: "FORMER_DESERT_TRIBESMAN", // 元砂漠の民（実IDに置換）
+  enemyId: "FORMER_DESERT_TRIBESMAN", 
   winGoto: "w1_porttown_street_001",
   loseGoto: "w1_defeat_001",
   reward: { cards: 3 },
 },
 
-/** =========================
- *  港町・街並み（報酬→商人退場→港が騒がしい）
- * ========================= */
+// 港町・街並み
 w1_porttown_street_001: {
   id: "w1_porttown_street_001",
   kind: "LINE",
@@ -4899,7 +4897,7 @@ w1_money_shot_001: {
   speaker: "ナレーション",
   text: "報酬を受け取った",
   ui: { bg: "MONEY_IN_PALM" },
-  effects: [{ type: "PLAY_SE", key: "SE25_COINS" }], // チャリン
+  effects: [{ type: "PLAY_SE", key: "SE25_COINS" }], 
 },
 "w1_money_shot_001:GOTO": { id: "w1_money_shot_001:GOTO", kind: "GOTO", goto: "w1_porttown_street_007" },
 
@@ -4940,7 +4938,7 @@ w1_porttown_street_010: {
   speaker: "ナレーション",
   text: "",
   ui: { bg: "PORT_TOWN_STREET", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40 },
-  effects: [{ type: "PLAY_SE", key: "SE10_LEAVE" }], // 去る（商人フレームアウト）
+  effects: [{ type: "PLAY_SE", key: "SE10_LEAVE" }], 
 },
 "w1_porttown_street_010:GOTO": { id: "w1_porttown_street_010:GOTO", kind: "GOTO", goto: "w1_porttown_street_011" },
 
@@ -5006,9 +5004,7 @@ w1_to_dock_001: {
   goto: "w1_dock_001",
 },
 
-/** =========================
- *  港町・船着き場（元海賊→バトル15→会話→フェードアウト）
- * ========================= */
+// 港町・船着き場
 w1_dock_001: {
   id: "w1_dock_001",
   kind: "LINE",
@@ -5362,9 +5358,7 @@ w1_after_b15_fadeout_001: {
   goto: "w1_wasteland_001",
 },
 
-/** =========================
- * 荒野 → バトル16（元砂漠の冒険者）
- * ========================= */
+//荒野 
 w1_wasteland_001: {
   id: "w1_wasteland_001",
   kind: "LINE",
@@ -5478,15 +5472,13 @@ w1_battle_016: {
   id: "w1_battle_016",
   kind: "BATTLE",
   stageId: 15,
-  enemyId: "FORMER_DESERT_ADVENTURER", // 実IDに置換
+  enemyId: "FORMER_DESERT_ADVENTURER", 
   winGoto: "w1_rock_001",
   loseGoto: "w1_defeat_001",
   reward: { cards: 3 },
 },
 
-/** =========================
- * 岩の景色
- * ========================= */
+//岩場
 w1_rock_001: {
   id: "w1_rock_001",
   kind: "LINE",
@@ -5555,9 +5547,7 @@ w1_rock_006: {
   goto: "w1_temple_far_001",
 },
 
-/** =========================
- * 遠くに寺院がみえる → バトル17（元修行僧1）
- * ========================= */
+// 遠くに寺院がみえる場所
 w1_temple_far_001: {
   id: "w1_temple_far_001",
   kind: "LINE",
@@ -5683,15 +5673,13 @@ w1_battle_017: {
   id: "w1_battle_017",
   kind: "BATTLE",
   stageId: 16,
-  enemyId: "FORMER_MONK_1", // 実IDに置換
+  enemyId: "FORMER_MONK_1",
   winGoto: "w1_temple_road_001",
   loseGoto: "w1_defeat_001",
   reward: { cards: 3 },
 },
 
-/** =========================
- * 寺院への道 → バトル18（元修行僧2）
- * ========================= */
+// 寺院への道
 w1_temple_road_001: {
   id: "w1_temple_road_001",
   kind: "LINE",
@@ -5708,7 +5696,7 @@ w1_temple_road_002: {
   kind: "LINE",
   convo: "temple_road",
   speaker: "ナレーション",
-  text: "だいぶ上って来たな！",
+  text: "だいぶ上って来たな。ここは紅葉か……\nつぎはぎの世界観だな",
   ui: { bg: "TEMPLE_ROAD", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40 },
 },
 "w1_temple_road_002:GOTO": { id: "w1_temple_road_002:GOTO", kind: "GOTO", goto: "w1_temple_road_003" },
@@ -6152,9 +6140,9 @@ w1_roshi_after_b19_win_001: {
   speaker: "ナレーション",
   text: "",
   ui: { bg: "PROGRAMMING_SCREEN", glitch: true } as any,
-  effects: [{ type: "STOP_BGM" }, { type: "PLAY_SE", key: "SE37_MACHINE" }],
+  effects: [{ type: "STOP_BGM" }, { type: "PLAY_SE", key: "SE37_MACHINE" },{ type: "GLITCH", ms: 2000 }],
 },
-"w1_roshi_after_b19_win_001:GOTO": { id: "ww1_roshi_after_b19_win_001:GOTO", kind: "GOTO", goto: "w1_programming_glitch_win_002" },
+"w1_roshi_after_b19_win_001:GOTO": { id: "w1_roshi_after_b19_win_001:GOTO", kind: "GOTO", goto: "w1_programming_glitch_win_002" },
 
 w1_programming_glitch_win_002: {
   id: "w1_programming_glitch_win_002",
@@ -10866,6 +10854,8 @@ w1_throne_maou_117: {
   effects: [
     { type: "PLAY_SE", key: "SE20_TRANSFORM" },
     { type: "PLAY_BGM", key: "BGM13" },
+    { type: "GLITCH", ms: 2000 },
+    { type: "BLINK_RIGHT", ms: 2000 },
   ],
 },
 "w1_throne_maou_117:GOTO": { id: "w1_throne_maou_117:GOTO", kind: "GOTO", goto: "w1_throne_maou_118" },
@@ -11945,7 +11935,7 @@ w1_after_b29_0065: {
 },
 "w1_after_b29_0065:GOTO": { id: "w1_after_b29_0065:GOTO", kind: "GOTO", goto: "w1_after_b29_007" },
 
-// 〇カルテ庫（BGM①、右：先輩）
+// カルテ庫
 w1_after_b29_007: {
   id: "w1_after_b29_007",
   kind: "LINE",
@@ -11960,7 +11950,7 @@ w1_after_b29_007: {
     rightY: -80,
     rightWidthPct: 45,
   },
-  effects: [{ type: "PLAY_BGM", key: "BGM01" }],
+  effects: [{ type: "FADE_IN", ms: 700 },{ type: "PLAY_BGM", key: "BGM01" }],
 },
 "w1_after_b29_007:GOTO": { id: "w1_after_b29_007:GOTO", kind: "GOTO", goto: "w1_after_b29_008" },
 
@@ -12147,23 +12137,69 @@ w1_after_b29_016: {
 },
 "w1_after_b29_016:GOTO": { id: "w1_after_b29_016:GOTO", kind: "GOTO", goto: "w1_after_b29_ending_001" },
 
-// 〇エンディング（表示だけなら黒で区切る）
+
+// エンディング
+w1_after_b29_ending_0001: {
+  id: "w1_after_b29_ending_0001",
+  kind: "EFFECT",
+  ui: { bg: "BLACK" },
+  effects: [
+    { type: "FADE_IN", ms: 250 },
+    { type: "PLAY_BGM", key: "エンディング" },
+    { type: "WAIT", ms: 1000 }, 
+  ],
+  goto: "w1_after_b29_ending_001_img",
+},
+
 w1_after_b29_ending_001: {
   id: "w1_after_b29_ending_001",
-  kind: "LINE",
-  convo: "ending",
-  speaker: "ナレーション",
-  text: "",
-  ui: { bg: "BLACK" },
-  effects: [{ type: "FADE_IN", ms: 450 }],
+  kind: "EFFECT",
+  ui: { bg: "ENDING_01" },
+  effects: [
+    { type: "FADE_IN", ms: 450 },
+    { type: "WAIT", ms: 4000 },
+    { type: "FADE_OUT", ms: 450 },
+  ],
+  goto: "w1_after_b29_ending_002_img",
 },
-"w1_after_b29_ending_001:GOTO": {
-  id: "w1_after_b29_ending_001:GOTO",
-  kind: "GOTO",
+
+w1_after_b29_ending_002_img: {
+  id: "w1_after_b29_ending_002_img",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_02" },
+  effects: [
+    { type: "FADE_IN", ms: 450 },
+    { type: "WAIT", ms: 4000 },
+    { type: "FADE_OUT", ms: 450 },
+  ],
+  goto: "w1_after_b29_ending_003_img",
+},
+
+w1_after_b29_ending_003_img: {
+  id: "w1_after_b29_ending_003_img",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_03" },
+  effects: [
+    { type: "FADE_IN", ms: 450 },
+    { type: "WAIT", ms: 4000 },
+    { type: "FADE_OUT", ms: 450 },
+  ],
+  goto: "w1_after_b29_ending_004_img",
+},
+
+w1_after_b29_ending_004_img: {
+  id: "w1_after_b29_ending_004_img",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_04" },
+  effects: [
+    { type: "FADE_IN", ms: 450 },
+    { type: "WAIT", ms: 4000 },
+    { type: "FADE_OUT", ms: 450 },
+  ],
   goto: "w1_after_b29_ending_002",
 },
 
-// 〇エンディング終わりの黒味
+// エンディング終わりの黒味
 w1_after_b29_ending_002: {
   id: "w1_after_b29_ending_002",
   kind: "LINE",
@@ -12172,11 +12208,7 @@ w1_after_b29_ending_002: {
   text: "これがエンディングでいいのか？\nもし結末を変えたいなら、違う選択をしてみるのもいいだろう……",
   ui: { bg: "BLACK" },
 },
-"w1_after_b29_ending_002:GOTO": {
-  id: "w1_after_b29_ending_002:GOTO",
-  kind: "GOTO",
-  goto: "w1_after_b29_end",
-},
+"w1_after_b29_ending_002:GOTO": { id: "w1_after_b29_ending_002:GOTO", kind: "GOTO", goto: "w1_after_b29_end" },
 
 w1_after_b29_end: {
   id: "w1_after_b29_end",

@@ -33,12 +33,13 @@ import { getEnemyDeck } from "./config/enemyDecks";
 import { DeckBuildScreen } from "./UI/DeckBuildScreen";
 import { KartekoScreen } from "./UI/KartekoScreen";
 import { loadStoryState, clearStoryState } from "./logic/story/storyStorage";
+import type { StoryJumpOptions } from "./logic/story/storyTypes";
 
 const asset = (p: string) => import.meta.env.BASE_URL + p.replace(/^\//, "");
 
-const IMG_BOOT_LOGO  = asset("assets/ui/boot_logo.png");
-const IMG_TITLE_BG   = asset("assets/ui/title_bg.png");
-const IMG_TITLE_LOGO = asset("assets/ui/title_logo.png");
+const IMG_BOOT_LOGO  = asset("assets/ui/boot_logo.webp");
+const IMG_TITLE_BG   = asset("assets/ui/title_bg.webp");
+const IMG_TITLE_LOGO = asset("assets/ui/title_logo.webp");
 const BGM_OPENING = asset("assets/bgm/オープニング.wav");
 const SE_UI_TAP   = asset("assets/se/UI_TAP.wav");
 const LS_AUDIO_UNLOCKED = "regulea_audio_unlocked_v1";
@@ -447,11 +448,15 @@ function getAIProfile(level: number): AIProfile {
   case 26: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
   case 27: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
   case 28: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  
-
-
-
-
+  case 29: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 30: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 31: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 32: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 33: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 34: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 35: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 36: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 37: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
 
   case 99: return { ...base, greed_infect: 0.95, use_severity: 0.85, abx_aggression: 0.90, denial_weight: 0.60, randomness: 0.00, rollout_depth: 2 };
   default: return base;
@@ -1820,6 +1825,35 @@ useEffect(() => {
 // Ctrl+F: STORY_RESET_KEY
 const [storyResetKey, setStoryResetKey] = useState<number>(0);
 
+// Ctrl+F: ON_JUMP_STORY
+const onJumpStory = (to: "WEEK1" | "WEEK2", nodeId: string, opts?: StoryJumpOptions) => {
+  // ① jump情報保存
+  try {
+    localStorage.setItem(
+      "icg_story_jump_v1",
+      JSON.stringify({
+        to,
+        nodeId,
+        bumpLoop: !!opts?.bumpLoop,
+        carry: (opts as any)?.carry ?? null, // carryを使ってるなら保持
+        t: Date.now(),
+      })
+    );
+  } catch {}
+
+  // ② ループ加算（必要時）
+  if (opts?.bumpLoop) {
+    setLoopCount((v) => v + 1);
+  }
+
+  // ③ StoryPlayerを確実に再マウント（state混線防止）
+  setStoryResetKey((k) => k + 1);
+
+  // ④ 遷移
+  setStoryId(to);
+  setMode("STORY");
+};
+
 // ===== Boot / Title flow =====
 // 例：show/fade から変更
 const [bootPhase, setBootPhase] = useState<"in" | "hold" | "out">("in");
@@ -1871,7 +1905,6 @@ useEffect(() => {
   const inBattleAudioZone = (mode === "BATTLE" || mode === "REWARD");
 
   if (inBattleAudioZone) {
-    // ✅ タイトルBGMはバトル系に入ったら必ず止める（重なり防止）
     stopOpeningBgm();
     return;
   }
@@ -2267,7 +2300,7 @@ function playUiTap(vol?: number) {
   a.play().catch(() => {});
 }
 
-// ✅ タイトルBGM（opening）を「存在させて」「鳴らす」共通関数
+// ✅ タイトルBGM（opening）
 function ensureOpeningBgm() {
   if (!openingBgmRef.current) {
     const a = new Audio(BGM_OPENING);
@@ -6674,8 +6707,8 @@ return next;
   border: "1px solid rgba(255,255,255,0.18)",
   background: "rgba(0,0,0,0.28)",   // ✅ 透過を強める（薄め）
   color: "#fff",
-  fontSize: 50,
-  fontWeight: 1000,
+  fontSize: 120,
+  fontWeight: 500,
   cursor: "pointer",
   backdropFilter: "blur(8px)",
 };
@@ -6741,7 +6774,7 @@ return (
           alt="てべ猫GAMES"
           draggable={false}
           style={{
-            width: 520,
+            width: 1000,
             height: "auto",
             userSelect: "none",
             pointerEvents: "none",
@@ -6813,13 +6846,13 @@ return (
           }}
         />
 
-        {/* タイトルロゴ（遅れてフェードイン：useEffectでtitleLogoVisibleをtrueにする） */}
+        {/* タイトルロゴ */}
         <img
           src={IMG_TITLE_LOGO}
           alt="感染症カード戦記"
           draggable={false}
           style={{
-            width: 720,
+            width: 2000,
             height: "auto",
             userSelect: "none",
             pointerEvents: "none",
@@ -6827,7 +6860,7 @@ return (
             position: "relative",
             zIndex: 1,
             opacity: titleLogoVisible ? 1 : 0,
-            transform: titleLogoVisible ? "translateY(0px)" : "translateY(6px)",
+            transform: titleLogoVisible ? "translateY(-60px)" : "translateY(6px)",
             transition: "opacity 900ms ease, transform 900ms ease",
           }}
         />
@@ -6835,11 +6868,11 @@ return (
         <div
           style={{
             position: "absolute",
-            top: "78%",
-            left: "50%",
+            top: "85%",
+            left: "53%",
             transform: "translate(-50%, -50%)",
             zIndex: 3,
-            fontSize: 54,
+            fontSize: 75,
             fontWeight: 900,
             letterSpacing: "0.06em",
             opacity: 0.9,
@@ -6855,15 +6888,15 @@ return (
           <div
             style={{
               position: "absolute",
-              top: "50%",
-              left: "50%",
+              top: "45%",
+              left: "53%",
               transform: "translate(-50%, -50%)",
               zIndex: 4,
               display: "flex",
               flexDirection: "column",
-              gap: 12,
+              gap: 30,
               minWidth: 320,
-              width: 360,
+              width: 800,
               alignItems: "stretch",
             }}
             onClick={(e) => e.stopPropagation()}
@@ -7072,8 +7105,8 @@ return (
           padding: 24,
         }}
       >
-        <div style={{ width: 520 }}>
-          <div style={{ fontSize: 50, fontWeight: 900, marginBottom: 20 }}>プレイヤー名を入力</div>
+        <div style={{ width: 1500 }}>
+          <div style={{ fontSize: 100, fontWeight: 600, marginBottom: 30 }}>プレイヤー名を入力</div>
 
           <input
             value={playerNameDraft}
@@ -7086,7 +7119,7 @@ return (
               border: "1px solid rgba(255,255,255,0.25)",
               background: "rgba(255,255,255,0.08)",
               color: "#fff",
-              fontSize: 50,
+              fontSize: 100,
               outline: "none",
             }}
           />
@@ -7097,7 +7130,7 @@ return (
             </div>
           )}
 
-          <div style={{ display: "flex", gap: 12, marginTop: 30, justifyContent: "flex-end" }}>
+          <div style={{ display: "flex", gap: 100, marginTop: 30, justifyContent: "flex-end" }}>
             <button style={btnStyle} onClick={() => setMode("TITLE")}>
               戻る
             </button>
@@ -7123,16 +7156,15 @@ return (
           padding: 24,
         }}
       >
-        <div style={{ width: 560 }}>
-          <div style={{ fontSize: 50, fontWeight: 900, marginBottom: 10 }}>難易度「簡単」モードをONにしますか？</div>
-          <div style={{ opacity: 1, marginBottom: 50 }}>（あとで設定から変更できます）</div>
+        <div style={{ width: 1800 }}>
+          <div style={{ fontSize: 100, fontWeight: 900, marginBottom: 20 }}>難易度「簡単」モードをONにしますか？</div>
+          <div style={{ fontSize: 50, opacity: 1, marginBottom: 80 }}>（あとで設定から変更できます）</div>
 
           <div style={{ display: "flex", gap: 280, justifyContent: "flex-end" }}>
-            <button style={btnStyle} onClick={() => onChooseEasyMode(false)}>
-              いいえ
-            </button>
             <button style={btnStyle} onClick={() => onChooseEasyMode(true)}>
-              はい
+              ONにする
+            </button><button style={btnStyle} onClick={() => onChooseEasyMode(false)}>
+              OFFのまま
             </button>
           </div>
         </div>
@@ -7187,27 +7219,17 @@ return (
         onGoTitle={() => setMode("TITLE")}
         onStopBgm={stopBgm}
         onStoryReward={onStoryReward}
-        onJumpStory={(to, nodeId, opts) => {
-          try {
-            localStorage.setItem("icg_story_jump_v1", JSON.stringify({ to, nodeId, bumpLoop: !!opts?.bumpLoop, t: Date.now() }));
-          } catch {}
-
-          if (opts?.bumpLoop) setLoopCount((v) => v + 1);
-
-          setStoryResetKey((k) => k + 1); // ★これ入れる（超重要）
-          setStoryId(to);
-          setMode("STORY");
-        }}
+        onJumpStory={onJumpStory}
       />
     </div>
 
     {mode === "SETTINGS" && (
       <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "rgba(0,0,0,0.92)", color: "#fff", padding: 24 }}>
-        <div style={{ width: 720, margin: "0 auto" }}>
-          <div style={{ fontSize: 35, fontWeight: 900, marginBottom: 30 }}>設定</div>
+        <div style={{ width: 1500, margin: "0 auto" }}>
+          <div style={{ fontSize: 85, fontWeight: 900, marginBottom: 80 }}>設定</div>
 
-          <div style={{ marginBottom: 30 }}>
-            <div style={{ fontWeight: 900, marginBottom: 8 }}>BGM音量：{Math.round(bgmVolume * 100)}%</div>
+          <div style={{ marginBottom: 100 }}>
+            <div style={{ fontSize: 55, fontWeight: 500, marginBottom: 15 }}>BGM音量：{Math.round(bgmVolume * 100)}%</div>
             <input
               type="range"
               min={0}
@@ -7217,17 +7239,14 @@ return (
               onChange={(e) => {
                 const v = Number(e.target.value);
                 setBgmVolume(v);
-
-                // ✅ BGM調整中はタイトルBGMを鳴らしてプレビュー
-                //（TITLE以外でも「設定中だけ」鳴らしてOKという要望なので、そのまま鳴らす）
                 playOpeningBgm();
               }}
-              style={{ width: "100%" }}
+              style={{ transform: "scaleY(3.0)", width: "100%" }}
             />
           </div>
 
-          <div style={{ marginBottom: 30 }}>
-            <div style={{ fontWeight: 900, marginBottom: 8 }}>SE音量：{Math.round(seVolume * 100)}%</div>
+          <div style={{ marginBottom: 100 }}>
+            <div style={{ fontSize: 55,fontWeight: 500, marginBottom: 15 }}>SE音量：{Math.round(seVolume * 100)}%</div>
             <input
               type="range"
               min={0}
@@ -7237,23 +7256,29 @@ return (
               onChange={(e) => {
                 const v = Number(e.target.value);
                 setSeVolume(v);
-
-                // ✅ SE調整中はUI_TAPを鳴らしてプレビュー
                 playUiTap(v);
               }}
-              style={{ width: "100%" }}
+              style={{transform: "scaleY(3.0)", width: "100%" }}
             />
           </div>
 
           <div style={{ marginBottom: 30 }}>
-            <div style={{ fontWeight: 900, marginBottom: 8 }}>難易度「簡単」モード</div>
-            <label style={{ display: "flex", gap: 12, alignItems: "center" }}>
-              <input type="checkbox" checked={isEasyModeOn} onChange={(e) => setEasyModeOnly(e.target.checked)} />
+            <div style={{ fontSize: 55, fontWeight: 500, marginBottom: 15 }}>難易度「簡単」モード</div>
+            <label style={{ fontSize: 70, display: "flex", gap: 20, alignItems: "center" }}>
+              <input
+  type="checkbox"
+  checked={isEasyModeOn}
+  onChange={(e) => setEasyModeOnly(e.target.checked)}
+  style={{
+    transform: "scale(3.50)", 
+    marginRight: 35,
+  }}
+/>
               <span>{isEasyModeOn ? "ON" : "OFF"}</span>
             </label>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 20 }}>
             <button style={btnStyle} onClick={() => setMode("TITLE")}>
               戻る
             </button>

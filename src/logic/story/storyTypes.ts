@@ -2,7 +2,8 @@ export type Speaker = "てべ猫" | "王" | "王1" | "勇者" | "老師" | "魔�
 |"元僧侶"|"元盗賊"|"子供"|"鍛冶師"|"橋のモンスター"|"ワーム"|"商人"|"元砂漠の賞金稼ぎ"|"元砂漠の民"|"水夫"|"元海賊"
 |"元砂漠の冒険者"|"元修行僧1"|"元修行僧2"|"老師"|"元熱帯兵"|"怪鳥+山賊"|"怪鳥"|"元熱帯山賊2"|"冒険者A"|"冒険者B"|"元冒険者３"
 |"元冒険者４"|"元勇者"|"執事のモンスター"|"メイドのモンスター"|"元王"|"てべ猫右"|"王2"|"兵士B"|"兵士C"
-|"盗賊"|"3匹のモンスター";
+|"盗賊"|"3匹のモンスター"|"賞金稼ぎA"|"賞金稼ぎB"|"海賊"|"手下"|"冒険者C"|"冒険者D"|"モンスター（元冒険者１）"|"モンスター（元冒険者２）"
+|"執事"|"メイド"|"精霊"|"イッチ";
 
 export type StoryEffect =
   | { type: "FADE_IN"; ms?: number }
@@ -31,18 +32,13 @@ export type StoryNode =
       effects?: StoryEffect[];
     }
   | {
-      id: string;
-      kind: "CHOICE";
-      convo?: string;
-      prompt: string;
-      options: {
-        label: string;
-        goto: string;
-        gotoStoryId?: "WEEK1" | "WEEK2"; // ★追加：別週へ飛ぶ
-        setFlags?: Record<string, boolean>;
-      }[];
-      ui?: StoryUI;
-    }
+    id: string;
+    kind: "CHOICE";
+    convo?: string;
+    prompt: string;
+    options: StoryChoiceOption[]; // ★ここを統一
+    ui?: StoryUI;
+  }
   | {
       id: string;
       kind: "BATTLE";
@@ -61,6 +57,19 @@ export type StoryGraph = {
   id: "WEEK1" | "WEEK2";
   start: string;
   nodes: Record<string, StoryNode>;
+};
+
+export type StoryJumpOptions = {
+  bumpLoop?: boolean;
+  carry?: Record<string, any> | null;
+};
+
+export type StoryChoiceOption = {
+  label: string;
+  goto: string;
+  gotoStoryId?: "WEEK1" | "WEEK2";
+  setFlags?: Record<string, boolean>;
+  carry?: Record<string, any> | null; 
 };
 
 export type StoryPendingReward =
@@ -92,45 +101,55 @@ export type BattleRequest = {
 export const BG_IMAGE = {
   BLACK: "",
   WHITE: "",
-  HOSP_EXT: "/assets/bg/HOSP_EXT.png",
-  NURSE: "/assets/bg/NURSE.png",
-  CORRIDOR: "/assets/bg/CORRIDOR.png",
-  RITUAL: "/assets/bg/RITUAL.png",
-  THRONE: "/assets/bg/THRONE.png",
-  OPENING: "/assets/bg/opening.png",
-  TUTORIAL1: "/assets/bg/tutorial1.png",
-  TOWN: "/assets/bg/TOWN.png",
-  CASTLE_OUT: "/assets/bg/CASTLE_OUT.png",
-  MAOU: "/assets/bg/MAOU.png",
-  CASTLE_OUT2: "/assets/bg/CASTLE_OUT2.png",
-  FOREST: "/assets/bg/FOREST.png",
-  FOREST_CAVE: "/assets/bg/FOREST_CAVE.png",
-  BRIDGE_BROKEN: "/assets/bg/BRIDGE_BROKEN.png",
-  SMITHY: "/assets/bg/SMITHY.png",
-  BRIDGE_FIXED: "/assets/bg/BRIDGE_FIXED.png",
-  DESERT: "/assets/bg/DESERT.png",
-  PORT_TOWN_STREET: "/assets/bg/PORT_TOWN_STREET.png",
-  MONEY_IN_PALM: "/assets/bg/MONEY_IN_PALM.png",
-  PORT_DOCK: "/assets/bg/PORT_DOCK.png",
-  WASTELAND: "/assets/bg/WASTELAND.png",
-  ROCKS: "/assets/bg/ROCKS.png",
-  TEMPLE_FAR: "/assets/bg/TEMPLE_FAR.png",
-  TEMPLE_ROAD: "/assets/bg/TEMPLE_ROAD.png",
-  TEMPLE_FRONT: "/assets/bg/TEMPLE_FRONT.png",
-  TEMPLE_INSIDE: "/assets/bg/TEMPLE_INSIDE.png",
-  VOLCANO: "/assets/bg/VOLCANO.png",
-  VOLCANO_CRATER: "/assets/bg/VOLCANO_CRATER.png",
-  ON_BIRD_BACK: "/assets/bg/ON_BIRD_BACK.png",
-  SNOWFIELD: "/assets/bg/SNOWFIELD.png",
-  MAOU_LAND: "/assets/bg/MAOU_LAND.png",
-  MAOU_CASTLE_FRONT: "/assets/bg/MAOU_CASTLE_FRONT.png",
-  MAOU_CASTLE_1F: "/assets/bg/MAOU_CASTLE_1F.png",
-  CASTLE_STAIRS: "/assets/bg/CASTLE_STAIRS.png",
-  CASTLE_BEDROOM: "/assets/bg/ASTLE_BEDROOM.png",
-  throne_maou: "/assets/bg/throne_maou.png",
-  KARTE: "/assets/bg/KARTE.png",
-  KARTE2: "/assets/bg/KARTE2.png",
-  PROGRAMMING_SCREEN: "/assets/bg/PROGRAMMING_SCREEN.png",
+  HOSP_EXT: "/assets/bg/HOSP_EXT.webp",
+  NURSE: "/assets/bg/NURSE.webp",
+  CORRIDOR: "/assets/bg/CORRIDOR.webp",
+  RITUAL: "/assets/bg/RITUAL.webp",
+  THRONE: "/assets/bg/THRONE.webp",
+  OPENING: "/assets/bg/opening.webp",
+  TUTORIAL1: "/assets/bg/tutorial1.webp",
+  TOWN: "/assets/bg/TOWN.webp",
+  CASTLE_OUT: "/assets/bg/CASTLE_OUT.webp",
+  MAOU: "/assets/bg/MAOU.webp",
+  CASTLE_OUT2: "/assets/bg/CASTLE_OUT2.webp",
+  FOREST: "/assets/bg/FOREST.webp",
+  FOREST_CAVE: "/assets/bg/FOREST_CAVE.webp",
+  BRIDGE_BROKEN: "/assets/bg/BRIDGE_BROKEN.webp",
+  SMITHY: "/assets/bg/SMITHY.webp",
+  BRIDGE_FIXED: "/assets/bg/BRIDGE_FIXED.webp",
+  DESERT: "/assets/bg/DESERT.webp",
+  PORT_TOWN_STREET: "/assets/bg/PORT_TOWN_STREET.webp",
+  MONEY_IN_PALM: "/assets/bg/MONEY_IN_PALM.webp",
+  PORT_DOCK: "/assets/bg/PORT_DOCK.webp",
+  WASTELAND: "/assets/bg/WASTELAND.webp",
+  ROCKS: "/assets/bg/ROCKS.webp",
+  TEMPLE_FAR: "/assets/bg/TEMPLE_FAR.webp",
+  TEMPLE_ROAD: "/assets/bg/TEMPLE_ROAD.webp",
+  TEMPLE_FRONT: "/assets/bg/TEMPLE_FRONT.webp",
+  TEMPLE_INSIDE: "/assets/bg/TEMPLE_INSIDE.webp",
+  VOLCANO: "/assets/bg/VOLCANO.webp",
+  VOLCANO_CRATER: "/assets/bg/VOLCANO_CRATER.webp",
+  ON_BIRD_BACK: "/assets/bg/ON_BIRD_BACK.webp",
+  SNOWFIELD: "/assets/bg/SNOWFIELD.webp",
+  MAOU_LAND: "/assets/bg/MAOU_LAND.webp",
+  MAOU_CASTLE_FRONT: "/assets/bg/MAOU_CASTLE_FRONT.webp",
+  MAOU_CASTLE_1F: "/assets/bg/MAOU_CASTLE_1F.webp",
+  CASTLE_STAIRS: "/assets/bg/CASTLE_STAIRS.webp",
+  CASTLE_BEDROOM: "/assets/bg/ASTLE_BEDROOM.webp",
+  throne_maou: "/assets/bg/throne_maou.webp",
+  KARTE: "/assets/bg/KARTE.webp",
+  KARTE2: "/assets/bg/KARTE2.webp",
+  PROGRAMMING_SCREEN: "/assets/bg/PROGRAMMING_SCREEN.webp",
+  SEA: "/assets/bg/SEA.webp",
+  TWIST_SPACE: "/assets/bg/TWIST_SPACE.webp",
+  TWIST_SPACE1: "/assets/bg/TWIST_SPACE1.webp",
+  TWIST_SPACE2: "/assets/bg/TWIST_SPACE2.webp",
+  ROOFTOP: "/assets/bg/ROOFTOP.webp",
+  ENDING_01: "/assets/bg/ENDING_01.webp",
+  ENDING_02: "/assets/bg/ENDING_02.webp",
+  ENDING_03: "/assets/bg/ENDING_03.webp",
+  ENDING_04: "/assets/bg/ENDING_04.webp",
+  ENDING_05: "/assets/bg/ENDING_05.webp",
 } as const;
 
 export type BgKey = keyof typeof BG_IMAGE;

@@ -48,6 +48,18 @@ export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {
   "盗賊":"盗賊",
   "勇者":"勇者",
   "3匹のモンスター":"3匹のモンスター",
+  "賞金稼ぎA":"賞金稼ぎA",
+  "賞金稼ぎB":"賞金稼ぎB",
+  "海賊":"海賊",
+  "手下":"手下",
+  "冒険者C":"冒険者C",
+  "冒険者D":"冒険者D",
+  "モンスター（元冒険者１）":"モンスター（元冒険者１）",
+  "モンスター（元冒険者２）":"モンスター（元冒険者２）",
+  "執事":"執事",
+  "メイド":"メイド",
+  "精霊":"精霊",
+  "イッチ":"イッチ",
 };
 
 // public/ 配下は /assets/... で参照できる
@@ -97,6 +109,18 @@ export const SPEAKER_PORTRAIT: Partial<Record<Speaker, string>> = {
   "盗賊": "/assets/storyavatars/BANDIT.png",
   "勇者": "/assets/storyavatars/HERO.png",
   "3匹のモンスター": "/assets/storyavatars/3匹のモンスター.png",
+  "賞金稼ぎA": "/assets/storyavatars/賞金稼ぎA.png",
+  "賞金稼ぎB": "/assets/storyavatars/賞金稼ぎB.png",
+  "海賊": "/assets/storyavatars/PIRATE.png",
+  "手下": "/assets/storyavatars/手下.png",
+  "冒険者C": "/assets/storyavatars/冒険者C.png",
+  "冒険者D": "/assets/storyavatars/冒険者D.png",
+  "モンスター（元冒険者１）": "/assets/storyavatars/冒険者D.png",
+  "モンスター（元冒険者２）": "/assets/storyavatars/冒険者D.png",
+  "執事": "/assets/storyavatars/執事.png",
+  "メイド": "/assets/storyavatars/メイド.png",
+  "精霊": "/assets/storyavatars/CARD_SPIRIT.png",
+  "イッチ": "/assets/storyavatars/me_doctor.png",
 };
 
 export function getPortrait(s?: Speaker): string | null {

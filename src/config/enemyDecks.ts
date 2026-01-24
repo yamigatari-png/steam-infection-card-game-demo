@@ -712,10 +712,133 @@ HERO: {
     "ASSIST_HAND_WASHING", // ← 40枚目
   ],
 },
+BOUNTY_HUNTERS: {
+  name: "BOUNTY_HUNTERS",
+  ids: [
+    // これも一旦流用（後で差別化）
+    "BFRAG","BFRAG","BFRAG",
+    "SAUR","SAUR","SAUR",
+    "ECOLI","ECOLI","ECOLI",
+    "KLEB","KLEB","KLEB",
+    "MYCO","MYCO","MYCO",
+    "CAND","CAND","CAND",
+    "ENTERO","ENTERO","ENTERO",
+    "SERR","SERR","SERR",
+    "PROT","PROT","PROT",
+    "FLU","LIST","LIST","LIST",
+    "AMP","CTRX",
+    "SEV_ABSCESS","SEV_ABSCESS","SEV_ESBL",
+    "SEV_BACTEREMIA_SIMPLE",
+    "VACCINE_SPN","ASSIST_PROLONGED_HOSP",
+    "ASSIST_HAND_WASHING", // ← 40枚目
+  ],
+},
+EX_ADVENTURER_2: {
+  name: "EX_ADVENTURER_2",
+  ids: [
+    // これも一旦流用（後で差別化）
+    "BFRAG","BFRAG","BFRAG",
+    "SAUR","SAUR","SAUR",
+    "ECOLI","ECOLI","ECOLI",
+    "KLEB","KLEB","KLEB",
+    "MYCO","MYCO","MYCO",
+    "CAND","CAND","CAND",
+    "ENTERO","ENTERO","ENTERO",
+    "SERR","SERR","SERR",
+    "PROT","PROT","PROT",
+    "FLU","LIST","LIST","LIST",
+    "AMP","CTRX",
+    "SEV_ABSCESS","SEV_ABSCESS","SEV_ESBL",
+    "SEV_BACTEREMIA_SIMPLE",
+    "VACCINE_SPN","ASSIST_PROLONGED_HOSP",
+    "ASSIST_HAND_WASHING", // ← 40枚目
+  ],
+},
+EX_ADVENTURER_1: {
+  name: "EX_ADVENTURER_1",
+  ids: [
+    // これも一旦流用（後で差別化）
+    "BFRAG","BFRAG","BFRAG",
+    "SAUR","SAUR","SAUR",
+    "ECOLI","ECOLI","ECOLI",
+    "KLEB","KLEB","KLEB",
+    "MYCO","MYCO","MYCO",
+    "CAND","CAND","CAND",
+    "ENTERO","ENTERO","ENTERO",
+    "SERR","SERR","SERR",
+    "PROT","PROT","PROT",
+    "FLU","LIST","LIST","LIST",
+    "AMP","CTRX",
+    "SEV_ABSCESS","SEV_ABSCESS","SEV_ESBL",
+    "SEV_BACTEREMIA_SIMPLE",
+    "VACCINE_SPN","ASSIST_PROLONGED_HOSP",
+    "ASSIST_HAND_WASHING", // ← 40枚目
+  ],
+},
+FORMER_KING2: {
+  name: "FORMER_KING2",
+  ids: [
+    // これも一旦流用（後で差別化）
+    "BFRAG","BFRAG","BFRAG",
+    "SAUR","SAUR","SAUR",
+    "ECOLI","ECOLI","ECOLI",
+    "KLEB","KLEB","KLEB",
+    "MYCO","MYCO","MYCO",
+    "CAND","CAND","CAND",
+    "ENTERO","ENTERO","ENTERO",
+    "SERR","SERR","SERR",
+    "PROT","PROT","PROT",
+    "FLU","LIST","LIST","LIST",
+    "AMP","CTRX",
+    "SEV_ABSCESS","SEV_ABSCESS","SEV_ESBL",
+    "SEV_BACTEREMIA_SIMPLE",
+    "VACCINE_SPN","ASSIST_PROLONGED_HOSP",
+    "ASSIST_HAND_WASHING", // ← 40枚目
+  ],
+},
+CARD_SPIRIT: {
+  name: "CARD_SPIRIT",
+  ids: [
+    // これも一旦流用（後で差別化）
+    "BFRAG","BFRAG","BFRAG",
+    "SAUR","SAUR","SAUR",
+    "ECOLI","ECOLI","ECOLI",
+    "KLEB","KLEB","KLEB",
+    "MYCO","MYCO","MYCO",
+    "CAND","CAND","CAND",
+    "ENTERO","ENTERO","ENTERO",
+    "SERR","SERR","SERR",
+    "PROT","PROT","PROT",
+    "FLU","LIST","LIST","LIST",
+    "AMP","CTRX",
+    "SEV_ABSCESS","SEV_ABSCESS","SEV_ESBL",
+    "SEV_BACTEREMIA_SIMPLE",
+    "VACCINE_SPN","ASSIST_PROLONGED_HOSP",
+    "ASSIST_HAND_WASHING", // ← 40枚目
+  ],
+},
+tebeneko: {
+  name: "tebeneko",
+  ids: [
+    // これも一旦流用（後で差別化）
+    "BFRAG","BFRAG","BFRAG",
+    "SAUR","SAUR","SAUR",
+    "ECOLI","ECOLI","ECOLI",
+    "KLEB","KLEB","KLEB",
+    "MYCO","MYCO","MYCO",
+    "CAND","CAND","CAND",
+    "ENTERO","ENTERO","ENTERO",
+    "SERR","SERR","SERR",
+    "PROT","PROT","PROT",
+    "FLU","LIST","LIST","LIST",
+    "AMP","CTRX",
+    "SEV_ABSCESS","SEV_ABSCESS","SEV_ESBL",
+    "SEV_BACTEREMIA_SIMPLE",
+    "VACCINE_SPN","ASSIST_PROLONGED_HOSP",
+    "ASSIST_HAND_WASHING", // ← 40枚目
+  ],
+},
 
-
-
-  
 };
 
 // 取得関数：無ければ null

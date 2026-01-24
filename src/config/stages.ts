@@ -15,7 +15,7 @@ export const STAGES: Stage[] = [
   {
     id: 0,
     name: "Tutorial",
-    bg: "/stages/stage-00.png",
+    bg: "/stages/stage-00.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/Tutorial.png",
     oppName: "チュートリアル",
@@ -25,7 +25,7 @@ export const STAGES: Stage[] = [
   {
     id: 1,
     name: "General",
-    bg: "/stages/stage-01.png",
+    bg: "/stages/stage-01.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/ex-soldier1.png",
     oppName: "モンスターA",
@@ -35,7 +35,7 @@ export const STAGES: Stage[] = [
   {
     id: 2,
     name: "General",
-    bg: "/stages/stage-02.png",
+    bg: "/stages/stage-02.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/ex-soldier2.png",
     oppName: "モンスターB",
@@ -45,7 +45,7 @@ export const STAGES: Stage[] = [
   {
     id: 3,
     name: "General",
-    bg: "/stages/stage-03.png",
+    bg: "/stages/stage-03.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_MERCENARY_1.png",
     oppName: "モンスターC",
@@ -55,7 +55,7 @@ export const STAGES: Stage[] = [
   {
     id: 4,
     name: "General",
-    bg: "/stages/stage-04.png",
+    bg: "/stages/stage-04.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_SOLDIER_3.png",
     oppName: "モンスターD",
@@ -65,7 +65,7 @@ export const STAGES: Stage[] = [
   {
     id: 5,
     name: "General",
-    bg: "/stages/stage-05.png",
+    bg: "/stages/stage-05.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_PRIEST.png",
     oppName: "モンスターE",
@@ -75,7 +75,7 @@ export const STAGES: Stage[] = [
 {
     id: 6,
     name: "General",
-    bg: "/stages/stage-06.png",
+    bg: "/stages/stage-06.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_BANDIT.png",
     oppName: "モンスターF",
@@ -85,7 +85,7 @@ export const STAGES: Stage[] = [
 {
     id: 7,
     name: "General",
-    bg: "/stages/stage-07.png",
+    bg: "/stages/stage-07.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_WARRIOR.png",
     oppName: "モンスターG",
@@ -95,7 +95,7 @@ export const STAGES: Stage[] = [
 {
     id: 8,
     name: "General",
-    bg: "/stages/stage-07.png",
+    bg: "/stages/stage-07.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_SOLDIER_4.png",
     oppName: "モンスターH",
@@ -105,7 +105,7 @@ export const STAGES: Stage[] = [
 {
     id: 9,
     name: "General",
-    bg: "/stages/stage-07.png",
+    bg: "/stages/stage-07.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_MAGE.png",
     oppName: "モンスターI",
@@ -115,7 +115,7 @@ export const STAGES: Stage[] = [
 {
     id: 10,
     name: "General",
-    bg: "/stages/stage-07.png",
+    bg: "/stages/stage-07.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/BRIDGE_MONSTER.png",
     oppName: "橋のモンスター",
@@ -125,7 +125,7 @@ export const STAGES: Stage[] = [
 {
     id: 11,
     name: "General",
-    bg: "/stages/stage-08.png",
+    bg: "/stages/stage-08.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/WORM.png",
     oppName: "巨大ワーム",
@@ -135,7 +135,7 @@ export const STAGES: Stage[] = [
 {
     id: 12,
     name: "General",
-    bg: "/stages/stage-08.png",
+    bg: "/stages/stage-08.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_DESERT_BOUNTY_HUNTER.png",
     oppName: "モンスターJ",
@@ -145,7 +145,7 @@ export const STAGES: Stage[] = [
   {
     id: 13,
     name: "General",
-    bg: "/stages/stage-08.png",
+    bg: "/stages/stage-08.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_DESERT_TRIBESMAN.png",
     oppName: "モンスターK",
@@ -155,7 +155,7 @@ export const STAGES: Stage[] = [
 {
     id: 14,
     name: "General",
-    bg: "/stages/stage-09.png",
+    bg: "/stages/stage-09.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_PIRATE.png",
     oppName: "モンスターK",
@@ -165,7 +165,7 @@ export const STAGES: Stage[] = [
 {
     id: 15,
     name: "General",
-    bg: "/stages/stage-10.png",
+    bg: "/stages/stage-10.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_DESERT_ADVENTURER.png",
     oppName: "モンスターL",
@@ -175,7 +175,7 @@ export const STAGES: Stage[] = [
 {
     id: 16,
     name: "General",
-    bg: "/stages/stage-10.png",
+    bg: "/stages/stage-10.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_MONK_1.png",
     oppName: "モンスターM",
@@ -185,7 +185,7 @@ export const STAGES: Stage[] = [
 {
     id: 17,
     name: "General",
-    bg: "/stages/stage-11.png",
+    bg: "/stages/stage-11.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_MONK_2.png",
     oppName: "モンスターM",
@@ -195,7 +195,7 @@ export const STAGES: Stage[] = [
 {
     id: 18,
     name: "General",
-    bg: "/stages/stage-12.png",
+    bg: "/stages/stage-12.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/ROSHI.png",
     oppName: "老師",
@@ -205,7 +205,7 @@ export const STAGES: Stage[] = [
 {
     id: 19,
     name: "General",
-    bg: "/stages/stage-13.png",
+    bg: "/stages/stage-13.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_TROPICAL_SOLDIER.png",
     oppName: "モンスターN",
@@ -215,7 +215,7 @@ export const STAGES: Stage[] = [
 {
     id: 20,
     name: "General",
-    bg: "/stages/stage-14.png",
+    bg: "/stages/stage-14.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_TROPICAL_BANDIT_1.png",
     oppName: "モンスターO",
@@ -225,7 +225,7 @@ export const STAGES: Stage[] = [
 {
     id: 21,
     name: "General",
-    bg: "/stages/stage-14.png",
+    bg: "/stages/stage-14.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_TROPICAL_BANDIT_2.png",
     oppName: "モンスターO",
@@ -235,7 +235,7 @@ export const STAGES: Stage[] = [
 {
     id: 22,
     name: "General",
-    bg: "/stages/stage-15.png",
+    bg: "/stages/stage-15.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_ADVENTURER_3.png",
     oppName: "モンスターO",
@@ -245,7 +245,7 @@ export const STAGES: Stage[] = [
 {
     id: 23,
     name: "General",
-    bg: "/stages/stage-16.png",
+    bg: "/stages/stage-16.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_ADVENTURER_4.png",
     oppName: "モンスターP",
@@ -255,7 +255,7 @@ export const STAGES: Stage[] = [
 {
     id: 24,
     name: "General",
-    bg: "/stages/stage-17.png",
+    bg: "/stages/stage-17.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_HERO.png",
     oppName: "モンスターQ",
@@ -265,7 +265,7 @@ export const STAGES: Stage[] = [
 {
     id: 25,
     name: "General",
-    bg: "/stages/stage-17.png",
+    bg: "/stages/stage-17.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_BUTLER.png",
     oppName: "モンスターR",
@@ -275,7 +275,7 @@ export const STAGES: Stage[] = [
 {
     id: 26,
     name: "General",
-    bg: "/stages/stage-18.png",
+    bg: "/stages/stage-18.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_MAID.png",
     oppName: "モンスターS",
@@ -285,7 +285,7 @@ export const STAGES: Stage[] = [
 {
     id: 27,
     name: "General",
-    bg: "/stages/stage-20.png",
+    bg: "/stages/stage-20.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/FORMER_KING.png",
     oppName: "王",
@@ -295,7 +295,7 @@ export const STAGES: Stage[] = [
 {
     id: 28,
     name: "General",
-    bg: "/stages/stage-20.png",
+    bg: "/stages/stage-20.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/MAOU.png",
     oppName: "魔王",
@@ -307,7 +307,7 @@ export const STAGES: Stage[] = [
 {
     id: 30,
     name: "General",
-    bg: "/stages/stage-30.png",
+    bg: "/stages/stage-30.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/king.png",
     oppName: "王",
@@ -317,7 +317,7 @@ export const STAGES: Stage[] = [
 {
     id: 31,
     name: "General",
-    bg: "/stages/stage-1.png",
+    bg: "/stages/stage-1.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/soldierB.png",
     oppName: "兵士B",
@@ -327,7 +327,7 @@ export const STAGES: Stage[] = [
   {
     id: 32,
     name: "General",
-    bg: "/stages/stage-2.png",
+    bg: "/stages/stage-2.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/soldierC.png",
     oppName: "兵士C",
@@ -337,7 +337,7 @@ export const STAGES: Stage[] = [
 {
     id: 33,
     name: "General",
-    bg: "/stages/stage-31.png",
+    bg: "/stages/stage-31.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/BRIDGE.png",
     oppName: "橋",
@@ -347,7 +347,7 @@ export const STAGES: Stage[] = [
 {
     id: 34,
     name: "General",
-    bg: "/stages/stage-31.png",
+    bg: "/stages/stage-31.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/BANDIT.png",
     oppName: "盗賊",
@@ -357,16 +357,83 @@ export const STAGES: Stage[] = [
 {
     id: 35,
     name: "General",
-    bg: "/stages/stage-31.png",
+    bg: "/stages/stage-31.webp",
     meAvatar: "/avatars/me_doctor.png",
     oppAvatar: "/avatars/HERO.png",
-    oppName: "盗賊",
+    oppName: "勇者",
     aiLevel: 33,
     enemyDeckId: "HERO",
   },
-
-
-
+{
+    id: 36,
+    name: "General",
+    bg: "/stages/stage-08.webp",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/BOUNTY_HUNTERS(2人).png",
+    oppName: "賞金稼ぎA",
+    aiLevel: 34,
+    enemyDeckId: "BOUNTY_HUNTERS",
+  },
+{
+    id: 37,
+    name: "General",
+    bg: "/stages/stage-32.webp",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/PIRATE.png",
+    oppName: "賞金稼ぎA",
+    aiLevel: 35,
+    enemyDeckId: "PIRATE",
+  },
+{
+    id: 38,
+    name: "General",
+    bg: "/stages/stage-16.webp",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/EX_ADVENTURER_2.png",
+    oppName: "冒険者A",
+    aiLevel: 36,
+    enemyDeckId: "EX_ADVENTURER_2",
+  },
+{
+    id: 39,
+    name: "General",
+    bg: "/stages/stage-16.webp",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/EX_ADVENTURER_1.png",
+    oppName: "冒険者B",
+    aiLevel: 36,
+    enemyDeckId: "EX_ADVENTURER_1",
+  },
+{
+    id: 40,
+    name: "General",
+    bg: "/stages/stage-20.webp",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/FORMER_KING.png",
+    oppName: "王",
+    aiLevel: 36,
+    enemyDeckId: "FORMER_KING2",
+  },
+{
+    id: 41,
+    name: "General",
+    bg: "/stages/stage-20.webp",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/CARD_SPIRIT.png",
+    oppName: "カードの精霊",
+    aiLevel: 37,
+    enemyDeckId: "CARD_SPIRIT",
+  },
+{
+    id: 42,
+    name: "General",
+    bg: "/stages/stage-33.webp",
+    meAvatar: "/avatars/me_doctor.png",
+    oppAvatar: "/avatars/tebenekoRt.png",
+    oppName: "てべ猫",
+    aiLevel: 37,
+    enemyDeckId: "tebeneko",
+  },
 
 
 ];
