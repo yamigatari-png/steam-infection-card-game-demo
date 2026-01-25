@@ -6,7 +6,7 @@
     "type": "infection",
     "cost": 3,
     "is": 1,
-    "organs": ["肺・気管支","中枢神経","骨・関節・筋肉","腸管"],
+    "organs": ["肺・気管支","中枢神経","骨/関節/筋肉","腸管"],
     "tags": ["miliary:+3(immune_deficit+bacteremia)","miliary_cost_reduction:1"],
     "maxCopies": 3,
     "notes": "免疫不全+菌血症で粟粒結核(IS+3)。以後、結核はコスト1。"
@@ -85,7 +85,7 @@
   "type": "infection",
   "cost": 1,
   "is": 1,
-  "organs": ["血液","皮膚","肺・気管支","眼","骨・関節・筋肉"],
+  "organs": ["血液","皮膚","肺・気管支","眼","骨/関節/筋肉"],
   "tags": [
     "stack_2:MRSA",
     "bacteremia_allows_Heart",
@@ -430,7 +430,7 @@
     "type": "infection",
     "cost": 0,
     "is": 1,
-    "organs": ["皮膚","骨・関節・筋肉"],
+    "organs": ["皮膚","骨/関節/筋肉"],
     "tags": ["animal_contact_required"],
     "maxCopies": 3
   },

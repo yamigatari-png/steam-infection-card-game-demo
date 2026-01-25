@@ -40,7 +40,7 @@ const asset = (p: string) => import.meta.env.BASE_URL + p.replace(/^\//, "");
 const IMG_BOOT_LOGO  = asset("assets/ui/boot_logo.webp");
 const IMG_TITLE_BG   = asset("assets/ui/title_bg.webp");
 const IMG_TITLE_LOGO = asset("assets/ui/title_logo.webp");
-const BGM_OPENING = asset("assets/bgm/オープニング.wav");
+const BGM_OPENING = asset("assets/bgm/オープニング.mp3");
 const SE_UI_TAP   = asset("assets/se/UI_TAP.wav");
 const LS_AUDIO_UNLOCKED = "regulea_audio_unlocked_v1";
 const LS_ACTIVE_DECK_INDEX = "icg_active_deck_index_v1";
@@ -96,14 +96,14 @@ const LS_EASY_MODE   = "regulea_easy_mode_v1";       // "1" | "0"
 const LS_HAS_BOOTED  = "regulea_has_booted_v1";      // "1" = 2回目以降
 const LS_LOOP_COUNT  = "regulea_loop_count_v1";      // number(string)
 
-// ===== Story save (週ごとに分ける：事故防止) =====
+// ===== Story save =====
 const LS_STORY_W1 = "regulea_story_state_w1_v1";
 const LS_STORY_W2 = "regulea_story_state_w2_v1";
 
-// === Collection / NEW persistence (A案) ===
+// === Collection / NEW persistence  ===
 const LS_OWNED = "regulea_owned_v1";
 const LS_NEW   = "regulea_new_v1";
-const LS_DECKS = "regulea_decks_v1"; // 任意（デッキ保存）
+const LS_DECKS = "regulea_decks_v1"; 
 
 // ===== Karteko (re-battle unlocks) =====
 const LS_KARTEKO_UNLOCKED = "regulea_karteko_unlocked_v1"; // number[]
@@ -1690,8 +1690,8 @@ class ErrorBoundary extends React.Component<
 
 export default function App() {
   // Ctrl+F: ID_SCALED_LAYER
-  const BASE_W = 2208;
-  const BASE_H = 1242;
+  const BASE_W = 1280;
+  const BASE_H = 720;
 
   // Ctrl+F: PLAYER_NAME_STATE
 const [playerName, setPlayerName] = useState<string>(() => {
@@ -1705,7 +1705,7 @@ const [nameError, setNameError] = useState<string>("");
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(1);
 
-    useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = canvasRef.current;
     if (!el) return;
 
@@ -1866,7 +1866,8 @@ const [isEasyModeOn, setIsEasyModeOn] = useState<boolean>(() => {
 });
 
 // 2週目判定（loopCount宣言より後に置いたのでts(2448)は消える）
-const isLoop2 = (loopCount ?? 0) >= 1;
+const isLoop2 =
+  localStorage.getItem("LS_W1_COMPLETED") === "1";
 
 useEffect(() => {
   if (mode !== "TITLE") setTitleRevealed(false);
@@ -1875,7 +1876,6 @@ useEffect(() => {
 // =========================
 // Ctrl+F: TITLE_LOGO_VISIBLE_EFFECT
 // タイトルロゴは TITLE に入ったら必ず出す
-// （今の不具合は setTitleLogoVisible(true) が無くて opacity=0 のまま）
 // =========================
 useEffect(() => {
   if (mode !== "TITLE") {
@@ -1883,7 +1883,6 @@ useEffect(() => {
     return;
   }
 
-  // いったん消してから、次フレーム相当で出す（フェードイン用）
   setTitleLogoVisible(false);
   const t = window.setTimeout(() => setTitleLogoVisible(true), 30);
 
@@ -2330,14 +2329,34 @@ function stopOpeningBgm() {
 }
 
 // ✅ “ユーザー操作”として呼ばれる想定：音を解禁する
-function unlockAudioByUserGesture() {
-  if (audioUnlocked) return;
+// ✅ “ユーザー操作”として呼ばれる：音を解禁して、その場でTITLE BGMを鳴らす
+async function unlockAudioByUserGesture() {
+  try {
+    // ① まず unlock（無音を play して iOS の制限を解除）
+    const u = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=");
+    u.volume = 0;
+    await u.play();
+    u.pause();
 
-  localStorage.setItem(LS_AUDIO_UNLOCKED, "1");
-  setAudioUnlocked(true);
+    // ② フラグ更新（永続化）
+    if (!audioUnlocked) {
+      localStorage.setItem(LS_AUDIO_UNLOCKED, "1");
+      setAudioUnlocked(true);
+    }
 
-  // ✅ 解禁SEだけ（BGMはTITLEのuseEffectが担当）
-  playUiTap(seVolume);
+    // ③ ここが本丸：同じジェスチャー内で opening を鳴らす
+    const a = ensureOpeningBgm();
+    a.volume = bgmVolume;
+    await a.play().catch(() => {}); // 失敗しても落とさない
+
+    setBgmUnlocked(true);
+
+    // ④ お好み：解禁SE（これは play() 成功後でも前でもOK）
+    playUiTap(seVolume);
+  } catch (e) {
+    console.warn("[Audio] unlockAudioByUserGesture failed:", e);
+    // 失敗しても UI は進める
+  }
 }
 
 // ==============================
@@ -2365,15 +2384,31 @@ function makeFixedReward(cardId: string): RewardCard[] {
   }];
 }
 
-const onStoryReward = (r: { kind:"SPECIAL_CARD"; cardId:string; once?:boolean }) => {
-  // once: 既に持ってるなら出さない
+// ==============================
+// ✅ STORY_SPECIAL_REWARD -> REWARD 画面へ
+// （StoryPlayer から呼ばれる）
+// ==============================
+const onStoryReward = (r: { kind: "SPECIAL_CARD"; cardId: string; once?: boolean }) => {
+  // デバッグ：発火してるか確認
+  console.log("[App] onStoryReward", r);
+
+  // once: 既に持ってるなら今回は出さない
   if (r.once) {
     const owned = loadOwned();
-    if ((owned[r.cardId] ?? 0) > 0) return;
+    if ((owned[r.cardId] ?? 0) > 0) {
+      console.log("[App] onStoryReward: already owned, skip", r.cardId);
+      return;
+    }
   }
 
-  setRewardCards(makeFixedReward(r.cardId));
+  // REWARD 画面に載せる
+  const cards = makeFixedReward(r.cardId);
+  setRewardCards(cards);
+
+  // REWARD 終了後は STORY に戻す
   rewardReturnRef.current = "STORY";
+
+  // REWARD へ
   setMode("REWARD");
 };
 
@@ -3873,7 +3908,7 @@ if (chosen.id === "CONS") {
 
   const isCandidaSpecialOrg =
     chosen.id === CANDIDA_ID &&
-    (organJP === "血液" || organJP === "心臓" || organJP === "眼" || organJP === "骨・関節・筋肉");
+    (organJP === "血液" || organJP === "心臓" || organJP === "眼" || organJP === "骨/関節/筋肉");
 
   // ★ SAUR 血液/皮膚/眼 & カンジダ（血液/心臓/眼/骨関節）では
   //    これらのリスク要因チェックは無視する（専用ルールに委ねる）
@@ -6702,12 +6737,12 @@ return next;
   }
 
   const btnStyle: React.CSSProperties = {
-  padding: "12px 16px",
+  padding: "10px 16px",
   borderRadius: 12,
   border: "1px solid rgba(255,255,255,0.18)",
   background: "rgba(0,0,0,0.28)",   // ✅ 透過を強める（薄め）
   color: "#fff",
-  fontSize: 120,
+  fontSize: 50,
   fontWeight: 500,
   cursor: "pointer",
   backdropFilter: "blur(8px)",
@@ -6774,7 +6809,7 @@ return (
           alt="てべ猫GAMES"
           draggable={false}
           style={{
-            width: 1000,
+            width: 600,
             height: "auto",
             userSelect: "none",
             pointerEvents: "none",
@@ -6809,12 +6844,6 @@ return (
 
           // ✅ 初回はここで音を解禁しておく（これ以降はTITLE遷移で自然再生できる）
           unlockAudioByUserGesture();
-
-          // ✅ 念のため：解禁済みならBGMも鳴らす（通る環境はここで即鳴る）
-          if (audioUnlocked) {
-            playOpeningBgm();
-            setBgmUnlocked(true);
-          }
         }}
       >
         {/* 背景 */}
@@ -6852,7 +6881,7 @@ return (
           alt="感染症カード戦記"
           draggable={false}
           style={{
-            width: 2000,
+            width: 1050,
             height: "auto",
             userSelect: "none",
             pointerEvents: "none",
@@ -6868,11 +6897,11 @@ return (
         <div
           style={{
             position: "absolute",
-            top: "85%",
+            top: "80%",
             left: "53%",
             transform: "translate(-50%, -50%)",
             zIndex: 3,
-            fontSize: 75,
+            fontSize: 50,
             fontWeight: 900,
             letterSpacing: "0.06em",
             opacity: 0.9,
@@ -6896,7 +6925,7 @@ return (
               flexDirection: "column",
               gap: 30,
               minWidth: 320,
-              width: 800,
+              width: 500,
               alignItems: "stretch",
             }}
             onClick={(e) => e.stopPropagation()}
@@ -7106,7 +7135,7 @@ return (
         }}
       >
         <div style={{ width: 1500 }}>
-          <div style={{ fontSize: 100, fontWeight: 600, marginBottom: 30 }}>プレイヤー名を入力</div>
+          <div style={{ fontSize: 60, fontWeight: 600, marginBottom: 30 }}>プレイヤー名を入力</div>
 
           <input
             value={playerNameDraft}
@@ -7119,7 +7148,7 @@ return (
               border: "1px solid rgba(255,255,255,0.25)",
               background: "rgba(255,255,255,0.08)",
               color: "#fff",
-              fontSize: 100,
+              fontSize: 80,
               outline: "none",
             }}
           />
@@ -7157,8 +7186,8 @@ return (
         }}
       >
         <div style={{ width: 1800 }}>
-          <div style={{ fontSize: 100, fontWeight: 900, marginBottom: 20 }}>難易度「簡単」モードをONにしますか？</div>
-          <div style={{ fontSize: 50, opacity: 1, marginBottom: 80 }}>（あとで設定から変更できます）</div>
+          <div style={{ fontSize: 60, fontWeight: 900, marginBottom: 15 }}>難易度「簡単」モードをONにしますか？</div>
+          <div style={{ fontSize: 30, opacity: 1, marginBottom: 70 }}>（あとで設定から変更できます）</div>
 
           <div style={{ display: "flex", gap: 280, justifyContent: "flex-end" }}>
             <button style={btnStyle} onClick={() => onChooseEasyMode(true)}>
@@ -7191,16 +7220,10 @@ return (
         onEndTo={(to) => {
           // ✅ WEEK1のEND→TITLEは「ループ進行」：loopCountを+1
           if (to === "TITLE" && storyId === "WEEK1") {
-            setLoopCount((prev) => {
-              const next = prev + 1;
-              try {
-                localStorage.setItem(LS_LOOP_COUNT, String(next));
-              } catch {}
-              return next;
-            });
-            setMode("TITLE");
-            return;
-          }
+  // ★ ここでは loopCount を触らない
+  setMode("TITLE");
+  return;
+}
 
           // 既存：カルテ庫へ飛ぶ導線（WEEK1→WEEK2に切替）
           if (to === "KARTEKO" && storyId === "WEEK1") {
@@ -7225,11 +7248,11 @@ return (
 
     {mode === "SETTINGS" && (
       <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "rgba(0,0,0,0.92)", color: "#fff", padding: 24 }}>
-        <div style={{ width: 1500, margin: "0 auto" }}>
-          <div style={{ fontSize: 85, fontWeight: 900, marginBottom: 80 }}>設定</div>
+        <div style={{ width: 1000, margin: "0 auto" }}>
+          <div style={{ fontSize: 45, fontWeight: 900, marginBottom: 30 }}>設定</div>
 
-          <div style={{ marginBottom: 100 }}>
-            <div style={{ fontSize: 55, fontWeight: 500, marginBottom: 15 }}>BGM音量：{Math.round(bgmVolume * 100)}%</div>
+          <div style={{ marginBottom: 40 }}>
+            <div style={{ fontSize: 40, fontWeight: 500, marginBottom: 10 }}>BGM音量：{Math.round(bgmVolume * 100)}%</div>
             <input
               type="range"
               min={0}
@@ -7241,12 +7264,12 @@ return (
                 setBgmVolume(v);
                 playOpeningBgm();
               }}
-              style={{ transform: "scaleY(3.0)", width: "100%" }}
+              style={{ transform: "scaleY(2.0)", width: "100%" }}
             />
           </div>
 
-          <div style={{ marginBottom: 100 }}>
-            <div style={{ fontSize: 55,fontWeight: 500, marginBottom: 15 }}>SE音量：{Math.round(seVolume * 100)}%</div>
+          <div style={{ marginBottom: 60 }}>
+            <div style={{ fontSize: 40,fontWeight: 500, marginBottom: 10 }}>SE音量：{Math.round(seVolume * 100)}%</div>
             <input
               type="range"
               min={0}
@@ -7258,27 +7281,27 @@ return (
                 setSeVolume(v);
                 playUiTap(v);
               }}
-              style={{transform: "scaleY(3.0)", width: "100%" }}
+              style={{transform: "scaleY(2.0)", width: "100%" }}
             />
           </div>
 
-          <div style={{ marginBottom: 30 }}>
-            <div style={{ fontSize: 55, fontWeight: 500, marginBottom: 15 }}>難易度「簡単」モード</div>
-            <label style={{ fontSize: 70, display: "flex", gap: 20, alignItems: "center" }}>
+          <div style={{ marginBottom: 25 }}>
+            <div style={{ fontSize: 40, fontWeight: 500, marginBottom: 10 }}>難易度「簡単」モード</div>
+            <label style={{ fontSize: 40, display: "flex", gap: 20, alignItems: "center" }}>
               <input
   type="checkbox"
   checked={isEasyModeOn}
   onChange={(e) => setEasyModeOnly(e.target.checked)}
   style={{
-    transform: "scale(3.50)", 
-    marginRight: 35,
+    transform: "scale(2.0)", 
+    marginRight: 10,
   }}
 />
               <span>{isEasyModeOn ? "ON" : "OFF"}</span>
             </label>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 20 }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 0 }}>
             <button style={btnStyle} onClick={() => setMode("TITLE")}>
               戻る
             </button>
@@ -7289,8 +7312,8 @@ return (
 
     {/* DECKBUILD 層 */}
     {mode === "DECKBUILD" && (
-      <div style={{ position: "absolute", inset: 0, zIndex: 8000 }}>
-        <DeckBuildScreen
+    <div style={{ position: "absolute", inset: 0, zIndex: 8000, overflow: "hidden", height: "100%" }}>
+      <DeckBuildScreen
           allCardsById={ALL_CARDS_BY_ID}
           loadOwned={loadOwned}
           loadDecks={loadDecks}
@@ -7532,52 +7555,67 @@ return (
     )}
 
     {mode === "BABEL" && (
-      <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "#000", color: "#fff", padding: 24 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <div style={{ fontSize: 36, fontWeight: 900 }}>バベルの塔</div>
-          <button style={btnStyle} onClick={() => setMode("TITLE")}>
-            戻る
-          </button>
-        </div>
+  <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "#000", color: "#fff" }}>
+    {/* 上部バー */}
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 16 }}>
+      <div style={{ fontSize: 34, fontWeight: 900 }}>バベルの塔</div>
+      <button
+        style={{ padding: "10px 14px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.08)", color: "#fff", fontWeight: 900, cursor: "pointer" }}
+        onClick={() => { playUiTap(seVolume); setMode("TITLE"); }}
+      >
+        戻る
+      </button>
+    </div>
 
-        <div style={{ opacity: 0.9, marginBottom: 14, fontSize: 22 }}>
-          解放：{Math.min((babelProgress.maxCleared ?? 0) + 1, MAX_BABEL_FLOORS)}F / {MAX_BABEL_FLOORS}F　（クリア済み：
-          {babelProgress.maxCleared ?? 0}F）
-        </div>
+    {/* 進捗表示 */}
+    <div style={{ padding: "0 16px 16px", opacity: 0.9 }}>
+      到達階：{babelProgress.maxCleared}F / {MAX_BABEL_FLOORS}F
+      <span style={{ marginLeft: 16, opacity: 0.75 }}>（挑戦可能：{Math.min(babelProgress.maxCleared + 1, MAX_BABEL_FLOORS)}Fまで）</span>
+    </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          {Array.from({ length: MAX_BABEL_FLOORS }, (_, i) => i + 1).map((f) => {
-            const unlocked = f <= (babelProgress.maxCleared ?? 0) + 1;
-            const cleared = f <= (babelProgress.maxCleared ?? 0);
-            return (
-              <button
-                key={f}
-                style={{
-                  ...btnStyle,
-                  width: 160,
-                  fontSize: 28,
-                  opacity: unlocked ? 1 : 0.35,
-                  borderColor: cleared ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.18)",
-                }}
-                onClick={() => startBattleFromBabel(f)}
-              >
-                {f}F
-              </button>
-            );
-          })}
-        </div>
+    {/* フロア一覧 */}
+    <div style={{ padding: 16, overflowY: "auto", height: "calc(100% - 110px)" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 12 }}>
+        {Array.from({ length: MAX_BABEL_FLOORS }, (_, i) => i + 1).map((floor) => {
+          const maxCleared = babelProgress.maxCleared ?? 0;
+          const unlocked = floor <= maxCleared + 1;      // 次の階まで挑戦可
+          const cleared  = floor <= maxCleared;          // 既に勝ってる階（再戦可）
+
+          return (
+            <button
+              key={floor}
+              disabled={!unlocked}
+              onClick={() => {
+                playUiTap(seVolume);
+                startBattleFromBabel(floor);
+              }}
+              style={{
+                padding: "16px 10px",
+                borderRadius: 14,
+                border: "1px solid rgba(255,255,255,0.18)",
+                background: unlocked ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.04)",
+                color: unlocked ? "#fff" : "rgba(255,255,255,0.35)",
+                fontWeight: 1000,
+                cursor: unlocked ? "pointer" : "not-allowed",
+                opacity: unlocked ? 1 : 0.55,
+              }}
+            >
+              <div style={{ fontSize: 22 }}>{floor}F</div>
+              <div style={{ marginTop: 6, fontSize: 14, opacity: 0.85 }}>
+                {cleared ? "CLEARED" : unlocked ? "CHALLENGE" : "LOCKED"}
+              </div>
+            </button>
+          );
+        })}
       </div>
-    )}
+    </div>
 
-    {mode === "BABEL" && babelDialog && (
+    {/* INTRO/OUTRO オーバーレイ（あなたの既存コード） */}
+    {babelDialog && (
       <div
         onClick={() => {
-          if (babelDialog === "INTRO") {
-            setBabelProgress((p) => ({ ...p, seenIntro: true }));
-          }
-          if (babelDialog === "OUTRO") {
-            setBabelProgress((p) => ({ ...p, seenOutro: true }));
-          }
+          if (babelDialog === "INTRO") setBabelProgress((p) => ({ ...p, seenIntro: true }));
+          if (babelDialog === "OUTRO") setBabelProgress((p) => ({ ...p, seenOutro: true }));
           setBabelDialog(null);
         }}
         style={{
@@ -7596,9 +7634,8 @@ return (
         <div style={{ width: 920, fontSize: 34, fontWeight: 900, lineHeight: 1.6 }}>
           {babelDialog === "INTRO" ? (
             <>
-              <div style={{ marginBottom: 18 }}>てべ猫「よし、バベルの塔だ！」</div>
-              <div style={{ opacity: 0.9 }}>（低層の敵を連戦でなぎ倒して、頂上を目指せ）</div>
-              <div style={{ marginTop: 26, opacity: 0.75, fontSize: 22 }}>tap</div>
+              <div style={{ marginBottom: 18 }}>てべ猫「ここはバベルの塔だよ。各階のモンスターを倒して、頂上を目指そう！」</div>
+              <div style={{ marginTop: 26, opacity: 0.75, fontSize: 30 }}>tap</div>
             </>
           ) : (
             <>
@@ -7610,6 +7647,8 @@ return (
         </div>
       </div>
     )}
+  </div>
+)}
 
     {/* デバッグ表示したいなら “STORY以外” で出す */}
     {mode !== "STORY" && mode !== "BATTLE" && mode !== "REWARD" && <div style={{ color: "#fff", padding: 24 }}>MODE: {mode}</div>}

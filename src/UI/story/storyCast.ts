@@ -100,7 +100,7 @@ export const SPEAKER_PORTRAIT: Partial<Record<Speaker, string>> = {
   "元冒険者４": "/assets/storyavatars/FORMER_ADVENTURER_4.png",
   "元勇者": "/assets/storyavatars/FORMER_HERO.png",
   "執事のモンスター": "/assets/storyavatars/FORMER_BUTLER.png",
-  "メイドのモンスター": "/assets/storyavatars/FORMER_BUTLER.png",
+  "メイドのモンスター": "/assets/storyavatars/FORMER_MAID.png",
   "魔王": "/assets/storyavatars/MAOU.png",
   "元王": "/assets/storyavatars/FORMER_KING.png",
   "てべ猫右": "/assets/storyavatars/tebenekoRt.png",

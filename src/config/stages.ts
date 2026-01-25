@@ -303,7 +303,6 @@ export const STAGES: Stage[] = [
     enemyDeckId: "MAOU",
   },
 
-
 {
     id: 30,
     name: "General",

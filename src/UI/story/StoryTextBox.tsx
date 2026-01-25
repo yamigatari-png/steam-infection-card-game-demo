@@ -31,7 +31,7 @@ export function StoryTextBox(props: {
 }) {
   const label = SPEAKER_LABEL[props.speaker] ?? (props.speaker as any);
 
-  const fontSize = props.fontSize ?? 35;
+  const fontSize = props.fontSize ?? 36;
   const lineHeight = props.lineHeight ?? 1.75;
   const insetX = props.textInsetX ?? 0;
   const wrapCols = props.wrapCols;
@@ -82,6 +82,7 @@ export function StoryTextBox(props: {
   const [textAlign, setTextAlign] = useState<"left" | "center">("left");
   const [fullBlockW, setFullBlockW] = useState<number>(0);
   const [availW, setAvailW] = useState<number>(0); // ★本文エリアの実効幅
+  const [layoutReady, setLayoutReady] = useState(false);
 
   const baseTypeMs = props.typeMs ?? 8;
   const typingTimerRef = useRef<number | null>(null);
@@ -111,6 +112,7 @@ export function StoryTextBox(props: {
 
   // textAlign 判定
   useLayoutEffect(() => {
+    setLayoutReady(false);
   const el = bodyRef.current;
   const d = dummyRef.current;
   if (!el || !d) return;
@@ -134,6 +136,7 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
 
     setTextAlign(fitsOneLine ? "center" : "left");
     setIsMultiLine(!fitsOneLine);
+    setLayoutReady(true);
   };
 
   // ★レイアウト確定後に測る
@@ -229,7 +232,7 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
     if (!props.revealSignal) return;
     if (isAllShown) return;
 
-    typingRunIdRef.current += 1; // 古いtick全殺し
+    typingRunIdRef.current += 1; 
     const lines = fullLinesRef.current;
     const last = Math.max(0, lines.length - 1);
     const lastLen = (lines[last] ?? "").length;
@@ -282,26 +285,33 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
     else props.onNext();
   };
 
-  // ===============================
-  // レイアウト定数
-  // ===============================
-  const BOX_H = 300;
+  // レイアウト
+  const BOX_H = 280;
   const PAD = 18;
-  const LABEL_H = 44;
-  const BTN_H = 64;
+  const LABEL_H = 30;
+  const BTN_H = 50;
 
   return (
     <div
       style={{
         margin: "0 24px 18px 24px",
         pointerEvents: "auto",
-        maxWidth: 2208 - 300, //テキスト黒背景幅
+        maxWidth: 1280 - 50, //テキスト黒背景幅
         width: "100%",
         marginLeft: "auto",
         marginRight: "auto",
       }}
       onClick={(e) => e.stopPropagation()}
     >
+      <style>{`
+      .icg-story-body::-webkit-scrollbar {
+        width: 0px;
+        height: 0px;
+      }
+      .icg-story-body::-webkit-scrollbar-thumb {
+        background: transparent;
+      }
+    `}</style>
       <div
         onClick={(e) => {
           e.stopPropagation();
@@ -323,7 +333,7 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
       >
         {props.topRightSlot ? (
   <div
-    onClick={(e) => e.stopPropagation()} // ★枠タップ進行を止める
+    onClick={(e) => e.stopPropagation()} 
     style={{
       position: "absolute",
       top: 10,
@@ -340,7 +350,7 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
             height: LABEL_H,
             minHeight: LABEL_H,
             fontWeight: 800,
-            fontSize: 38,
+            fontSize: 32,
             marginBottom: 12,
             opacity: hideSpeakerLabel ? 0 : 1,
             pointerEvents: "none",
@@ -354,6 +364,7 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
 
         <div
           ref={bodyRef}
+          className="icg-story-body"
           style={{
             position: "relative",
             boxSizing: "border-box",
@@ -365,6 +376,8 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
             flex: 1,
             overflow: scrollBody ? "auto" : "hidden",
             textAlign: textAlign === "center" ? "center" : "left",
+            scrollbarWidth: "none", 
+            msOverflowStyle: "none",
           }}
         >
           <div
@@ -377,6 +390,7 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
               whiteSpace: "pre",
               overflowWrap: "normal",
               wordBreak: "normal",
+              opacity: layoutReady ? 1 : 0,
             }}
           >
             {pages[page] ?? ""}
@@ -408,7 +422,7 @@ const blockW = Math.max(1, Math.min(requiredW, safeAvailW));
             paddingRight: 6,
             width: "100%",
             overflow: "hidden",
-            textAlign: "left",       // ★左からタイプ
+            textAlign: "left", 
             whiteSpace: "pre-wrap",
             overflowWrap: "normal",
             wordBreak: "normal",
@@ -428,7 +442,7 @@ const blockW = Math.max(1, Math.min(requiredW, safeAvailW));
             height: BTN_H,
             minHeight: BTN_H,
             display: "flex",
-            gap: 10,
+            gap: 35,
             justifyContent: "flex-end",
             alignItems: "flex-end",
           }}
@@ -450,7 +464,7 @@ const blockW = Math.max(1, Math.min(requiredW, safeAvailW));
               cursor: props.canSkip ? "pointer" : "default",
             }}
           >
-            skip
+            【skip】
           </button>
 
           <button
@@ -466,7 +480,7 @@ const blockW = Math.max(1, Math.min(requiredW, safeAvailW));
               cursor: "pointer",
             }}
           >
-            next
+            【next】
           </button>
         </div>
       </div>

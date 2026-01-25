@@ -1,5 +1,5 @@
 // src/UI/DeckBuildScreen.tsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef, useLayoutEffect } from "react";
 import { cardImagePathByType, MISSING_REL, BACK_REL, withBase } from "./assets";
 
 type OwnedMap = Record<string, number>;
@@ -113,13 +113,35 @@ export function DeckBuildScreen(props: {
   // ✅ 「デッキ内だけ表示」トグル
   const [showOnlyInDeck, setShowOnlyInDeck] = useState<boolean>(false);
 
-  // ✅ 拡大モーダル用
+    // ✅ 拡大モーダル用
   const [previewId, setPreviewId] = useState<string | null>(null);
 
+  // ==============================
+  // Ctrl+F: DECKBUILD_SCROLL_FIX
+  // 「＋／－」でスクロールが最上位に戻るのを防ぐ
+  // ==============================
+  const ownedPanelRef = useRef<HTMLDivElement | null>(null);
+  const restoreScrollRef = useRef<number | null>(null);
+
+  function keepOwnedScroll(fn: () => void) {
+    const el = ownedPanelRef.current;
+    restoreScrollRef.current = el ? el.scrollTop : null;
+    fn();
+  }
+
+  useLayoutEffect(() => {
+    const y = restoreScrollRef.current;
+    if (y == null) return;
+    const el = ownedPanelRef.current;
+    if (el) el.scrollTop = y;
+    restoreScrollRef.current = null;
+  });
+
   // Ctrl+F: battle_confirm_state
-const [battleConfirmOpen, setBattleConfirmOpen] = useState<boolean>(false);
-// ✅ 追加：二重押し防止
-const [battleConfirmBusy, setBattleConfirmBusy] = useState<boolean>(false);
+  const [battleConfirmOpen, setBattleConfirmOpen] = useState<boolean>(false);
+
+  // ✅ 追加：二重押し防止
+  const [battleConfirmBusy, setBattleConfirmBusy] = useState<boolean>(false);
 
   const deckCountById = useMemo(() => {
     const m: Record<string, number> = {};
@@ -158,10 +180,14 @@ function canAdd(id: string): { ok: boolean; reason?: string } {
   return { ok: true };
 }
 
-  function addOne(id: string) {
+    function addOne(id: string) {
     const v = canAdd(id);
     if (!v.ok) return;
-    setDeckIds(prev => [...prev, id]);
+
+    keepOwnedScroll(() => {
+      setDeckIds(prev => [...prev, id]);
+    });
+
     props.clearCardNew?.(id); // ✅ 追加/操作されたらNEW解除（任意）
   }
 
@@ -182,17 +208,22 @@ function addToLimit(id: string) {
 
   if (addN <= 0) return;
 
-  setDeckIds(prev => [...prev, ...Array(addN).fill(id)]);
+  keepOwnedScroll(() => {
+    setDeckIds(prev => [...prev, ...Array(addN).fill(id)]);
+  });
+
   props.clearCardNew?.(id);
 }
 
-  function removeOne(id: string) {
-    setDeckIds(prev => {
-      const idx = prev.lastIndexOf(id);
-      if (idx < 0) return prev;
-      const next = [...prev];
-      next.splice(idx, 1);
-      return next;
+    function removeOne(id: string) {
+    keepOwnedScroll(() => {
+      setDeckIds(prev => {
+        const idx = prev.lastIndexOf(id);
+        if (idx < 0) return prev;
+        const next = [...prev];
+        next.splice(idx, 1);
+        return next;
+      });
     });
   }
 
@@ -317,14 +348,17 @@ function save(): boolean {
     return arr;
   }, [deckCountById, props.allCardsById]);
 
-  // UI styles（黒背景でも見えるように）
+  // UI styles
   const pageStyle: React.CSSProperties = {
   padding: 16,
   background: "#111",
   color: "#eee",
-  height: "100vh",
-  overflowY: "auto",
+  height: "100%",
+  overflow: "hidden",
   boxSizing: "border-box",
+  display: "flex",
+  flexDirection: "column",
+  gap: 12,
 };
 
   const panelStyle: React.CSSProperties = {
@@ -332,8 +366,14 @@ function save(): boolean {
   borderRadius: 12,
   padding: 12,
   background: "#151515",
-  maxHeight: "calc(100vh - 140px)", // ヘッダー等の分を引く（適当に微調整）
+
+  // ✅ calc ではなく Flex で残りを取る
+  flex: "1 1 auto",
+  minHeight: 0,          // ✅ これがないとスクロール領域が潰れて最後まで行けない
   overflowY: "auto",
+
+  overscrollBehavior: "contain",
+  paddingBottom: 28,
 };
 
   const gridStyle: React.CSSProperties = {
@@ -342,8 +382,22 @@ function save(): boolean {
     gap: 10,
   };
 
+  // ✅ 追加：上（ヘッダー/操作）と下（メイン）の分離
+const headerBlockStyle: React.CSSProperties = {
+  flex: "0 0 auto",
+};
+
+const mainAreaStyle: React.CSSProperties = {
+  flex: "1 1 auto",
+  minHeight: 0,         // ✅ 最重要：これがないと「下までいかない」が起きる
+  overflow: "hidden",
+  display: "flex",
+  flexDirection: "column",
+  gap: 12,
+};
+
     // Ctrl+F: BIG_UI_STYLES
-  const uiFont = 18;
+  const uiFont = 24;
 
   const bigLabelStyle: React.CSSProperties = {
     fontSize: uiFont,
@@ -446,8 +500,9 @@ function save(): boolean {
           </div>
 
           {/* Ctrl+F: CardTile_buttons_inline */}
-          <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+          <div style={{ display: "flex", gap: 17, marginTop: 8 }}>
             <button
+              type="button"
               style={{ flex: 1 }}
               disabled={p.addDisabled}
               title={p.addReason ?? ""}
@@ -460,6 +515,7 @@ function save(): boolean {
             </button>
 
             <button
+              type="button"
               style={{ width: 64 }}
               disabled={p.addDisabled}
               title={"上限まで一括追加"}
@@ -472,6 +528,7 @@ function save(): boolean {
             </button>
 
             <button
+              type="button"
               style={{ width: 64 }}
               disabled={p.inDeckN <= 0}
               onClick={(e) => {
@@ -501,6 +558,8 @@ function save(): boolean {
 
   return (
     <div style={pageStyle}>
+      <div style={headerBlockStyle}>
+
            {/* Ctrl+F: header_title_only */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <h2 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>デッキ構築</h2>
@@ -509,14 +568,14 @@ function save(): boolean {
             {/* Ctrl+F: deck_controls_big */}
       <div
         style={{
-          marginTop: 10,
+          marginTop: 0,
           display: "flex",
-          gap: 10,
+          gap: 0,
           alignItems: "center",
           flexWrap: "wrap",
         }}
       >
-        <div style={bigLabelStyle}>デッキ</div>
+        <div style={bigLabelStyle}>【デッキ】</div>
 
         <select
           style={bigSelectStyle}
@@ -535,12 +594,12 @@ function save(): boolean {
           onClick={createNewDeck}
           disabled={decks.length >= MAX_DECKS}
         >
-          新規
+          【新規】
         </button>
 
         {/* ✅ 保存をここへ移動 */}
         <button style={bigButtonStyle} onClick={save}>
-          保存
+          【保存】
         </button>
 
         <button
@@ -548,84 +607,85 @@ function save(): boolean {
           onClick={deleteCurrentDeck}
           disabled={decks.length <= 1}
         >
-          削除
+          【削除】
         </button>
 
-        <div style={{ ...bigLabelStyle, marginLeft: 6 }}>デッキ名</div>
+        <div style={{ ...bigLabelStyle, marginLeft: 20 }}>【デッキ名】</div>
         <input
           style={bigInputStyle}
           value={deckName}
           onChange={(e) => setDeckName(e.target.value)}
         />
 
-        {/* ✅ バトルへ（保存→遷移） */}
+        {/* ✅ バトルへ */}
         {props.onBattle ? (
   <button
-    style={{ ...bigButtonStyle, padding: "14px 18px", fontSize: 20 }}
+    style={{ ...bigButtonStyle, padding: "14px 18px", fontSize: 24 }}
     onClick={() => {
   setBattleConfirmOpen(true);
 }}
   >
-    バトルへ
+    【バトルへ】
   </button>
 ) : null}
 
         {/* 右寄せブロック */}
-        <div style={{ marginLeft: "auto", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
           <label style={{ display: "flex", alignItems: "center", ...bigCheckboxLabelStyle }}>
             <input
               type="checkbox"
-              style={{ width: 22, height: 22 }}
+              style={{ width: 20, height: 20 }}
               checked={showOnlyInDeck}
               onChange={(e) => setShowOnlyInDeck(e.target.checked)}
             />
             デッキに入っているカードだけ表示
           </label>
 
-          <div style={{ fontSize: 20, fontWeight: 900 }}>
+          <div style={{ fontSize: 22, fontWeight: 900 }}>
             枚数: <b>{deckLen}</b> / 40
           </div>
         </div>
       </div>
+      </div> 
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 16, marginTop: 12 }}>
-        {/* 所持カード */}
-        <div style={panelStyle}>
-          <div style={{ fontWeight: 900, marginBottom: 10 }}>所持カード（指定順）</div>
-          <div style={gridStyle}>
-            {ownedList.map(row => {
-              const id = row.id;
-              const inDeck = safeNum(deckCountById[id] ?? 0, 0);
-              const addable = canAdd(id);
-              const maxL = maxCopiesOf(id);
-              const img = getCardImageSrc(row.card);
-              const isNew = props.isCardNew?.(id) ?? false;
+        {/* 下：メイン領域（残り高さ） */}
+<div style={mainAreaStyle}>
+  {/* 所持カード */}
+  <div style={panelStyle} ref={ownedPanelRef}>
+    <div style={{ fontWeight: 900, marginBottom: 10 }}>所持カード</div>
+    <div style={gridStyle}>
+      {ownedList.map(row => {
+        const id = row.id;
+        const inDeck = safeNum(deckCountById[id] ?? 0, 0);
+        const addable = canAdd(id);
+        const maxL = maxCopiesOf(id);
+        const img = getCardImageSrc(row.card);
+        const isNew = props.isCardNew?.(id) ?? false;
 
-              return (
-                <CardTile
-                  key={id}
-                  id={id}
-                  title={row.card?.name ?? id}
-                  ownedN={row.n}
-                  inDeckN={inDeck}
-                  maxLimit={maxL}
-                  imgSrc={img}
-                  isNew={isNew}
-                  addDisabled={!addable.ok}
-                  addReason={addable.reason}
-                  onAdd={() => addOne(id)}
-                  onAddMax={() => addToLimit(id)}
-                  onRemove={() => removeOne(id)}
-                />
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      <div style={{ marginTop: 12, fontSize: 12, opacity: 0.85 }}>
-        ※ 40枚ちょうどで「保存」してください。/ MAX は deckLimit・maxCopies・所持・残り枠を考慮して一括追加します。
-      </div>
+        return (
+          <CardTile
+            key={id}
+            id={id}
+            title={row.card?.name ?? id}
+            ownedN={row.n}
+            inDeckN={inDeck}
+            maxLimit={maxL}
+            imgSrc={img}
+            isNew={isNew}
+            addDisabled={!addable.ok}
+            addReason={addable.reason}
+            onAdd={() => addOne(id)}
+            onAddMax={() => addToLimit(id)}
+            onRemove={() => removeOne(id)}
+          />
+        );
+      })}
+    </div>
+  </div>
+  <div style={{ fontSize: 12, opacity: 0.85 }}>
+    ※ 40枚ちょうどで「保存」してください。/ MAX は一括で追加します。
+  </div>
+</div>
 
       {/* 拡大モーダル */}
       {previewId && (
@@ -655,7 +715,7 @@ function save(): boolean {
               <button onClick={() => setPreviewId(null)}>閉じる</button>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 12, padding: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 30, padding: 12 }}>
               <div style={{ borderRadius: 12, overflow: "hidden", border: "1px solid #2a2a2a", background: "#0b0b0b" }}>
                 {previewImg ? (
                   <img src={previewImg} alt={previewCard?.name ?? previewId} style={{ width: "100%", height: "min(78vh, 720px)", objectFit: "contain", display: "block" }} />
@@ -664,22 +724,20 @@ function save(): boolean {
                 )}
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div style={{ fontSize: 13, opacity: 0.8 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 15 }}>
+                <div style={{ fontSize: 22, opacity: 0.8, marginTop: 280  }}>
                   デッキ <b>{previewInDeck}</b> / 上限 <b>{previewLimit}</b>
                 </div>
 
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button disabled={!previewAddable.ok} title={previewAddable.reason ?? ""} onClick={() => addOne(previewId)}>＋</button>
-                  <button disabled={!previewAddable.ok} onClick={() => addToLimit(previewId)}>MAX</button>
-                  <button disabled={previewInDeck <= 0} onClick={() => removeOne(previewId)}>－</button>
+                <div style={{ display: "flex", gap: 30 }}>
+                  <button disabled={!previewAddable.ok} title={previewAddable.reason ?? ""} onClick={() => addOne(previewId)}style={{ fontSize: 26, fontWeight: 900 }}>＋</button>
+                  <button disabled={!previewAddable.ok} onClick={() => addToLimit(previewId)}style={{ fontSize: 24, fontWeight: 900 }}>MAX</button>
+                  <button disabled={previewInDeck <= 0} onClick={() => removeOne(previewId)}style={{ fontSize: 26, fontWeight: 900 }}>－</button>
                 </div>
 
-                <div style={{ fontSize: 12, opacity: 0.75, lineHeight: 1.4 }}>
-                  <div><b>ID</b>：{previewId}</div>
-                  <div><b>Type</b>：{String(previewCard?.type ?? "")}</div>
+                <div style={{ fontSize: 22, opacity: 0.75, lineHeight: 1.4 }}>
                   {previewCard?.deckLimit ? <div><b>deckLimit</b>：{previewCard.deckLimit}</div> : null}
-                  {previewCard?.maxCopies ? <div><b>maxCopies</b>：{previewCard.maxCopies}</div> : null}
+                  {previewCard?.maxCopies ? <div><b>デッキ上限枚数</b>：{previewCard.maxCopies}</div> : null}
                 </div>
 
                 <div style={{ marginTop: "auto", fontSize: 12, opacity: 0.6 }}>
@@ -715,13 +773,13 @@ function save(): boolean {
         padding: 14,
       }}
     >
-      <div style={{ fontSize: 20, fontWeight: 900, marginBottom: 10 }}>
+      <div style={{ fontSize: 25, fontWeight: 900, marginBottom: 10 }}>
         バトルへ移動します。よろしいですか？
       </div>
 
       <div style={{ display: "flex", gap: 10 }}>
   <button
-    style={{ flex: 1, fontSize: 20, padding: "12px 14px" }}
+    style={{ flex: 1, fontSize: 35, padding: "12px 14px" }}
     disabled={battleConfirmBusy}
     onClick={() => setBattleConfirmOpen(false)}
   >
@@ -729,13 +787,13 @@ function save(): boolean {
   </button>
 
   <button
-    style={{ flex: 1, fontSize: 20, padding: "12px 14px" }}
+    style={{ flex: 1, fontSize: 35, padding: "12px 14px" }}
     disabled={battleConfirmBusy}
     onClick={() => {
       if (battleConfirmBusy) return;
       setBattleConfirmBusy(true);
 
-      // ✅ 40枚チェックを通った時だけ進む
+      // 40枚チェックを通った時だけ進む
       const ok = save();
       if (!ok) {
         setBattleConfirmBusy(false);
@@ -743,11 +801,7 @@ function save(): boolean {
       }
 
       setBattleConfirmOpen(false);
-
-      // ✅ ここは「ストーリーを進めてBATTLEへ」処理を App 側がやる
       props.onBattle?.(0);
-
-      // DeckBuildScreen 側では復帰できるように解除（App側が遷移する想定）
       setBattleConfirmBusy(false);
     }}
   >

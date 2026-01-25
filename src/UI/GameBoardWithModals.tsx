@@ -38,7 +38,7 @@ const IMAGES_ORG: Record<string, string> = {
   "咽頭・頸部": withBase("organs/咽頭・頸部.png"),
   "心臓": withBase("organs/心臓.png"),
   "血液": withBase("organs/血液.png"),
-  "骨・関節・筋肉": withBase("organs/骨・関節・筋肉.png"),
+  "骨/関節/筋肉": withBase("organs/骨・関節・筋肉.png"),
   "生殖器": withBase("organs/生殖器.png"),
   "中枢神経": withBase("organs/中枢神経.png"),
   "腸管": withBase("organs/腸管.png"),
@@ -646,39 +646,51 @@ const FacedownModal: React.FC<{
       {facedown.length === 0 ? (
         <div className="text-sm opacity-70">伏せはありません。</div>
       ) : (
-        <div className="flex flex-wrap gap-3">
-          {facedown.map((c: Card, i: number) => {
-            // ★ ここを修正：手動発動できるのは抗菌薬だけ
-            const isActivatable = c.type === "antibiotic";
-
-            return (
-              <div key={i} className="flex flex-col items-center gap-1">
-                <button
-                  onClick={() => onZoomCard(c, i)}
-                  className="border rounded bg-slate-50 p-1 hover:shadow"
-                >
-                  <CardThumb card={c} size={120} faceDown={false} />
-                </button>
-                <button
-                  onClick={() => isActivatable && onSelectActivate(i)}
-                  disabled={!isActivatable}
-                  className={`px-2 py-1 rounded text-[11px] ${
-                    isActivatable
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-200 text-slate-500 cursor-not-allowed"
-                  }`}
-                  title={
-                    isActivatable
-                      ? "この伏せカードを発動"
-                      : "このカードは自動反応／手動発動不可"
-                  }
-                >
-                  {isActivatable ? "発動" : "自動反応"}
-                </button>
-              </div>
-            );
-          })}
-        </div>
+        <div
+  className="flex flex-nowrap gap-3 overflow-x-auto overflow-y-hidden pb-2"
+  onWheelCapture={(e) => {
+    // PCホイールでも横スクロールさせる（縦に逃がさない）
+    e.preventDefault();
+    e.stopPropagation();
+    const el = e.currentTarget as HTMLDivElement;
+    el.scrollLeft += e.deltaY;
+  }}
+  style={{
+    WebkitOverflowScrolling: "touch",
+    overscrollBehaviorX: "contain",
+    overscrollBehaviorY: "none",
+  }}
+>
+  {facedown.map((c: Card, i: number) => {
+    const isActivatable = c.type === "antibiotic";
+    return (
+      <div key={i} className="flex flex-col items-center gap-1 shrink-0">
+        <button
+          onClick={() => onZoomCard(c, i)}
+          className="border rounded bg-slate-50 p-1 hover:shadow"
+        >
+          <CardThumb card={c} size={240} faceDown={false} />
+        </button>
+        <button
+          onClick={() => isActivatable && onSelectActivate(i)}
+          disabled={!isActivatable}
+          className={`px-2 py-1 rounded text-[11px] ${
+            isActivatable
+              ? "bg-indigo-600 text-white"
+              : "bg-slate-200 text-slate-500 cursor-not-allowed"
+          }`}
+          title={
+            isActivatable
+              ? "この伏せカードを発動"
+              : "このカードは自動反応／手動発動不可"
+          }
+        >
+          {isActivatable ? "発動" : "自動反応"}
+        </button>
+      </div>
+    );
+  })}
+</div>
       )}
     </div>
   </ModalBase>
@@ -2531,21 +2543,21 @@ useEffect(() => {
       <div className="absolute inset-0 bg-white/30" />
 
            {/* キャラ */}
-      <div className="absolute left-[3%] top-[40%] md:top-[24%] z-[5] pointer-events-none">
+      <div className="absolute left-[15%] top-[40%] md:top-[26%] z-[5] pointer-events-none">
         <img
           src={stage.meAvatar}
           alt={"イッチ"}
-          className={`w-[260px] md:w-[480px] h-auto object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.25)] ${
+          className={`w-[260px] md:w-[320px] h-auto object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.25)] ${
             hitSide === 0 ? "hit-shake-left" : ""
           }`}
         />
       </div>
 
-      <div className="absolute right-[22%] top-[38%] md:top-[15%] z-[5] pointer-events-none">
+      <div className="absolute right-[24%] top-[38%] md:top-[12%] z-[5] pointer-events-none">
         <img
           src={stage.oppAvatar}
           alt={stage.oppName ?? "相手"} 
-          className={`w-[260px] md:w-[380px] h-auto object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.25)] ${
+          className={`w-[260px] md:w-[300px] h-auto object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.25)] ${
             hitSide === 1 ? "hit-shake-right" : ""
           }`}
         />
@@ -2602,6 +2614,7 @@ useEffect(() => {
   const text = flashCard.label ?? flashCard.card?.name;
   if (!text) return null;
 
+  //UI位置調整
   return (
     <div className="text-white text-lg font-bold drop-shadow">
       {text}
@@ -2693,12 +2706,6 @@ useEffect(() => {
                 {/* ISバー直下のボタン列 */}
                 <div className="mt-2 flex gap-2 justify-end">
                   <button
-                    onClick={() => setLogOpen(true)}
-                    className="px-3 py-1.5 rounded border text-xs bg-white hover:shadow"
-                  >
-                    ログ一覧
-                  </button>
-                  <button
   onClick={() => {
     if (game.current !== controllerIdx) return; // ✅ 相手ターンは無視
     endTurn();
@@ -2722,7 +2729,7 @@ useEffect(() => {
               </div>
 
               {/* 自分の感染状況（ISカラムのすぐ下） */}
-              <div className="w-full max-w-[360px] rounded-xl border bg-white/15 p-3 backdrop-blur max-h-40 overflow-y-auto relative z-20">
+              <div className="w-full max-w-[300px] rounded-xl border bg-white/15 p-3 backdrop-blur max-h-63 overflow-y-auto relative z-20">
                 <div className="font-semibold mb-2">感染中の臓器（相手 → 自分）</div>
                 <OrganTable
                   rows={infectedRowsForUI.me}
@@ -2736,18 +2743,16 @@ useEffect(() => {
               </div>
             </div>
 
-            {/* 右：相手 IS + 相手の感染状況（横幅を自分と揃える） */}
+            {/* 右：相手 IS + 相手の感染状況*/}
             <div className="col-span-8 flex flex-col gap-2 items-end">
-              {/* 後攻ISバー（幅固定） */}
-              <div className="w-full max-w-[460px] rounded-xl border bg-white/60 p-3 backdrop-blur">
+              {/* 後攻ISバー */}
+              <div className="w-full max-w-[410px] rounded-xl border bg-white/60 p-3 backdrop-blur">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="font-semibold truncate">
    {stage.oppName ?? "相手"}
 </div>
 <div className="text-sm">
-  手札: {uiOppHandCount}
-  <span className="mx-1 opacity-60">/</span>
   伏せ: {(uiOpp?.facedown ?? []).length}
   <span className="mx-1 opacity-60">/</span>
   山札: {uiOppDeckCount}
@@ -2766,14 +2771,14 @@ useEffect(() => {
                   {Array.from({ length: uiOppHandCount }).map((_, i) => (
                     <div key={i} className="shrink-0">
                       {/* 後攻の手札は少し小さめ */}
-                      <CardThumb card={{}} size={36} faceDown={true} />
+                      <CardThumb card={{}} size={25} faceDown={true} />
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* 相手感染状況：幅を自分と完全に揃える */}
-              <div className="w-full max-w-[360px] rounded-xl border bg-white/15 p-3 backdrop-blur max-h-40 overflow-y-auto relative z-20">
+              <div className="w-full max-w-[300px] rounded-xl border bg-white/15 p-3 backdrop-blur max-h-63 overflow-y-auto relative z-20">
                 <div className="font-semibold mb-2">感染中の臓器（自分 → 相手）</div>
                 <OrganTable
                   rows={infectedRowsForUI.opp}
@@ -2796,12 +2801,10 @@ useEffect(() => {
         <div className="mx-auto max-w-[1280px] px-2 md:px-3 pb-2">
                {/* 手札 */}
           <div className="mb-2 rounded-t-2xl bg-white/90 backdrop-blur border border-b-0 px-2 pt-2">
-            {/* 見出しだけ上に置く */}
-            <div className="text-sm font-semibold mb-1">手札</div>
 
             {/* 手札本体＋右端ボタン列を1行に並べる */}
             <div className="flex items-stretch gap-2">
-              {/* 左側：手札（横スクロール） */}
+              {/* 左側：手札 */}
               <div className="flex gap-2 overflow-x-auto pb-1 flex-1">
                 {visibleHand.map((c: Card, i: number) => (
                   <button
@@ -2891,37 +2894,36 @@ useEffect(() => {
             </div>
           </div>
 
-          {/* ログ（下端） */}
-<div className="rounded-b-2xl border bg-white/95 backdrop-blur px-2 pb-2 pt-1 shadow">
-  <div className="flex items-center justify-between mb-1">
-    <div className="text-sm font-semibold">ログ</div>
-    <div className="flex items-center gap-2">
-      <button
-  onClick={() => {
-    if (game.current !== controllerIdx) return; // ✅ 相手ターンは無視
-    endTurn();
-  }}
-  disabled={
-    game.phase !== "main" ||
-    !!game.winner ||
-    game.current !== controllerIdx // ✅ ここが本命
-  }
-  className="px-3 py-1.5 rounded bg-slate-700 text-white text-xs disabled:opacity-40"
->
-  終了
-</button>
-      <button
-        onClick={() => setLogOpen(true)}
-        className="px-3 py-1.5 rounded border text-xs"
-      >
-        ログ一覧
-      </button>
-    </div>
-  </div>
-   <div className="text-xl whitespace-pre-wrap">
+                    {/* ログ（下端） */}
+<div className="rounded-b-2xl border bg-white/95 backdrop-blur px-2 pb-2 pt-1 shadow relative h-13">
+  {/* ログ本文 */}
+  <div className="text-xl whitespace-pre-wrap pr-28">
     {displayedLog || "-"}
   </div>
-  <div className="text-[11px] opacity-60">
+
+  {/* 右下ボタン群（ログ枠の中） */}
+  <div className="absolute right-2 bottom-2 flex gap-2">
+    <button
+      onClick={() => {
+        if (game.current !== controllerIdx) return;
+        endTurn();
+      }}
+      disabled={
+        game.phase !== "main" ||
+        !!game.winner ||
+        game.current !== controllerIdx
+      }
+      className="px-3 py-1.5 rounded bg-slate-700 text-white text-xs disabled:opacity-40"
+    >
+      ターン終了
+    </button>
+
+    <button
+      onClick={() => setLogOpen(true)}
+      className="px-3 py-1.5 rounded border text-xs bg-white"
+    >
+      ログ一覧
+    </button>
   </div>
 </div>
         </div>

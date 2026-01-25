@@ -19,7 +19,8 @@ export type StoryEffect =
   | { type: "GIVE_SPECIAL_CARD"; cardId: string; once?: boolean }
   | { type: "BLINK_LEFT"; ms?: number }
   | { type: "BLINK_RIGHT"; ms?: number }
-  | { type: "BLINK_OFF" };
+  | { type: "BLINK_OFF" }
+  | { type: "SET_FLAG"; key: string; value: boolean };
 
 export type StoryNode =
   | {
@@ -135,7 +136,7 @@ export const BG_IMAGE = {
   MAOU_CASTLE_FRONT: "/assets/bg/MAOU_CASTLE_FRONT.webp",
   MAOU_CASTLE_1F: "/assets/bg/MAOU_CASTLE_1F.webp",
   CASTLE_STAIRS: "/assets/bg/CASTLE_STAIRS.webp",
-  CASTLE_BEDROOM: "/assets/bg/ASTLE_BEDROOM.webp",
+  CASTLE_BEDROOM: "/assets/bg/CASTLE_BEDROOM.webp",
   throne_maou: "/assets/bg/throne_maou.webp",
   KARTE: "/assets/bg/KARTE.webp",
   KARTE2: "/assets/bg/KARTE2.webp",

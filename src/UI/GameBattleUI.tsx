@@ -1,14 +1,14 @@
 import { useMemo } from "react";
-import type * as React from "react"; // ← 型名前空間として正しく読む
+import type * as React from "react";
 
-// withBase は assets.ts の実装を全体で統一して使用
 import { cardImagePathByType, MISSING_REL, withBase } from "./assets";
 
+/** =========================
+ * UI 全体倍率（ここだけ触る）
+ * ========================= */
+const Z = 1.4;
 
-/** ===== 画像マッピング（日本語名→パス） =====
- * ORGANS 配列の日本語と一致させてください。
- * 画像は public/organs/ に置く想定。
- */
+/** ===== 画像マッピング（日本語名→パス） ===== */
 const ORG_ICON_SRC: Record<string, string> = {
   "肺・気管支": withBase("organs/肺・気管支.png"),
   "耳・鼻": withBase("organs/耳・鼻.png"),
@@ -16,7 +16,7 @@ const ORG_ICON_SRC: Record<string, string> = {
   "中枢神経": withBase("organs/中枢神経.png"),
   "心臓": withBase("organs/心臓.png"),
   "血液": withBase("organs/血液.png"),
-  "骨・関節・筋肉": withBase("organs/骨・関節・筋肉.png"),
+  "骨/関節/筋肉": withBase("organs/骨・関節・筋肉.png"),
   "皮膚": withBase("organs/皮膚.png"),
   "眼": withBase("organs/眼.png"),
   "腸管": withBase("organs/腸管.png"),
@@ -25,14 +25,12 @@ const ORG_ICON_SRC: Record<string, string> = {
   "生殖器": withBase("organs/生殖器.png"),
 };
 
-/** 小さなカードサムネ（既存の CardThumb を置き換えてもOK） */
+/** ===== MiniCard ===== */
 function MiniCard({
   card,
-  selected,
   onClick,
 }: {
   card: any;
-  selected?: boolean;
   onClick?: React.MouseEventHandler<HTMLButtonElement>;
 }) {
   const type = card?.type as "infection" | "antibiotic" | "state" | "assist";
@@ -45,74 +43,89 @@ function MiniCard({
       ? "bg-amber-50 border-amber-200"
       : "bg-teal-50 border-teal-200";
 
-  // 相対パス → BASE_URL 付与
-  const rel = cardImagePathByType(card);
-  const src = withBase(rel);
+  const src = withBase(cardImagePathByType(card));
 
   return (
     <button
       onClick={onClick}
-      className={[
-        "px-2 py-2 rounded border text-xs flex flex-col items-center w-28",
-        bg,
-        selected ? "ring-2 ring-blue-500" : "",
-      ].join(" ")}
       title={card?.name}
+      className={bg}
+      style={{
+        width: 112 * Z,
+        padding: 8 * Z,
+        borderRadius: 12 * Z,
+        borderWidth: 1,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        fontSize: 11 * Z,
+      }}
     >
       <img
-  src={src}
-  alt={card?.name}
-  className="w-24 h-36 object-contain rounded bg-white"
-  onError={(e) => {
-    const el = e.currentTarget as HTMLImageElement;
-    const tried = (el.getAttribute("data-tried") || "").split(",");
-    const base = withBase(cardImagePathByType(card).replace(/\.(png|webp|jpe?g)$/i, ""));
-    const candidates = [`${base}.png`, `${base}.webp`, `${base}.jpg`];
-
-    // 次の拡張子を試す
-    const next = candidates.find((c) => !tried.includes(c));
-    if (next) {
-      tried.push(next);
-      el.setAttribute("data-tried", tried.join(","));
-      el.src = next;
-    } else {
-      el.src = withBase(MISSING_REL);
-    }
-  }}
-/>
-
-      <span className="mt-1 text-[11px] text-center leading-tight px-1">
+        src={src}
+        alt={card?.name}
+        style={{
+          width: 96 * Z,
+          height: 144 * Z,
+          objectFit: "contain",
+          background: "#fff",
+          borderRadius: 8 * Z,
+        }}
+        onError={(e) => {
+          const el = e.currentTarget;
+          el.src = withBase(MISSING_REL);
+        }}
+      />
+      <div
+        style={{
+          marginTop: 4 * Z,
+          textAlign: "center",
+          lineHeight: 1.2,
+        }}
+      >
         {card?.name}
-      </span>
+      </div>
     </button>
   );
 }
 
-/** シンプル棒ゲージ（IS/コスト用） */
-function Bar({
-  label,
-  value,
-  max = 12,
-}: {
-  label: string;
-  value: number;
-  max?: number;
-}) {
+/** ===== Bar ===== */
+function Bar({ label, value, max = 12 }: { label: string; value: number; max?: number }) {
   const w = Math.max(0, Math.min(100, (value / max) * 100));
   return (
-    <div className="w-full">
-      <div className="flex justify-between text-[11px] mb-1">
-        <span className="opacity-70">{label}</span>
-        <span className="font-semibold">{value}</span>
+    <div style={{ width: "100%" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          fontSize: 11 * Z,
+          marginBottom: 4 * Z,
+        }}
+      >
+        <span style={{ opacity: 0.7 }}>{label}</span>
+        <span style={{ fontWeight: 700 }}>{value}</span>
       </div>
-      <div className="w-full h-2 rounded bg-slate-200 overflow-hidden">
-        <div className="h-full bg-slate-800" style={{ width: `${w}%` }} />
+      <div
+        style={{
+          height: 8 * Z,
+          borderRadius: 4 * Z,
+          background: "#e5e7eb",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            width: `${w}%`,
+            height: "100%",
+            background: "#1f2937",
+          }}
+        />
       </div>
     </div>
   );
 }
 
-/** 感染テーブル 1 行（臓器アイコン＋感染名/枚数＋臓器作用の重症化） */
+/** ===== InfectionRow ===== */
 function InfectionRow({
   organ,
   infections,
@@ -120,50 +133,73 @@ function InfectionRow({
 }: {
   organ: string;
   infections: { name: string; count: number }[];
-  organSeverities: string[]; // その臓器に作用する重症化（膿瘍化/ESBL/カルバペネマーゼなど）
+  organSeverities: string[];
 }) {
   return (
-    <div className="grid grid-cols-[32px,1fr,1fr] gap-2 items-center text-xs py-1">
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: `${32 * Z}px 1fr 1fr`,
+        gap: 8 * Z,
+        alignItems: "center",
+        fontSize: 11 * Z,
+        padding: `${4 * Z}px 0`,
+      }}
+    >
       <img
-  src={ORG_ICON_SRC[organ]}
-  alt={organ}
-  className="w-8 h-8 object-contain"
-  onError={(e) => {
-    (e.currentTarget as HTMLImageElement).src = withBase("organs/unknown.png");
-  }}
-/>
-
-      <div className="truncate">
+        src={ORG_ICON_SRC[organ]}
+        alt={organ}
+        style={{
+          width: 32 * Z,
+          height: 32 * Z,
+          objectFit: "contain",
+        }}
+      />
+      <div>
         {infections.length === 0 ? (
-          <span className="opacity-50">感染なし</span>
+          <span style={{ opacity: 0.5 }}>感染なし</span>
         ) : (
-          <div className="flex gap-2 flex-wrap">
-            {infections.map((x, i) => (
-              <span key={i} className="px-2 py-0.5 rounded border bg-white">
-                {x.name}
-                {x.count > 1 && <b className="ml-1">×{x.count}</b>}
-              </span>
-            ))}
-          </div>
+          infections.map((x, i) => (
+            <span
+              key={i}
+              style={{
+                display: "inline-block",
+                padding: `${2 * Z}px ${6 * Z}px`,
+                borderRadius: 6 * Z,
+                border: "1px solid #ccc",
+                background: "#fff",
+                marginRight: 4 * Z,
+              }}
+            >
+              {x.name}
+              {x.count > 1 && `×${x.count}`}
+            </span>
+          ))
         )}
       </div>
-      <div className="text-[11px] opacity-80 truncate">
-        {organSeverities.length > 0 ? organSeverities.join(" / ") : ""}
-      </div>
+      <div style={{ opacity: 0.8 }}>{organSeverities.join(" / ")}</div>
     </div>
   );
 }
 
-/** 重症化バッジ（上部帯：左=相手、右=自分） */
+/** ===== SeverityBadge ===== */
 function SeverityBadge({ name }: { name: string }) {
   return (
-    <span className="px-2 py-1 rounded-full border bg-white text-xs">
+    <span
+      style={{
+        padding: `${4 * Z}px ${8 * Z}px`,
+        borderRadius: 999,
+        border: "1px solid #ccc",
+        background: "#fff",
+        fontSize: 11 * Z,
+      }}
+    >
       {name}
     </span>
   );
 }
 
-/** 伏せカードの枚数ピル */
+/** ===== FacedownPill ===== */
 function FacedownPill({
   count,
   onClick,
@@ -171,220 +207,204 @@ function FacedownPill({
   count: number;
   onClick?: React.MouseEventHandler<HTMLButtonElement>;
 }) {
-
   return (
     <button
       onClick={onClick}
-      className="px-2 py-1 rounded-full border bg-white text-xs hover:shadow"
-      title="伏せカード一覧を開く"
+      style={{
+        padding: `${4 * Z}px ${8 * Z}px`,
+        borderRadius: 999,
+        border: "1px solid #ccc",
+        background: "#fff",
+        fontSize: 11 * Z,
+      }}
     >
       伏せ {count} 枚
     </button>
   );
 }
 
-/** ===== メイン UI（スライド1～4土台） ===== */
+// Ctrl+F: FacedownRow_HORIZONTAL
+function FacedownRow({
+  cards,
+  onPick,
+}: {
+  cards: any[];
+  onPick?: (i: number) => void;
+}) {
+  return (
+    <div
+      onWheelCapture={(e) => {
+        // PCホイールでも横スクロールにする（縦へ逃がさない）
+        e.preventDefault();
+        e.stopPropagation();
+        (e.currentTarget as HTMLDivElement).scrollLeft += e.deltaY;
+      }}
+      style={{
+        marginTop: 10 * Z,
+        display: "flex",
+        gap: 8 * Z,
+
+        flexWrap: "nowrap",
+        overflowX: "auto",
+        overflowY: "hidden",
+
+        height: 190 * Z, // ★固定（縦に伸びない）
+        alignItems: "flex-start",
+
+        WebkitOverflowScrolling: "touch",
+        overscrollBehaviorX: "contain",
+        overscrollBehaviorY: "none",
+
+        paddingBottom: 6 * Z,
+      }}
+    >
+      {cards.map((c, i) => (
+        <div key={i} style={{ flex: "0 0 auto" }}>
+          <MiniCard card={c} onClick={() => onPick?.(i)} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** ===== Main ===== */
 export default function GameBattleUI({
   game,
   youIndex,
-  ORGANS,                 // ← 追加：App 側から受け取る
+  ORGANS,
   onTapLogAdvance,
   onSelectHand,
   onOpenFacedownPanel,
 }: {
   game: any;
   youIndex: 0 | 1;
-  ORGANS: string[];       // ← 追加
+  ORGANS: string[];
   onTapLogAdvance?: React.MouseEventHandler<HTMLDivElement>;
   onSelectHand?: (i: number) => void;
   onOpenFacedownPanel?: React.MouseEventHandler<HTMLButtonElement>;
 }) {
-
   const you = game.players[youIndex];
   const opp = game.players[(1 - youIndex) as 0 | 1];
 
-  /** 感染テーブル表示対象の臓器（感染がある臓器のみ） */
-  const infectedOrgansYou: string[] = useMemo(() => {
-  return (ORGANS ?? []).filter(
-    (o: string) => (you.field[o]?.infections?.length ?? 0) > 0
+  const infectedOrgansYou = useMemo(
+    () => ORGANS.filter((o) => (you.field[o]?.infections?.length ?? 0) > 0),
+    [ORGANS, you]
   );
-}, [ORGANS, you]);
-
-const infectedOrgansOpp: string[] = useMemo(() => {
-  return (ORGANS ?? []).filter(
-    (o: string) => (opp.field[o]?.infections?.length ?? 0) > 0
+  const infectedOrgansOpp = useMemo(
+    () => ORGANS.filter((o) => (opp.field[o]?.infections?.length ?? 0) > 0),
+    [ORGANS, opp]
   );
-}, [ORGANS, opp]);
 
   return (
     <div
-      className="w-full h-full bg-gradient-to-b from-slate-50 to-slate-100 p-2 md:p-3"
       onClick={onTapLogAdvance}
+      style={{
+  transform: `scale(${Z})`,
+  transformOrigin: "top left",
+
+  width: `${100 / Z}%`,
+  height: `${100 / Z}%`,
+
+  padding: 12 * Z,
+  background: "linear-gradient(to bottom, #f8fafc, #e5e7eb)",
+}}
     >
-      {/* ===== 上帯：重症化一覧（左：相手 / 右：自分） ===== */}
+      {/* 重症化 */}
       {(you.severityZone?.length ?? 0) + (opp.severityZone?.length ?? 0) > 0 && (
-        <div className="grid grid-cols-2 gap-2 mb-2">
-          <div className="flex flex-wrap gap-1 justify-start">
-            {opp.severityZone?.map((c: any, i: number) => (
-              <SeverityBadge key={i} name={c.name} />
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-1 justify-end">
-            {you.severityZone?.map((c: any, i: number) => (
-              <SeverityBadge key={i} name={c.name} />
-            ))}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 * Z, marginBottom: 8 * Z }}>
+          <div>{opp.severityZone?.map((c: any, i: number) => <SeverityBadge key={i} name={c.name} />)}</div>
+          <div style={{ textAlign: "right" }}>
+            {you.severityZone?.map((c: any, i: number) => <SeverityBadge key={i} name={c.name} />)}
           </div>
         </div>
       )}
 
-      {/* ===== プレイヤー帯（左:自分 / 右:相手） ===== */}
-      <div className="grid grid-cols-2 gap-2 items-start mb-2">
-        {/* 自分 */}
-        <div className="rounded-2xl border bg-white p-2 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="font-bold">{you.name}</div>
-            <div className="text-xs opacity-70">手札 {you.hand.length} / 山 {you.deck.length}</div>
+      {/* プレイヤー帯 */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 * Z, marginBottom: 8 * Z }}>
+        {[you, opp].map((p, idx) => (
+          <div
+            key={idx}
+            style={{
+              border: "1px solid #ddd",
+              borderRadius: 16 * Z,
+              padding: 8 * Z,
+              background: "#fff",
+            }}
+          >
+            <div style={{ fontWeight: 700, fontSize: 14 * Z }}>{p.name}</div>
+            <div style={{ marginTop: 6 * Z }}>
+              <Bar label="IS" value={p.IS ?? 0} />
+              <Bar label="コスト" value={p.cost ?? 0} max={6} />
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-2 mt-2">
-            <Bar label="IS" value={you.IS ?? 0} max={12} />
-            <Bar label="コスト" value={you.cost ?? 0} max={6} />
-          </div>
+        ))}
+      </div>
+
+      {/* 感染表 */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 * Z }}>
+        <div>
+          {infectedOrgansOpp.map((o) => (
+            <InfectionRow
+              key={o}
+              organ={o}
+              infections={groupByName(opp.field[o]?.infections ?? [])}
+              organSeverities={(opp.field[o]?.states ?? []).map((s: any) => s.name)}
+            />
+          ))}
         </div>
-        {/* 相手 */}
-        <div className="rounded-2xl border bg-white p-2 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="font-bold">{opp.name}</div>
-            <div className="text-xs opacity-70">手札 ? / 山 ?</div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 mt-2">
-            <Bar label="IS" value={opp.IS ?? 0} max={12} />
-            <Bar label="コスト" value={opp.cost ?? 0} max={6} />
-          </div>
+        <div>
+          {infectedOrgansYou.map((o) => (
+            <InfectionRow
+              key={o}
+              organ={o}
+              infections={groupByName(you.field[o]?.infections ?? [])}
+              organSeverities={(you.field[o]?.states ?? []).map((s: any) => s.name)}
+            />
+          ))}
         </div>
       </div>
 
-      {/* ===== 感染表（左に自分の表、右に相手の表） ===== */}
-      <div className="grid grid-cols-2 gap-2 mb-2">
-        {/* 相手の感染表（上に配置） */}
-        <div className="rounded-2xl border bg-white p-2 shadow-sm">
-          <div className="text-sm font-semibold mb-1">相手の感染中臓器</div>
-          {infectedOrgansOpp.length === 0 ? (
-            <div className="text-xs opacity-60">感染なし</div>
-          ) : (
-            infectedOrgansOpp.map((o: string) => {
-              const infs = groupByName(opp.field[o]?.infections ?? []);
-              const sev = (opp.field[o]?.states ?? [])
-                .filter((s: any) => ["SEV_ABSCESS", "SEV_ESBL", "SEV_CARBAPENEMASE"].includes(s.id))
-                .map((s: any) => s.name);
-              return (
-                <InfectionRow
-                  key={o}
-                  organ={o}
-                  infections={infs}
-                  organSeverities={sev}
-                />
-              );
-            })
-          )}
-          {/* 相手の伏せ（右肩に） */}
-          {opp.facedown?.length > 0 && (
-            <div className="mt-2 flex justify-end">
-              <FacedownPill count={opp.facedown.length} onClick={() => {}} />
-            </div>
-          )}
-        </div>
-
-        {/* 自分の感染表（下に配置） */}
-        <div className="rounded-2xl border bg-white p-2 shadow-sm">
-          <div className="text-sm font-semibold mb-1">自分の感染中臓器</div>
-          {infectedOrgansYou.length === 0 ? (
-            <div className="text-xs opacity-60">感染なし</div>
-          ) : (
-            infectedOrgansYou.map((o: string) => {
-              const infs = groupByName(you.field[o]?.infections ?? []);
-              const sev = (you.field[o]?.states ?? [])
-                .filter((s: any) => ["SEV_ABSCESS", "SEV_ESBL", "SEV_CARBAPENEMASE"].includes(s.id))
-                .map((s: any) => s.name);
-              return (
-                <InfectionRow
-                  key={o}
-                  organ={o}
-                  infections={infs}
-                  organSeverities={sev}
-                />
-              );
-            })
-          )}
-          {/* 自分の伏せ（右下 / 押すと一覧→発動モーダルへ） */}
-          {you.facedown?.length > 0 && (
-            <div className="mt-2 flex justify-end">
-              <FacedownPill
-                count={you.facedown.length}
-                onClick={onOpenFacedownPanel ?? (() => {})}
-              />
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ===== 相手の手札（裏表示） ===== */}
-      {opp.hand && (
-        <div className="rounded-2xl border bg-white p-2 shadow-sm mb-2">
-          <div className="text-sm opacity-70">相手の手札</div>
-          <div className="flex gap-1 flex-wrap mt-1">
-            {Array.from({ length: opp.hand.length || 0 }).map((_, i) => (
-              <div
-                key={i}
-                className="w-16 h-10 rounded border bg-slate-100/70"
-                title="相手手札（非公開）"
-              />
-            ))}
+      {/* 伏せカード（横スクロール） */}
+      {(you.facedown ?? []).length > 0 && (
+        <div style={{ marginTop: 12 * Z }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              fontWeight: 700,
+              fontSize: 13 * Z,
+            }}
+          >
+            <span>伏せカード</span>
+            <FacedownPill
+              count={(you.facedown ?? []).length}
+              onClick={onOpenFacedownPanel}
+            />
           </div>
+
+          <FacedownRow
+            cards={you.facedown ?? []}
+            onPick={(i) => {
+              // 必要ならここで選択処理
+              // onSelectFacedown?.(i)
+            }}
+          />
         </div>
       )}
 
-      {/* ===== 自分の手札（タップで拡大/提出モーダルへ） ===== */}
-      <div className="rounded-2xl border bg-white p-2 shadow-sm mb-2">
-        <div className="flex items-center justify-between">
-          <div className="text-sm font-semibold">自分の手札</div>
-          {/* 右端：自分の伏せの枚数 */}
-          <FacedownPill
-  count={you.facedown?.length ?? 0}
-  onClick={(e) => onOpenFacedownPanel?.(e)}
-/>
-        </div>
-        <div className="mt-1 flex gap-1 flex-wrap">
+      {/* 手札 */}
+      <div style={{ marginTop: 12 * Z }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 * Z }}>
           {(you.hand ?? []).map((c: any, i: number) => (
-  <MiniCard
-    key={i}
-    card={c}
-    onClick={(e) => {
-      e.stopPropagation();
-      onSelectHand?.(i);
-    }}
-  />
-))}
-        </div>
-      </div>
-
-      {/* ===== ログ（最新だけ常時表示 / 画面タップで前進） ===== */}
-      <div className="rounded-2xl border bg-white p-2 shadow-sm">
-        <div className="text-sm font-semibold mb-1">ログ</div>
-        <div className="h-24 overflow-hidden text-sm">
-          {/* 最新だけ見せる仕様：最後の1行 */}
-          <div className="border-l-2 pl-2 border-slate-200">
-            {game.log?.length ? game.log[game.log.length - 1] : "—"}
-          </div>
-        </div>
-        <div className="text-[11px] opacity-60 mt-1">
-          画面タップで次のメッセージ/行動へ進む
+            <MiniCard key={i} card={c} onClick={() => onSelectHand?.(i)} />
+          ))}
         </div>
       </div>
     </div>
   );
 }
 
-/** ユーティリティ：[{name}, ...] を {name, count}[] に集計 */
 function groupByName(cards: any[]): { name: string; count: number }[] {
   const m = new Map<string, number>();
   for (const c of cards) {

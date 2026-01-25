@@ -16,6 +16,7 @@ import { SE_MAP, BGM_MAP } from "./soundMap";
 import type { StoryEffect } from "../../logic/story/storyTypes";
 import { BG_IMAGE, type BgKey } from "../../logic/story/storyTypes";
 import type { StoryJumpOptions } from "../../logic/story/storyTypes";
+import { SPEAKER_LABEL } from "./storyCast";
 
 // ★中央FX（渦/手など）
 const CENTER_FX_IMAGE: Record<string, string> = {
@@ -360,7 +361,7 @@ export function StoryPlayer(props: {
     type StoryLogItem = {
     t: number;
     nodeId: string;
-    speaker: string;
+    speaker: Speaker;
     text: string;
   };
 
@@ -516,6 +517,26 @@ case "BLINK_OFF": {
 case "WAIT": {
   break;
 }
+
+      case "SET_FLAG": {
+        // ★ ストーリー進行フラグを state.flags に反映
+        setState(prev => ({
+          ...prev,
+          flags: {
+            ...(prev.flags ?? {}),
+            [ef.key]: ef.value,
+          },
+        }));
+
+        // ★ 永続化したい場合（WEEK1クリア判定など）
+        if (ef.key === "WEEK1_COMPLETED" && ef.value === true) {
+          try {
+            localStorage.setItem("LS_WEEK1_COMPLETED", "1");
+          } catch {}
+        }
+        break;
+      }
+
       default:
         break;
     }
@@ -1040,7 +1061,7 @@ const isNoAutosaveNode = (n?: StoryNode, nodeId?: string) => {
     lastLoggedNodeIdRef.current = currentNode.id;
 
     const text = resolveStoryText(currentNode.text ?? "");
-    const sp = currentNode.speaker ?? "ナレーション";
+    const sp = (currentNode.speaker ?? "ナレーション") as Speaker;
 
     const item: StoryLogItem = {
       t: Date.now(),
@@ -1373,7 +1394,7 @@ if (currentNode.kind === "END") {
           onNext={() => {}}
           onSkipConvo={() => {}}
           canSkip={false}
-          typeMs={130}
+          typeMs={40}
           revealSignal={revealSignal}
           onAllShownChange={(all) => { lineAllShownRef.current = all; }}
         />
@@ -1486,19 +1507,28 @@ if (currentNode.kind === "LINE") {
           </div>
 
           {storyLog.length === 0 ? (
-            <div style={{ opacity: 0.85, fontSize: 18 }}>（ログなし）</div>
+            <div style={{ opacity: 0.85, fontSize: 20 }}>（ログなし）</div>
           ) : (
             storyLog.map((it, idx) => (
-              <div key={idx} style={{ marginBottom: 10, lineHeight: 1.55 }}>
-                <div style={{ fontWeight: 900, fontSize: 18, opacity: 0.95 }}>{it.speaker}</div>
-                <div style={{ whiteSpace: "pre-wrap", fontSize: 18, opacity: 0.95 }}>{it.text}</div>
-              </div>
-            ))
+  <div key={idx} style={{ marginBottom: 10, lineHeight: 1.55 }}>
+    {(() => {
+      const label = SPEAKER_LABEL[it.speaker] ?? it.speaker;
+      return label ? (
+        <div style={{ fontWeight: 900, fontSize: 20, opacity: 0.95 }}>
+          {label}
+        </div>
+      ) : null;
+    })()}
+    <div style={{ whiteSpace: "pre-wrap", fontSize: 20, opacity: 0.95 }}>
+      {it.text}
+    </div>
+  </div>
+))
           )}
         </div>
       )}
 
-      {/* ★ 最初へボタン：絶対に消さない */}
+      {/* ★ 最初へボタン */}
       <div style={{ position: "absolute", top: 12, right: 12, zIndex: 30 }}>
         <button
           onClick={(e) => {
@@ -1510,14 +1540,14 @@ if (currentNode.kind === "LINE") {
             overflow: "visible",
             textOverflow: "clip",
             maxWidth: "none",
-            fontSize: 25,
+            fontSize: 24,
             fontWeight: 800,
             padding: "8px 12px",
             borderRadius: 12,
             cursor: "pointer",
           }}
         >
-          タイトル画面へ
+          【タイトル画面へ】
         </button>
       </div>
 
@@ -1567,11 +1597,11 @@ if (currentNode.kind === "LINE") {
             style={{
               color: "#fff",
               whiteSpace: "pre-wrap",
-              fontSize: 34,
+              fontSize: 38,
               lineHeight: 1.7,
               textAlign: "left",
               width: "fit-content",
-              maxWidth: "92%",
+              maxWidth: "90%",
             }}
           >
             {resolveStoryText(currentNode.text)}
@@ -1586,7 +1616,7 @@ if (currentNode.kind === "LINE") {
             onSkipConvo={skipConvo}
             canSkip={canSkip}
             onTapSE={playTapSE}
-            typeMs={130}
+            typeMs={40}
             topRightSlot={
               <div style={{ display: "flex", gap: 8 }}>
                 <button
@@ -1596,14 +1626,14 @@ if (currentNode.kind === "LINE") {
                   }}
                   style={{
                     whiteSpace: "nowrap",
-                    fontSize: 28,
+                    fontSize: 24,
                     fontWeight: 900,
                     padding: "10px 30px",
                     borderRadius: 10,
                     cursor: "pointer",
                   }}
                 >
-                  会話ログ
+                  【会話ログ】
                 </button>
               </div>
             }
@@ -1629,7 +1659,7 @@ if (currentNode.kind === "LINE") {
 }
         }}
       >
-        next
+        【next】
       </button>
       <button onClick={() => clearStoryState(props.storyId)}>debug clear</button>
     </div>

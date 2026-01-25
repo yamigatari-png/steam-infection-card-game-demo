@@ -15,8 +15,8 @@ const WEEK2: StoryGraph = {
       speaker: "ナレーション",
       text:
         "『Fighting infectious diseases is a never-ending struggle between humanity and microbes.』\n" +
-        "　　　　　感染症は人類と微生物の終わりなき闘争である\n" +
-        "　　　　　　　　　　　　　　　　　　　　　　　　　　パウル・エールリッヒ",
+        "　　　　感染症は人類と微生物の終わりなき闘争である\n" +
+        "　　　　　　　　　　　　　　　　　　　　　パウル・エールリッヒ",
       ui: { bg: "BLACK" },
       effects: [
         { type: "STOP_BGM" },
