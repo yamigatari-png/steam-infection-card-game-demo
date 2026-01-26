@@ -5,9 +5,6 @@ const WEEK2: StoryGraph = {
   id: "WEEK2",
   start: "w2_quote_001",
   nodes: {
-    // =========================
-    // 黒画面・引用（文字のみ）
-    // =========================
     w2_quote_001: {
       id: "w2_quote_001",
       kind: "LINE",
@@ -15,8 +12,8 @@ const WEEK2: StoryGraph = {
       speaker: "ナレーション",
       text:
         "『Fighting infectious diseases is a never-ending struggle between humanity and microbes.』\n" +
-        "　　　　感染症は人類と微生物の終わりなき闘争である\n" +
-        "　　　　　　　　　　　　　　　　　　　　　パウル・エールリッヒ",
+        "　　感染症は人類と微生物の終わりなき闘争である\n" +
+        "　　　　　　　　　　　　　　　　　　パウル・エールリッヒ",
       ui: { bg: "BLACK" },
       effects: [
         { type: "STOP_BGM" },
@@ -34,9 +31,7 @@ const WEEK2: StoryGraph = {
       goto: "w2_hosp_ext_001",
     },
 
-    // =========================
     // 病院外観
-    // =========================
     w2_hosp_ext_001: {
       id: "w2_hosp_ext_001",
       kind: "LINE",
@@ -54,13 +49,11 @@ const WEEK2: StoryGraph = {
     w2_hosp_ext_fadeout_001: {
       id: "w2_hosp_ext_fadeout_001",
       kind: "EFFECT",
-      effects: [{ type: "FADE_OUT", ms: 2000 }],
+      effects: [{ type: "FADE_OUT", ms: 1000 }],
       goto: "w2_nurse_001",
     },
 
-    // =========================
     // ナースステーション
-    // =========================
     w2_nurse_001: {
       id: "w2_nurse_001",
       kind: "LINE",
@@ -72,33 +65,7 @@ const WEEK2: StoryGraph = {
       ui: { bg: "NURSE" },
       effects: [{ type: "FADE_IN", ms: 1000 }],
     },
-    "w2_nurse_001:GOTO": { id: "w2_nurse_001:GOTO", kind: "GOTO", goto: "w2_nurse_0015" },
-
-    w2_nurse_0015: {
-  id: "w2_nurse_0015",
-  kind: "LINE",
-  convo: "glitch",
-  speaker: "ナレーション",
-  text: "",
-  ui: { bg: "PROGRAMMING_SCREEN", glitch: true } as any,
-  effects: [{ type: "STOP_BGM" }, { type: "PLAY_SE", key: "SE37_MACHINE" }],
-},
-"w2_nurse_0015:GOTO": { id: "w2_nurse_0015:GOTO", kind: "GOTO", goto: "w2_nurse_002" },
-
-    w2_nurse_002: {
-      id: "w2_nurse_002",
-      kind: "LINE",
-      convo: "nurse",
-      speaker: "ナレーション",
-      text: "(なんだ、今の……？)",
-      ui: { bg: "NURSE"},
-      effects: [
-        { type: "PLAY_BGM", key: "BGM01" },
-        { type: "PLAY_SE", key: "SE32_HOSP_FRONT" }, 
-        { type: "FADE_IN", ms: 500 },
-      ],
-    },
-    "w2_nurse_002:GOTO": { id: "w2_nurse_002:GOTO", kind: "GOTO", goto: "w2_nurse_0025" },
+    "w2_nurse_001:GOTO": { id: "w2_nurse_001:GOTO", kind: "GOTO", goto: "w2_nurse_0025" },
 
     w2_nurse_0025: {
       id: "w2_nurse_0025",
@@ -107,7 +74,7 @@ const WEEK2: StoryGraph = {
       speaker: "先輩",
       text: "「{playerName}先生」",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 },
-      effects: [{ type: "PLAY_SE", key: "SE24_RUSTLE" }], // あなたのSE㉔
+      effects: [{ type: "PLAY_SE", key: "SE24_RUSTLE" }], 
     },
     "w2_nurse_0025:GOTO": { id: "w2_nurse_0025:GOTO", kind: "GOTO", goto: "w2_nurse_003" },
 
@@ -147,8 +114,7 @@ const WEEK2: StoryGraph = {
       convo: "nurse",
       speaker: "先輩",
       text:
-        "「中心静脈カテーテルも入れるって言ってたよね？\n" +
-        "あ、それと、今日のカンファだけど、症例のプレゼン大丈夫そう？」",
+        "「中心静脈カテーテルも入れるって言ってたよね？\n今日カンファだし、プレゼンの準備もやらなきゃね」",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 },
     },
     "w2_nurse_011:GOTO": { id: "w2_nurse_011:GOTO", kind: "GOTO", goto: "w2_nurse_012" },
@@ -169,8 +135,7 @@ const WEEK2: StoryGraph = {
       convo: "nurse",
       speaker: "先輩",
       text:
-        "「おっけ。じゃあ私が入院指示やるから、処置やってきて。\n" +
-        "その後、カンファの準備一緒にやろ」",
+        "「おっけ。じゃあ私が入院指示やるから、処置やってきて。\nその後、カンファの準備一緒にやろ」",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 },
     },
     "w2_nurse_013:GOTO": { id: "w2_nurse_013:GOTO", kind: "GOTO", goto: "w2_nurse_014" },
@@ -212,32 +177,20 @@ const WEEK2: StoryGraph = {
       goto: "w2_corridor_001",
     },
 
-    // =========================
-    // 廊下（独白→てべ猫出現→追いかける）
-    // =========================
+    // 廊下
     w2_corridor_001: {
       id: "w2_corridor_001",
       kind: "LINE",
       convo: "hospital",
       speaker: "ナレーション",
-      text: "",
+      text: "やっとカンファ終わった。カルテ庫で学会の準備しなきゃ",
       ui: { bg: "CORRIDOR" },
       effects: [
         { type: "FADE_IN", ms: 800 },
         { type: "PLAY_SE", key: "SE01_FOOTSTEP" },
       ],
     },
-    "w2_corridor_001:GOTO": { id: "w2_corridor_001:GOTO", kind: "GOTO", goto: "w2_corridor_002" },
-
-    w2_corridor_002: {
-      id: "w2_corridor_002",
-      kind: "LINE",
-      convo: "hospital",
-      speaker: "ナレーション",
-      text: "やっとカンファ終わった。カルテ庫で学会の準備しなきゃ",
-      ui: { bg: "CORRIDOR" },
-    },
-    "w2_corridor_002:GOTO": { id: "w2_corridor_002:GOTO", kind: "GOTO", goto: "w2_corridor_003" },
+    "w2_corridor_001:GOTO": { id: "w2_corridor_001:GOTO", kind: "GOTO", goto: "w2_corridor_003" },
 
     w2_corridor_003: {
       id: "w2_corridor_003",
@@ -261,14 +214,12 @@ const WEEK2: StoryGraph = {
     "w2_corridor_004:GOTO": { id: "w2_corridor_004:GOTO", kind: "GOTO", goto: "w2_corridor_005" },
 
     w2_corridor_005: {
-      id: "w2_corridor_005",
-      kind: "LINE",
-      convo: "hospital",
-      speaker: "ナレーション",
-      text: "",
-      ui: { bg: "CORRIDOR" },
-    },
-    "w2_corridor_005:GOTO": { id: "w2_corridor_005:GOTO", kind: "GOTO", goto: "w2_corridor_006" },
+  id: "w2_corridor_005",
+  kind: "EFFECT",
+  ui: {  bg: "CORRIDOR"},
+  effects: [{ type: "WAIT", ms: 1500 }],
+  goto: "w2_corridor_006",
+},
 
     w2_corridor_006: {
       id: "w2_corridor_006",
@@ -294,7 +245,7 @@ const WEEK2: StoryGraph = {
         leftY: -250,
         leftWidthPct: 40,
       },
-      effects: [{ type: "PLAY_SE", key: "SE36_MEOW" }], // あなたのSE㊱
+      effects: [{ type: "PLAY_SE", key: "SE36_MEOW" }], 
     },
     "w2_corridor_007:GOTO": { id: "w2_corridor_007:GOTO", kind: "GOTO", goto: "w2_corridor_008" },
 
@@ -330,7 +281,44 @@ const WEEK2: StoryGraph = {
         leftWidthPct: 40,
       },
     },
-    "w2_corridor_0085:GOTO": { id: "w2_corridor_0085:GOTO", kind: "GOTO", goto: "w2_corridor_010" },
+    "w2_corridor_0085:GOTO": { id: "w2_corridor_0085:GOTO", kind: "GOTO", goto: "w2_corridor_0086" },
+
+w2_corridor_0086: {
+  id: "w2_corridor_0086",
+  kind: "EFFECT",
+  ui: { bg: "PROGRAMMING_SCREEN", glitch: true } as any,
+  effects: [{ type: "STOP_BGM" }, { type: "PLAY_SE", key: "SE37_MACHINE" }, { type: "WAIT", ms: 2000 }],
+  goto: "w2_corridor_00865",
+},
+
+w2_corridor_00865: {
+  id: "w2_corridor_00865",
+  kind: "EFFECT",
+  ui: { bg: "PROGRAMMING_SCREEN", glitch: true } as any,
+  effects: [{ type: "FADE_OUT", ms: 500 },{ type: "STOP_SE" }],
+  goto: "w2_corridor_0087",
+},
+
+    w2_corridor_0087: {
+      id: "w2_corridor_0087",
+      kind: "LINE",
+      convo: "hospital",
+      speaker: "ナレーション",
+      text: "(なんだ、今の……？)",
+      ui: {
+        bg: "CORRIDOR",
+        left: "てべ猫",
+        centerLeft: 0.1,
+        leftScale: 1.05,
+        leftY: -250,
+        leftWidthPct: 40,
+      },
+      effects: [
+        { type: "PLAY_BGM", key: "BGM01" },
+        { type: "FADE_IN", ms: 500 },
+      ],
+    },
+    "w2_corridor_0087:GOTO": { id: "w2_corridor_0087:GOTO", kind: "GOTO", goto: "w2_corridor_010" },
 
     w2_corridor_010: {
       id: "w2_corridor_010",
@@ -354,9 +342,7 @@ const WEEK2: StoryGraph = {
     },
     "w2_corridor_011:GOTO": { id: "w2_corridor_011:GOTO", kind: "GOTO", goto: "w2_ritual_001" },
 
-    // =========================
     // 儀式の間
-    // =========================
     w2_ritual_001: {
       id: "w2_ritual_001",
       kind: "LINE",
@@ -458,22 +444,29 @@ const WEEK2: StoryGraph = {
         { type: "GLITCH", ms: 2000 },
         { type: "PLAY_SE", key: "SE40_HAND" },
         { type: "WAIT", ms: 2000 },
+      ],
+      goto: "w2_ritual_glitch_002",
+    },
+
+    w2_ritual_glitch_002: {
+      kind: "EFFECT",
+      id: "w2_ritual_glitch_002",
+      ui: { bg: "RITUAL", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0 },
+      effects: [
         { type: "FADE_OUT", ms: 800 },
         { type: "STOP_SE" },
       ],
       goto: "w2_opening_001",
     },
 
-    // =========================
     // オープニング
-    // =========================
     w2_opening_001: {
       id: "w2_opening_001",
       kind: "EFFECT",
       ui: { bg: "OPENING" },
       effects: [
         { type: "PLAY_BGM", key: "BGMOP" },
-        { type: "FADE_IN", ms: 1500 }, // ★背景フェードイン
+        { type: "FADE_IN", ms: 1500 },
         { type: "WAIT", ms: 1500 },
       ],
       goto: "w2_opening_title",
@@ -482,25 +475,22 @@ const WEEK2: StoryGraph = {
     w2_opening_title: {
       id: "w2_opening_title",
       kind: "LINE",
-      convo: "opening_title", // ★これが目印
+      convo: "opening_title", 
       speaker: "ナレーション",
-      text: "", // ★本文は空でOK（タイトルはUIで出す）
+      text: "", 
       ui: {
-        bg: "OPENING",
-        // ★ タイトル画像（貼り付け用）
-        titleImage: "/assets/ui/title/opening_title.png",
-        // ★ 表示調整（任意）
-        titleWidthPct: 78, // 画面幅に対する割合
-        titleY: -20, // 上下オフセット(px)
-        titleFadeInMs: 3000, // フェードイン
-        titleTapFadeOutMs: 1000, // タップ時フェードアウト
-      },
+    bg: "OPENING",
+    titleImage: "/assets/ui/title_logo.webp",
+    titleWidthPct: 78,  
+    titleY: -20,     
+    titleFadeInMs: 3000, 
+    titleTapFadeOutMs: 1000, 
+  },
     },
     "w2_opening_title:GOTO": { id: "w2_opening_title:GOTO", kind: "GOTO", goto: "w2_to_throne_001" },
 
-    // =========================
-    // 王の間へ遷移（BGM切替含む）
-    // =========================
+
+    // 王の間
     w2_to_throne_001: {
       id: "w2_to_throne_001",
       kind: "EFFECT",
@@ -511,10 +501,6 @@ const WEEK2: StoryGraph = {
       goto: "w2_throne_001",
     },
 
-    // =========================
-    // 王の間
-    // 左：てべ猫／右：王（あなたの指定通り）
-    // =========================
     w2_throne_001: {
       id: "w2_throne_001",
       kind: "LINE",
@@ -797,10 +783,10 @@ const WEEK2: StoryGraph = {
       id: "w2_throne_021_choice",
       kind: "CHOICE",
       convo: "throne",
-      prompt: "――どうする？",
+      prompt: "王に言われた通り、旅立ちますか？",
       options: [
         { label: "はい", goto: "w1_after_b1_0060", gotoStoryId: "WEEK1"  }, 
-        { label: "いいえ", goto: "w2_throne_022" },           // ★本流
+        { label: "いいえ", goto: "w2_throne_022" }, 
       ],
   ui: {
     bg: "THRONE",
@@ -817,10 +803,7 @@ const WEEK2: StoryGraph = {
   },
 },
 
-// =========================
-// WEEK2：玉座の間（分岐の続き）
-// =========================
-
+// 玉座の間（いいえ）
 w2_throne_022: {
   id: "w2_throne_022",
   kind: "LINE",
@@ -7572,7 +7555,7 @@ w2_choice_final_001: {
   id: "w2_choice_final_001",
   kind: "CHOICE",
   convo: "final_choice",
-  prompt: "――どうする？",
+  prompt: "どうする？",
       options: [
         { label: "魔王と戦う", goto: "w1_after_b28_030", gotoStoryId: "WEEK1", carry: { fromWeek2FinalMaou: true }, }, 
         { label: "てべ猫と戦う", goto: "w2_route_tebe_001" }, 
@@ -8951,20 +8934,37 @@ w2_rooftop_0105: {
     rightY: -70,
     rightWidthPct: 46,
   },
-  effects: [{ type: "PLAY_SE", key: "SE36_CAT" }],
 },
 "w2_rooftop_0105:GOTO": { id: "w2_rooftop_0105:GOTO", kind: "GOTO", goto: "w2_end_fx_001" },
 
 w2_end_fx_001: {
   id: "w2_end_fx_001",
   kind: "EFFECT",
+  ui: {
+    bg: "ROOFTOP",
+    left: "てべ猫",
+    centerLeft: 0.12,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "先輩",
+    centerRight: 0.0,
+    rightScale: 1.0,
+    rightY: -70,
+    rightWidthPct: 46,
+  },
   effects: [
-    { type: "PLAY_SE", key: "SE36_CAT" },
-    { type: "WAIT", ms: 500 },
-    { type: "FADE_OUT", ms: 900 },
-    { type: "WAIT", ms: 250 },
-    { type: "STOP_BGM" },
+    { type: "PLAY_SE", key: "SE36_MEOW" },
+    { type: "WAIT", ms: 1000 },
   ],
+  goto: "w2_end_fx_002",
+},
+
+w2_end_fx_002: {
+  id: "w2_end_fx_002",
+  kind: "EFFECT",
+  ui: { bg: "KARTE2" },
+  effects: [{ type: "FADE_OUT", ms: 2000 },{ type: "STOP_BGM" }],
   goto: "w2_after_b29_ending_0001",
 },
 
@@ -8978,7 +8978,7 @@ w2_after_b29_ending_0001: {
     { type: "PLAY_BGM", key: "エンディング" },
     { type: "WAIT", ms: 1000 }, 
   ],
-  goto: "w2_after_b29_ending_001_img",
+  goto: "w1_after_b29_ending_001",
 },
 
 w2_after_b29_ending_001: {
@@ -8988,6 +8988,15 @@ w2_after_b29_ending_001: {
   effects: [
     { type: "FADE_IN", ms: 450 },
     { type: "WAIT", ms: 4000 },
+  ],
+  goto: "w2_after_b29_ending_0015",
+},
+
+w2_after_b29_ending_0015: {
+  id: "w2_after_b29_ending_0015",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_01" },
+  effects: [
     { type: "FADE_OUT", ms: 450 },
   ],
   goto: "w2_after_b29_ending_002_img",
@@ -9000,6 +9009,15 @@ w2_after_b29_ending_002_img: {
   effects: [
     { type: "FADE_IN", ms: 450 },
     { type: "WAIT", ms: 4000 },
+  ],
+  goto: "w2_after_b29_ending_0025_img",
+},
+
+w2_after_b29_ending_0025_img: {
+  id: "w2_after_b29_ending_0025_img",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_02" },
+  effects: [
     { type: "FADE_OUT", ms: 450 },
   ],
   goto: "w2_after_b29_ending_003_img",
@@ -9012,6 +9030,15 @@ w2_after_b29_ending_003_img: {
   effects: [
     { type: "FADE_IN", ms: 450 },
     { type: "WAIT", ms: 4000 },
+  ],
+  goto: "w2_after_b29_ending_0035_img",
+},
+
+w2_after_b29_ending_0035_img: {
+  id: "w2_after_b29_ending_0035_img",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_03" },
+  effects: [
     { type: "FADE_OUT", ms: 450 },
   ],
   goto: "w2_after_b29_ending_004_img",
@@ -9024,6 +9051,15 @@ w2_after_b29_ending_004_img: {
   effects: [
     { type: "FADE_IN", ms: 450 },
     { type: "WAIT", ms: 4000 },
+  ],
+  goto: "w2_after_b29_ending_0045_img",
+},
+
+w2_after_b29_ending_0045_img: {
+  id: "w2_after_b29_ending_0045_img",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_04" },
+  effects: [
     { type: "FADE_OUT", ms: 450 },
   ],
   goto: "w2_after_b29_ending_005_img",
@@ -9036,9 +9072,19 @@ w2_after_b29_ending_005_img: {
   effects: [
     { type: "FADE_IN", ms: 450 },
     { type: "WAIT", ms: 5000 },
-    { type: "FADE_OUT", ms: 450 },
   ],
-  goto: "w2_end_002",
+  goto: "w2_after_b29_ending_0055_img",
+},
+
+w2_after_b29_ending_0055_img: {
+  id: "w2_after_b29_ending_0055_img",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_04" },
+  effects: [
+    { type: "FADE_OUT", ms: 1000 },
+    { type: "STOP_BGM" },
+  ],
+  goto: "w2_after_b29_ending_005_img",
 },
 
 w2_end_002: {

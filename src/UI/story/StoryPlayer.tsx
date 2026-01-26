@@ -418,7 +418,15 @@ const runEffectsNow = (node?: StoryNode) => {
       }
 
       case "STOP_BGM": {
-  props.onStopBgm?.();   // ★ App 側に丸投げ
+  if (bgmRef.current) {
+    try {
+      bgmRef.current.pause();
+      bgmRef.current.currentTime = 0;
+    } catch (e) {
+      console.warn("[BGM] STOP_BGM failed:", e);
+    }
+    bgmRef.current = null;
+  }
   break;
 }
 
@@ -531,7 +539,7 @@ case "WAIT": {
         // ★ 永続化したい場合（WEEK1クリア判定など）
         if (ef.key === "WEEK1_COMPLETED" && ef.value === true) {
           try {
-            localStorage.setItem("LS_WEEK1_COMPLETED", "1");
+            localStorage.setItem("LS_W1_COMPLETED", "1");
           } catch {}
         }
         break;
@@ -1384,57 +1392,129 @@ if (currentNode.kind === "END") {
   return <div style={{ color: "#fff", padding: 24 }} />;
 }
 
-  // CHOICE
-  if (currentNode.kind === "CHOICE") {
-    return (
-      <StoryStage node={currentNode} screenFade={screenFade} screenFadeMs={screenFadeMs} glitchOn={glitchOn} twistOn={twistOn} blinkLeft={blinkLeft} blinkRight={blinkRight}>
-        <StoryTextBox
-          speaker="ナレーション"
-          text={currentNode.prompt}
-          onNext={() => {}}
-          onSkipConvo={() => {}}
-          canSkip={false}
-          typeMs={40}
-          revealSignal={revealSignal}
-          onAllShownChange={(all) => { lineAllShownRef.current = all; }}
-        />
-        <div style={{ position: "absolute", left: 24, right: 24, bottom: 120, display: "flex", gap: 8 }}>
-          {currentNode.options.map((o, idx) => (
-            <button
-  key={idx}
-  onClick={async (e) => {
-  e.stopPropagation();
+// CHOICE
+if (currentNode.kind === "CHOICE") {
+  return (
+    <StoryStage
+      node={currentNode}
+      screenFade={screenFade}
+      screenFadeMs={screenFadeMs}
+      glitchOn={glitchOn}
+      twistOn={twistOn}
+      blinkLeft={blinkLeft}
+      blinkRight={blinkRight}
+      onTap={undefined} // ★CHOICE中は画面タップで進めない
+    >
+      {/* ★プロンプト（nextボタンを出さないため StoryTextBox を使わない） */}
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 84,
+          zIndex: 40,
+          textAlign: "center",
+          color: "#fff",
+          fontSize: 50,
+          fontWeight: 900,
+          textShadow: "0 6px 18px rgba(0,0,0,0.65)",
+          pointerEvents: "none",
+        }}
+      >
+        {currentNode.prompt}
+      </div>
 
-  playTapSE();
-  await unlockAudio(); // ★追加：CHOICEでも音を解禁する
+      {/* ★選択肢ボタン（必ず前面に出す） */}
+      <div
+        style={{
+          position: "absolute",
+          left: 24,
+          right: 24,
+          bottom: 250,
+          zIndex: 60, 
+          display: "flex",
+          justifyContent: "center",
+          gap: 300,
+          pointerEvents: "auto",
+        }}
+      >
+        {currentNode.options.map((o, idx) => (
+          <button
+            key={idx}
+            onClick={async (e) => {
+              e.stopPropagation();
 
-  const opt = currentNode.options[idx];
+              playTapSE();
+              await unlockAudio();
 
-if (opt?.gotoStoryId) {
-  // ★別週へジャンプ（WEEK1/WEEK2の切替が必要）
-  // ストレージも混ざると事故るので、ここでセーブは消すのが安全
-  clearStoryState(props.storyId);
+              const opt = currentNode.options[idx];
 
-  // フラグ引き継ぎたいならここで扱う（今回は不要なら捨ててOK）
-  props.onJumpStory?.(opt.gotoStoryId, opt.goto, {
-  bumpLoop: opt.gotoStoryId === "WEEK1",
-  carry: opt.carry ?? null,
-});
-  return;
+              // ★別週へジャンプ（WEEK1/WEEK2切替）
+              if (opt?.gotoStoryId) {
+                // まず今の週のセーブは消す（混線防止）
+                clearStoryState(props.storyId);
+
+                // ★安全策：jump情報をここで必ず書く（App実装が薄くても動かせる）
+                try {
+                  localStorage.setItem(
+                    "icg_story_jump_v1",
+                    JSON.stringify({
+                      to: opt.gotoStoryId,
+                      nodeId: opt.goto,
+                      carry: opt.carry ?? null,
+                      bumpLoop: opt.gotoStoryId === "WEEK1",
+                      t: Date.now(),
+                    })
+                  );
+                } catch {}
+
+                // App側へ通知（storyId切替はAppが行う必要がある）
+                props.onJumpStory?.(opt.gotoStoryId, opt.goto, {
+                  bumpLoop: opt.gotoStoryId === "WEEK1",
+                  carry: opt.carry ?? null,
+                });
+
+                return;
+              }
+
+              // ★同一週内の通常分岐：GOTO/EFFECTも含めて「表示できるノード」まで踏む
+              try {
+                const next = applyChoice(graph, state, currentNode.id, idx);
+                const stepped = stepUntilRenderable(graph, next, runEffectsNow);
+
+                setState(stepped);
+
+                // 必要なら保存（CHOICE後に復帰しても同じ選択画面に戻らない）
+                try {
+                  saveStoryState(stepped);
+                } catch {}
+              } catch (err) {
+                console.error("[Story][CHOICE] applyChoice failed:", err, {
+                  storyId: props.storyId,
+                  choiceNodeId: currentNode.id,
+                  optionIndex: idx,
+                  goto: opt?.goto,
+                });
+              }
+            }}
+            style={{
+              fontSize: 40,
+              fontWeight: 900,
+              padding: "16px 30px",
+              borderRadius: 20,
+              cursor: "pointer",
+              background: "rgba(255,255,255,0.92)",
+              border: "2px solid rgba(0,0,0,0.15)",
+              boxShadow: "0 10px 24px rgba(0,0,0,0.30)",
+            }}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </StoryStage>
+  );
 }
-
-// ★同一週内の通常分岐
-const next = applyChoice(graph, state, currentNode.id, idx);
-setState(next);
-}}
->
-  {o.label}
-</button>
-          ))}
-        </div>
-      </StoryStage>
-    );
-  }
 
   // BATTLE（useEffectで開始するので表示は待機だけ）
   if (currentNode.kind === "BATTLE") {
@@ -1540,7 +1620,7 @@ if (currentNode.kind === "LINE") {
             overflow: "visible",
             textOverflow: "clip",
             maxWidth: "none",
-            fontSize: 24,
+            fontSize: 22,
             fontWeight: 800,
             padding: "8px 12px",
             borderRadius: 12,
@@ -1626,7 +1706,7 @@ if (currentNode.kind === "LINE") {
                   }}
                   style={{
                     whiteSpace: "nowrap",
-                    fontSize: 24,
+                    fontSize: 22,
                     fontWeight: 900,
                     padding: "10px 30px",
                     borderRadius: 10,
@@ -1646,7 +1726,7 @@ if (currentNode.kind === "LINE") {
 
   // GOTO/EFFECT が表示に残った場合（基本はadvanceが踏む）
   return (
-    <div style={{ color: "#fff", padding: 24 }}>
+    <div style={{ color: "#fff", padding: 22 }}>
       …
       <button
         onClick={() => {

@@ -280,15 +280,12 @@ const WEEK1: StoryGraph = {
     "w1_corridor_004:GOTO": { id: "w1_corridor_004:GOTO", kind: "GOTO", goto: "w1_corridor_005" },
 
     w1_corridor_005: {
-      id: "w1_corridor_005",
-      kind: "LINE",
-      convo: "hospital",
-      speaker: "ナレーション",
-      text:
-        "",
-      ui: { bg: "CORRIDOR" },
-    },
-    "w1_corridor_005:GOTO": { id: "w1_corridor_005:GOTO", kind: "GOTO", goto: "w1_corridor_006" },
+  id: "w1_corridor_005",
+  kind: "EFFECT",
+  ui: {  bg: "CORRIDOR"},
+  effects: [{ type: "WAIT", ms: 1500 }],
+  goto: "w1_corridor_006",
+},
 
     w1_corridor_006: {
       id: "w1_corridor_006",
@@ -440,16 +437,24 @@ w1_ritual_glitch_001: {
   id: "w1_ritual_glitch_001",
   ui: { bg: "RITUAL", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0 },
   effects: [
-    { type: "TWIST", ms: 1000 },
-    { type: "GLITCH", ms: 1000 },
+    { type: "TWIST", ms: 2000 },
+    { type: "GLITCH", ms: 2000 },
     { type: "PLAY_SE", key: "SE40_HAND" },
-    { type: "WAIT", ms: 1000 },
+    { type: "WAIT", ms: 2000 },
+  ],
+  goto: "w1_ritual_glitch_002",
+},
+
+w1_ritual_glitch_002: {
+  kind: "EFFECT",
+  id: "w1_ritual_glitch_002",
+  ui: { bg: "RITUAL", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0 },
+  effects: [
     { type: "FADE_OUT", ms: 100 },
     { type: "STOP_SE" },
   ],
   goto: "w1_opening_001",
 },
-
     // オープニング
 w1_opening_001: {
   id: "w1_opening_001",
@@ -1051,10 +1056,15 @@ w1_end_title_001: {
     },
     "w1_after_b1_0065:GOTO": { id: "w1_after_b1_0065:GOTO", kind: "GOTO", goto: "w1_throne_soldier_enter_001"},
 
-    // 兵士A登場：SE④（走る） + BGM④へ
+    // 兵士A登場
     w1_throne_soldier_enter_001: {
       id: "w1_throne_soldier_enter_001",
       kind: "EFFECT",
+      ui: {
+        bg: "THRONE",
+        left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40,
+        right: "兵士A", centerRight: 0, rightScale: 1.0, rightY: -60, rightWidthPct: 48,
+      },
       effects: [
         { type: "PLAY_BGM", key: "BGM04" },
         { type: "PLAY_SE", key: "SE04_RUN" },
@@ -8946,7 +8956,7 @@ w1_throne_maou_002: {
   id: "w1_throne_maou_002",
   kind: "LINE",
   convo: "throne_maou",
-  speaker: "ナレーション",
+  speaker: "てべ猫",
   text: "「ねぇ、イッチ」",
   ui: {
     bg: "throne_maou",
@@ -9085,7 +9095,7 @@ w1_throne_mao_007: {
     rightWidthPct: 45,
   },
 },
-"w1_throne_mao_007:GOTO": { id: "w1_throne_mao_007:GOTO", kind: "GOTO", goto: "w1_throne_maoe_008" },
+"w1_throne_mao_007:GOTO": { id: "w1_throne_mao_007:GOTO", kind: "GOTO", goto: "w1_throne_mao_008" },
 
 w1_throne_mao_008: {
   id: "w1_throne_mao_008",
@@ -9197,7 +9207,7 @@ w1_throne_mao_013: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "魔王",
-  text: "「だ、そうだ。勇者よ、来るがいい」",
+  text: "「だ、そうだ……勇者よ、来るがいい」",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -9282,7 +9292,7 @@ w1_throne_mao_017: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "ずっと違和感があったんだ。なぜ遠く離れた王国内にもモンスターがいるんだって。急に城下町にモンスターがでるなんておかしいだろ",
+  text: "ずっと違和感があったんだ。なぜ遠く離れた王国内にもモンスターがいるんだって。\n急に城下町にモンスターがでるなんておかしいだろ",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -9338,28 +9348,7 @@ w1_throne_mao_0176: {
     rightWidthPct: 45,
   },
 },
-"w1_throne_mao_0176:GOTO": { id: "w1_throne_mao_0176:GOTO", kind: "GOTO", goto: "w1_throne_mao_018" },
-
-w1_throne_mao_018: {
-  id: "w1_throne_mao_018",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "てべ猫",
-  text: "「イッチ？」",
-  ui: {
-    bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
-    right: "魔王",
-    centerRight: 0.05,
-    rightY: -190,
-    rightWidthPct: 45,
-  },
-},
-"w1_throne_mao_018:GOTO": { id: "w1_throne_mao_018:GOTO", kind: "GOTO", goto: "w1_throne_mao_019" },
+"w1_throne_mao_0176:GOTO": { id: "w1_throne_mao_0176:GOTO", kind: "GOTO", goto: "w1_throne_mao_019" },
 
 w1_throne_mao_019: {
   id: "w1_throne_mao_019",
@@ -9369,11 +9358,6 @@ w1_throne_mao_019: {
   text: "「ほう……疑惑、とは？」",
   ui: {
     bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
     right: "魔王",
     centerRight: 0.05,
     rightY: -190,
@@ -9387,21 +9371,32 @@ w1_throne_mao_020: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "魔王、本当はお前がモンスターを作ってるんじゃない。\nお前を隠れ蓑にモンスターをばら撒く、本当の黒幕がいるんだろ？",
+  text: "モンスターを作ってるのは魔王じゃない……",
   ui: {
     bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
     right: "魔王",
     centerRight: 0.05,
     rightY: -190,
     rightWidthPct: 45,
   },
 },
-"w1_throne_mao_020:GOTO": { id: "w1_throne_mao_020:GOTO", kind: "GOTO", goto: "w1_throne_mao_021" },
+"w1_throne_mao_020:GOTO": { id: "w1_throne_mao_020:GOTO", kind: "GOTO", goto: "w1_throne_mao_0205" },
+
+w1_throne_mao_0205: {
+  id: "w1_throne_mao_0205",
+  kind: "LINE",
+  convo: "throne_maou",
+  speaker: "ナレーション",
+  text: "お前を隠れ蓑にモンスターをばら撒く、本当の黒幕がいるんだろ？",
+  ui: {
+    bg: "throne_maou",
+    right: "魔王",
+    centerRight: 0.05,
+    rightY: -190,
+    rightWidthPct: 45,
+  },
+},
+"w1_throne_mao_0205:GOTO": { id: "w1_throne_mao_0205:GOTO", kind: "GOTO", goto: "w1_throne_mao_021" },
 
 w1_throne_mao_021: {
   id: "w1_throne_mao_021",
@@ -9411,11 +9406,6 @@ w1_throne_mao_021: {
   text: "「くくく……」",
   ui: {
     bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
     right: "魔王",
     centerRight: 0.05,
     rightY: -190,
@@ -9432,39 +9422,13 @@ w1_throne_mao_0215: {
   text: "「はーっはっはっはっはっ！」",
   ui: {
     bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
     right: "魔王",
     centerRight: 0.05,
     rightY: -190,
     rightWidthPct: 45,
   },
 },
-"w1_throne_mao_0215:GOTO": { id: "w1_throne_mao_0215:GOTO", kind: "GOTO", goto: "w1_throne_mao_022" },
-
-w1_throne_mao_022: {
-  id: "w1_throne_mao_022",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "ナレーション",
-  text: "……",
-  ui: {
-    bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
-    right: "魔王",
-    centerRight: 0.05,
-    rightY: -190,
-    rightWidthPct: 45,
-  },
-},
-"w1_throne_mao_022:GOTO": { id: "w1_throne_mao_022:GOTO", kind: "GOTO", goto: "w1_throne_mao_023" },
+"w1_throne_mao_0215:GOTO": { id: "w1_throne_mao_0215:GOTO", kind: "GOTO", goto: "w1_throne_mao_023" },
 
 w1_throne_mao_023: {
   id: "w1_throne_mao_023",
@@ -9474,11 +9438,6 @@ w1_throne_mao_023: {
   text: "「もし、それが本当だとして……お前はどうする？」",
   ui: {
     bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
     right: "魔王",
     centerRight: 0.05,
     rightY: -190,
@@ -9495,18 +9454,43 @@ w1_throne_mao_024: {
   text: "ある人に言われたんだ。戦う相手が何者かを知れって",
   ui: {
     bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
     right: "魔王",
     centerRight: 0.05,
     rightY: -190,
     rightWidthPct: 45,
   },
 },
-"w1_throne_mao_024:GOTO": { id: "w1_throne_mao_024:GOTO", kind: "GOTO", goto: "w1_throne_mao_025" },
+"w1_throne_mao_024:GOTO": { id: "w1_throne_mao_024:GOTO", kind: "GOTO", goto: "w1_throne_mao_0245" },
+
+w1_throne_mao_0245: {
+  id: "w1_throne_mao_0245",
+  kind: "LINE",
+  convo: "throne_maou",
+  speaker: "魔王",
+  text: "「なるほど……」",
+  ui: {
+    bg: "throne_maou",
+    right: "魔王",
+    centerRight: 0.05,
+    rightY: -190,
+    rightWidthPct: 45,
+  },
+},
+"w1_throne_mao_0245:GOTO": { id: "w1_throne_mao_0245:GOTO", kind: "GOTO", goto: "w1_throne_mao_0247" },
+
+w1_throne_mao_0247: {
+  id: "w1_throne_mao_0247",
+  kind: "EFFECT",
+  ui: {
+    bg: "throne_maou",
+    right: "魔王",
+    centerRight: 0.05,
+    rightY: -190,
+    rightWidthPct: 45,
+  },
+  effects: [{ type: "WAIT", ms: 1500 }],
+  goto: "w1_throne_mao_025",
+},
 
 w1_throne_mao_025: {
   id: "w1_throne_mao_025",
@@ -9516,11 +9500,6 @@ w1_throne_mao_025: {
   text: "「お前なら、本当の意味でこの世界を救えるのかもしれんな…………」",
   ui: {
     bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
     right: "魔王",
     centerRight: 0.05,
     rightY: -190,
@@ -9537,11 +9516,6 @@ w1_throne_mao_0255: {
   text: "「そうだ。お前の言う通りモンスターは……」",
   ui: {
     bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
     right: "魔王",
     centerRight: 0.05,
     rightY: -190,
@@ -9552,14 +9526,17 @@ w1_throne_mao_0255: {
 
 w1_throne_mao_026: {
   id: "w1_throne_mao_026",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "ナレーション",
-  text: "",
-  ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.05, rightY: -190, rightWidthPct: 45 },
-  effects: [{ type: "PLAY_SE", key: "SE26_SHOT" }],
+  kind: "EFFECT",
+  ui: {
+    bg: "throne_maou",
+    right: "魔王",
+    centerRight: 0.05,
+    rightY: -190,
+    rightWidthPct: 45,
+  },
+  effects: [{ type: "PLAY_SE", key: "SE26_SHOT" }, { type: "WAIT", ms: 600 }],
+  goto: "w1_throne_mao_027",
 },
-"w1_throne_mao_026:GOTO": { id: "w1_throne_mao_026:GOTO", kind: "GOTO", goto: "w1_throne_mao_027" },
 
 w1_throne_mao_027: {
   id: "w1_throne_mao_027",
@@ -9575,26 +9552,15 @@ w1_throne_mao_027: {
 
 w1_throne_mao_028: {
   id: "w1_throne_mao_028",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "ナレーション",
-  text: "うわっ！",
+  kind: "EFFECT",
   ui: {
     bg: "throne_maou",
     left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -210,
-    leftWidthPct: 40
+    centerLeft: 0.05,
+    leftY: -190,
+    leftWidthPct: 45,
   },
-  effects: [{ type: "PLAY_SE", key: "SE27_EXPLOSION" }],
-},
-"w1_throne_mao_028:GOTO": { id: "w1_throne_mao:GOTO", kind: "GOTO", goto: "w1_throne_whiteout_001" },
-
-w1_throne_whiteout_001: {
-  id: "w1_throne_whiteout_001",
-  kind: "EFFECT",
-  effects: [{ type: "FADE_OUT", ms: 120 }],
+  effects: [{ type: "PLAY_SE", key: "SE21_THUD" },{ type: "WAIT", ms: 600 }],
   goto: "w1_throne_whiteout_002",
 },
 
@@ -9603,8 +9569,9 @@ w1_throne_whiteout_002: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "",
+  text: "うわっ！",
   ui: { bg: "WHITE" },
+  effects: [{ type: "PLAY_SE", key: "SE27_EXPLOSION" }],
 },
 "w1_throne_whiteout_002:GOTO": { id: "w1_throne_whiteout_002:GOTO", kind: "GOTO", goto: "w1_throne_mao_029" },
 
@@ -9615,7 +9582,6 @@ w1_throne_mao_029: {
   speaker: "てべ猫",
   text: "「イッチ、大丈夫！？」",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40 },
-  effects: [{ type: "FADE_IN", ms: 180 }],
 },
 "w1_throne_mao_029:GOTO": { id: "w1_throne_mao_029:GOTO", kind: "GOTO", goto: "w1_throne_mao_030" },
 
@@ -9624,7 +9590,7 @@ w1_throne_mao_030: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "ああ……でも……",
+  text: "ああ……なんとか……",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40 },
 },
 "w1_throne_mao_030:GOTO": { id: "w1_throne_mao_030:GOTO", kind: "GOTO", goto: "w1_throne_mao_0305" },
@@ -9634,7 +9600,7 @@ w1_throne_mao_0305: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "（魔王が俺を助けた……？）",
+  text: "（魔王が俺を助けてくれた……？）",
   ui: { bg: "throne_maou", left: "魔王",
     centerLeft: 0.1,
     leftScale: 1.0,
@@ -9647,7 +9613,7 @@ w1_throne_mao_031: {
   id: "w1_throne_mao_031",
   kind: "LINE",
   convo: "throne_maou",
-  speaker: "ナレーション",
+  speaker: "？？？",
   text: "「邪魔をするな、魔王よ」",
   ui: { bg: "throne_maou", left: "魔王",
     centerLeft: 0.1,
@@ -9723,7 +9689,7 @@ w1_throne_king_006: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "最初にアンタが言ったじゃないか。世界の均衡が壊れるのを防ぐって。",
+  text: "最初にアンタが言ったじゃないか。世界の均衡を保つって",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "王", centerRight: 0, rightScale: 1, rightY: -60, rightWidthPct: 45 },
 },
 "w1_throne_king_006:GOTO": { id: "w1_throne_king_006:GOTO", kind: "GOTO", goto: "w1_throne_king_0063" },
@@ -9733,7 +9699,7 @@ w1_throne_king_0063: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "なのに、モンスターを生み出す魔王を倒すのは矛盾する。それこそ均衡が大きく狂うはずだ。",
+  text: "なのに、モンスターを生み出す魔王を倒すのは矛盾する。\nそれこそ均衡が大きく狂うはずだ。",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "王", centerRight: 0, rightScale: 1, rightY: -60, rightWidthPct: 45 },
 },
 "w1_throne_king_0063:GOTO": { id: "w1_throne_king_0063:GOTO", kind: "GOTO", goto: "w1_throne_king_0065" },
@@ -9743,20 +9709,10 @@ w1_throne_king_0065: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "アンタは魔王を倒そうなんて思っちゃいない！",
+  text: "アンタは魔王を倒そうなんて思っちゃいない！\n均衡を保つために勇者を召喚して、モンスターを間引いてるだけだ！",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "王", centerRight: 0, rightScale: 1, rightY: -60, rightWidthPct: 45 },
 },
-"w1_throne_king_0065:GOTO": { id: "w1_throne_king_0065:GOTO", kind: "GOTO", goto: "w1_throne_king_0067" },
-
-w1_throne_king_0067: {
-  id: "w1_throne_king_0067",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "ナレーション",
-  text: "均衡を保つために勇者を召喚して、モンスターを間引いてるだけだ！",
-  ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "王", centerRight: 0, rightScale: 1, rightY: -60, rightWidthPct: 45 },
-},
-"w1_throne_king_0067:GOTO": { id: "w1_throne_king_0067:GOTO", kind: "GOTO", goto: "w1_throne_king_007" },
+"w1_throne_king_0065:GOTO": { id: "w1_throne_king_0065:GOTO", kind: "GOTO", goto: "w1_throne_king_007" },
 
 w1_throne_king_007: {
   id: "w1_throne_king_007",
@@ -9766,17 +9722,7 @@ w1_throne_king_007: {
   text: "「なかなか鋭いじゃないか」",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "王", centerRight: 0, rightScale: 1, rightY: -60, rightWidthPct: 45 },
 },
-"w1_throne_king_007:GOTO": { id: "w1_throne_king_007:GOTO", kind: "GOTO", goto: "w1_throne_king_0075" },
-
-w1_throne_king_0075: {
-  id: "w1_throne_king_0075",
-  kind: "LINE",
-  convo: "tthrone_maou",
-  speaker: "王",
-  text: "「確かに魔王を倒されては困る」",
-  ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "王", centerRight: 0, rightScale: 1, rightY: -60, rightWidthPct: 45 },
-},
-"w1_throne_king_0075:GOTO": { id: "w1_throne_king_0075:GOTO", kind: "GOTO", goto: "w1_throne_king_0077" },
+"w1_throne_king_007:GOTO": { id: "w1_throne_king_007:GOTO", kind: "GOTO", goto: "w1_throne_king_0077" },
 
 w1_throne_king_0077: {
   id: "w1_throne_king_0077",
@@ -9793,7 +9739,7 @@ w1_throne_king_008: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "マナの循環とはなんだ？ マナが穢れたから魔素になるんじゃないのか？",
+  text: "マナの循環とはなんだ？\nマナが穢れたら魔素になるんじゃないのか？",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "王", centerRight: 0, rightScale: 1, rightY: -60, rightWidthPct: 45 },
 },
 "w1_throne_king_008:GOTO": { id: "w1_throne_king_008:GOTO", kind: "GOTO", goto: "w1_throne_king_009" },
@@ -9815,7 +9761,7 @@ w1_throne_king_010: {
   convo: "throne_maou",
   speaker: "王",
   text:
-    "「この世界はマナと魔素が変換し合うことで循環が生まれ、\nそこには意志など介在せず、ただエネルギーだけがある」",
+    "「この世界はマナと魔素が変換し合うことで循環が生まれ、\nそこに意志など介在せず、ただエネルギーだけがある」",
    ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "王", centerRight: 0, rightScale: 1, rightY: -60, rightWidthPct: 45 },
 },
 "w1_throne_king_010:GOTO": { id: "w1_throne_king_010:GOTO", kind: "GOTO", goto: "w1_throne_king_011" },
@@ -9826,10 +9772,10 @@ w1_throne_king_011: {
   convo: "throne_maou",
   speaker: "王",
   text:
-    "「全てのもの、生命、それは人やモンスターだけでなく、動物や植物、水や空気、土や風、その全てが循環の中にあり、循環なしでは生きてゆくことはできぬのだ」",
+    "「全てのもの、それは人やモンスターだけでなく、動物や植物、水や空気、土や風、\nその全てが循環の中にあり、循環なしでは生きてゆくことはできぬ」",
    ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "王", centerRight: 0, rightScale: 1, rightY: -60, rightWidthPct: 45 },
 },
-"w1_throne_king_011:GOTO": { id: "w1_throne_king_011:GOTO", kind: "GOTO", goto: "w1_throne_king_012" },
+"w1_throne_king_011:GOTO": { id: "w1_throne_king_011:GOTO", kind: "GOTO", goto: "w1_throne_maou_012" },
 
 w1_throne_maou_012: {
   id: "w1_throne_maou_012",
@@ -9837,10 +9783,10 @@ w1_throne_maou_012: {
   convo: "throne_maou",
   speaker: "王",
   text:
-    "「しかし、１００年前に突然、循環が消滅した」",
+    "「しかし……１００年前に突然、循環が消滅した」",
    ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "王", centerRight: 0, rightScale: 1, rightY: -60, rightWidthPct: 45 },
 },
-"w1_throne_king_012:GOTO": { id: "w1_throne_king_012:GOTO", kind: "GOTO", goto: "w1_throne_maou_100" },
+"w1_throne_maou_012:GOTO": { id: "w1_throne_maou_012:GOTO", kind: "GOTO", goto: "w1_throne_maou_100" },
 
 w1_throne_maou_100: {
   id: "w1_throne_maou_100",
@@ -9937,7 +9883,7 @@ w1_throne_maou_104: {
   convo: "throne_maou",
   speaker: "魔王",
   text:
-    "「モンスターになるとき、そのものの持つマナから大量のエネルギーが放出される。その出がらしが魔素だ。」",
+    "「モンスターになるとき、そのものの持つマナから大量のエネルギーが放出される。\nその出がらしが魔素なんだ。」",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -9960,7 +9906,7 @@ w1_throne_maou_1045: {
   convo: "throne_maou",
   speaker: "魔王",
   text:
-    "「モンスターが倒され、魔素が破壊されると、その破片同士が寄り集まり、新たなマナとなる」",
+    "「モンスターが倒され魔素が破壊されると、その破片同士が寄り集まり、新たなマナとなる」",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -9983,7 +9929,7 @@ w1_throne_maou_1047: {
   convo: "throne_maou",
   speaker: "魔王",
   text:
-    "「それをこやつは無理やり作り出したのだ。\n人からモンスターになる毒をばら撒くことによってな」",
+    "「それをこやつは無理やり作り出したのだ。\n人をモンスターにする“毒”をばら撒くことによってな」",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -10049,7 +9995,7 @@ w1_throne_maou_107: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "魔王",
-  text: "「我はシステムだ。\n紐付けされ、モンスターが生み出されるが、我には何の権限もない」",
+  text: "「我は単なるシステムだ」",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -10064,7 +10010,29 @@ w1_throne_maou_107: {
     rightWidthPct: 45,
   },
 },
-"w1_throne_maou_107:GOTO": { id: "w1_throne_maou_107:GOTO", kind: "GOTO", goto: "w1_throne_maou_108" },
+"w1_throne_maou_107:GOTO": { id: "w1_throne_maou_107:GOTO", kind: "GOTO", goto: "w1_throne_maou_1075" },
+
+w1_throne_maou_1075: {
+  id: "w1_throne_maou_1075",
+  kind: "LINE",
+  convo: "throne_maou",
+  speaker: "魔王",
+  text: "「紐付けされ、モンスターを生み出すデータソースとなるが、\n我には何の権限もない」",
+  ui: {
+    bg: "throne_maou",
+    left: "魔王",
+    centerLeft: 0.1,
+    leftScale: 1.0,
+    leftY: -220,
+    leftWidthPct: 40,
+    right: "王",
+    centerRight: 0.0,
+    rightScale: 1.0,
+    rightY: -60,
+    rightWidthPct: 45,
+  },
+},
+"w1_throne_maou_1075:GOTO": { id: "w1_throne_maou_1075:GOTO", kind: "GOTO", goto: "w1_throne_maou_108" },
 
 w1_throne_maou_108: {
   id: "w1_throne_maou_108",
@@ -10117,7 +10085,7 @@ w1_throne_maou_109: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "魔王",
-  text: "「相変わらず、勇者に何も知らせず戦わせるのだな」",
+  text: "「王よ……相変わらず、勇者に何も知らせず戦わせるのだな」",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -10140,7 +10108,7 @@ w1_throne_maou_110: {
   convo: "throne_maou",
   speaker: "王",
   text:
-    "「魔王、お前は私のやり方に反対だったな」",
+    "「魔王は私のやり方に反対だったな」",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -10166,11 +10134,6 @@ w1_throne_maou_1105: {
     "「しかし、そのおかげでこの国は維持できる。\n人の生命も生活も秩序も保つことができるのだ」",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10189,11 +10152,6 @@ w1_throne_maou_1107: {
     "「ただ、ウイルスの拡散ってのは思い通りにいかんもんでな」",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10212,11 +10170,6 @@ w1_throne_maou_1108: {
     "「モンスターが増えすぎたときは、呼び出すんだ。\nお前みたいな勇者をな」",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10231,14 +10184,9 @@ w1_throne_maou_111: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "なるほど。それが勇者という存在だったんだな……",
+  text: "なるほど。それが勇者の正体か……",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10256,11 +10204,6 @@ w1_throne_maou_112: {
   text: "「悪く思うなよ。これも人類のためだ」",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10276,14 +10219,9 @@ w1_throne_maou_113: {
   convo: "throne_maou",
   speaker: "ナレーション",
   text:
-    "なにが人類のためだ……",
+    "なにが人類のためだ……！\n誰かを犠牲にする秩序になんの意味がある！？",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10299,14 +10237,9 @@ w1_throne_maou_1135: {
   convo: "throne_maou",
   speaker: "ナレーション",
   text:
-    "誰かを犠牲にする秩序になんの意味がある！\n平和なんてそれに気づかなきゃ意味ないだろ！ みんなモンスターに怯えて暮らしてるんだ！",
+    "平和なんてそれに気づかなきゃ意味ないのに、\nみんなモンスターに怯えて暮らしてるじゃないか！",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10322,14 +10255,9 @@ w1_throne_maou_114: {
   convo: "throne_maou",
   speaker: "王",
   text:
-    "「分からんか……」",
+    "「分からんか……？\n私がやらなければ、100年前にこの国は滅んでいたのだ」",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10337,30 +10265,7 @@ w1_throne_maou_114: {
     rightWidthPct: 45,
   },
 },
-"w1_throne_maou_114:GOTO": { id: "w1_throne_maou_114:GOTO", kind: "GOTO", goto: "w1_throne_maou_1145" },
-
-w1_throne_maou_1145: {
-  id: "w1_throne_maou_1145",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "王",
-  text:
-    "「私がやらなければ、100年前にこの国は滅んでいたのだ」",
-  ui: {
-    bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
-    right: "王",
-    centerRight: 0.0,
-    rightScale: 1.0,
-    rightY: -60,
-    rightWidthPct: 45,
-  },
-},
-"w1_throne_maou_1145:GOTO": { id: "w1_throne_maou_1145:GOTO", kind: "GOTO", goto: "w1_throne_maou_1147" },
+"w1_throne_maou_114:GOTO": { id: "w1_throne_maou_114:GOTO", kind: "GOTO", goto: "w1_throne_maou_1147" },
 
 w1_throne_maou_1147: {
   id: "w1_throne_maou_1147",
@@ -10371,11 +10276,6 @@ w1_throne_maou_1147: {
     "「大局をみれば分かるだろう。\nやり方がどうであろうと、私が正義であることが！」",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10390,14 +10290,9 @@ w1_throne_maou_115: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "バカいうな！ そんなの正義なわけあるか！\n大局を見過ぎて人を見れてないじゃないか！",
+  text: "バカ言うな！ そんなの正義なわけあるか！\n大局を見過ぎて人を見れてないじゃないか！",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10412,14 +10307,9 @@ w1_throne_maou_116: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "王",
-  text: "「視野が狭いヤツめ！ どちらにせよ……」",
+  text: "「視野が狭いヤツめ！ どちらにせよ……\nお前の仕事はここまでだ。そろそろ幕引きといこうじゃないか！」",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10427,57 +10317,28 @@ w1_throne_maou_116: {
     rightWidthPct: 45,
   },
 },
-"w1_throne_maou_116:GOTO": { id: "w1_throne_maou_116:GOTO", kind: "GOTO", goto: "w1_throne_maou_1165" },
-
-w1_throne_maou_1165: {
-  id: "w1_throne_maou_1165",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "王",
-  text: "「お前の仕事はここまでだ。そろそろ幕引きといこうじゃないか！」",
-  ui: {
-    bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
-    right: "王",
-    centerRight: 0.0,
-    rightScale: 1.0,
-    rightY: -60,
-    rightWidthPct: 45,
-  },
-},
-"w1_throne_maou_1165:GOTO": { id: "w1_throne_maou_1165:GOTO", kind: "GOTO", goto: "w1_throne_maou_117" },
+"w1_throne_maou_116:GOTO": { id: "w1_throne_maou_116:GOTO", kind: "GOTO", goto: "w1_throne_maou_117" },
 
 w1_throne_maou_117: {
   id: "w1_throne_maou_117",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "ナレーション",
-  text: "",
+  kind: "EFFECT",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "王",
     centerRight: 0.0,
     rightScale: 1.0,
     rightY: -60,
     rightWidthPct: 45,
-  },
+    },
   effects: [
     { type: "PLAY_SE", key: "SE20_TRANSFORM" },
     { type: "PLAY_BGM", key: "BGM13" },
-    { type: "GLITCH", ms: 2000 },
-    { type: "BLINK_RIGHT", ms: 2000 },
+    { type: "GLITCH", ms: 3000 },
+    { type: "BLINK_RIGHT", ms: 3000 },
+    { type: "WAIT", ms: 3000 },
   ],
+  goto: "w1_throne_maou_118",
 },
-"w1_throne_maou_117:GOTO": { id: "w1_throne_maou_117:GOTO", kind: "GOTO", goto: "w1_throne_maou_118" },
 
 w1_throne_maou_118: {
   id: "w1_throne_maou_118",
@@ -10506,7 +10367,7 @@ w1_throne_maou_119: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "魔王",
-  text: "「それが、こやつ本来の姿よ」",
+  text: "「これが、王の本来の姿なのか……？」",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -10532,11 +10393,6 @@ w1_throne_maou_120: {
     "一つ答えろ",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "元王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10555,11 +10411,6 @@ w1_throne_maou_1205: {
     "今までに召喚した勇者は、どうした？",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "元王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10578,11 +10429,6 @@ w1_throne_maou_1207: {
     "お前の言う循環のために呼ばれた人達は、どうしたんだ！？",
   ui: {
     bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
     right: "元王",
     centerRight: 0.0,
     rightScale: 1.0,
@@ -10617,31 +10463,11 @@ w1_throne_maou_121: {
 
 w1_throne_maou_122: {
   id: "w1_throne_maou_122",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "ナレーション",
-  text: "",
-  ui: {
-    bg: "throne_maou",
-    left: "魔王",
-    centerLeft: 0.1,
-    leftScale: 1.0,
-    leftY: -220,
-    leftWidthPct: 40,
-    right: "元王",
-    centerRight: 0.0,
-    rightScale: 1.0,
-    rightY: -60,
-    rightWidthPct: 45,
-  },
-  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" }],
+  kind: "EFFECT",
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
+  goto: "w1_deckbuild_028",
 },
-"w1_throne_maou_122:GOTO": { id: "w1_throne_maou_122:GOTO", kind: "GOTO", goto: "w1_deckbuild_028" },
 
-// =========================
-// デッキ構築 → バトル28（元王） → （勝利後はあなたの winGoto に接続）
-//  ※BGM13 のまま進めたいので、ここでは PLAY_BGM は入れない
-// =========================
 w1_deckbuild_028: {
   id: "w1_deckbuild_028",
   kind: "LINE",
@@ -10653,17 +10479,17 @@ w1_deckbuild_028: {
 },
 "w1_deckbuild_028:GOTO": { id: "w1_deckbuild_028:GOTO", kind: "GOTO", goto: "w1_battle_028" },
 
+// バトル
 w1_battle_028: {
   id: "w1_battle_028",
   kind: "BATTLE",
   stageId: 27,
   enemyId: "FORMER_KING",
-  winGoto: "w1_after_b28_001", // ←あなたの次ノードIDに合わせて差し替え
+  winGoto: "w1_after_b28_001", 
   loseGoto: "w1_defeat_001",
   reward: { cards: 3 },
 },
 
-// ---- バトル28勝利後（BGM⑫、右：元王(傷)） ----
 w1_after_b28_001: {
   id: "w1_after_b28_001",
   kind: "LINE",
@@ -10694,7 +10520,7 @@ w1_after_b28_0015: {
   convo: "throne_maou",
   speaker: "元王",
   text:
-    "「だがなイッチ、お前も元の世界には戻れない……」",
+    "「だがなイッチ、お前も元の世界には戻れない……\nこの世界と共に朽ち果てるがいい……！」",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -10713,11 +10539,7 @@ w1_after_b28_0015: {
 
 w1_after_b28_0017: {
   id: "w1_after_b28_0017",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "元王",
-  text:
-    "「この世界と共に朽ち果てるがいい……！」",
+  kind: "EFFECT",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -10732,30 +10554,9 @@ w1_after_b28_0017: {
     rightWidthPct: 45,
   },
   effects: [
-  { type: "BLINK_RIGHT", ms: 800 },
-]
+  { type: "BLINK_RIGHT", ms: 1500 },{ type: "WAIT", ms: 1500 }],
+  goto: "w1_after_b28_004",
 },
-"w1_after_b28_0017:GOTO": { id: "w1_after_b28_0017:GOTO", kind: "GOTO", goto: "w1_after_b28_002" },
-
-w1_after_b28_002: {
-  id: "w1_after_b28_002",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "ナレーション",
-  text: "",
-  ui: {
-    bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
-  },
-  effects: [
-    { type: "WAIT", ms: 250 },
-  ],
-},
-"w1_after_b28_002:GOTO": { id: "w1_after_b28_002:GOTO", kind: "GOTO", goto: "w1_after_b28_004" },
 
 w1_after_b28_004: {
   id: "w1_after_b28_004",
@@ -10770,11 +10571,6 @@ w1_after_b28_004: {
     leftScale: 1.05,
     leftY: -250,
     leftWidthPct: 40,
-    right: "魔王",
-    centerRight: 0.0,
-    rightScale: 1.0,
-    rightY: -80,
-    rightWidthPct: 45,
   },
 },
 "w1_after_b28_004:GOTO": { id: "w1_after_b28_004:GOTO", kind: "GOTO", goto: "w1_after_b28_005" },
@@ -10792,11 +10588,6 @@ w1_after_b28_005: {
     leftScale: 1.05,
     leftY: -250,
     leftWidthPct: 40,
-    right: "魔王",
-    centerRight: 0.0,
-    rightScale: 1.0,
-    rightY: -80,
-    rightWidthPct: 45,
   },
 },
 "w1_after_b28_005:GOTO": { id: "w1_after_b28_005:GOTO", kind: "GOTO", goto: "w1_after_b28_006" },
@@ -10828,7 +10619,7 @@ w1_after_b28_007: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "……ああ……",
+  text: "ああ……",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -10872,7 +10663,7 @@ w1_after_b28_009: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "どうするかな。元の世界の戻り方でも探してみるか",
+  text: "どうするかな。元の世界の戻り方でも探してみるか……",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -10960,7 +10751,7 @@ w1_after_b28_013: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "てべ猫",
-  text: "「……元の世界に戻る方法は１つだけある」",
+  text: "「イッチ……元の世界に戻る方法は１つだけあるよ」",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -11027,7 +10818,7 @@ w1_after_b28_016: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "え……",
+  text: "えっ……？",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -11140,7 +10931,7 @@ w1_after_b28_019: {
   kind: "LINE",
   convo: "throne_maou",
   speaker: "ナレーション",
-  text: "ダメだろ。悪い魔王ならいざ知らず、君は何も悪いことをしていないのに倒すなんて……",
+  text: "ダメだろ。悪い魔王ならいざ知らず、\n君は何もしていないのに倒すなんて……",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -11207,7 +10998,7 @@ w1_after_b28_022: {
   convo: "throne_maou",
   speaker: "魔王",
   text:
-    "「良いのだ。どちらにせよ循環を失ったこの世界はゆっくりと滅びに向かうだろう」",
+    "「良いのだ。どちらにせよ循環を失ったこの世界は\nゆっくりと滅びに向かうだろう」",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -11273,8 +11064,8 @@ w1_after_b28_024: {
   id: "w1_after_b28_024",
   kind: "LINE",
   convo: "throne_maou",
-  speaker: "てべ猫",
-  text: "「…………」",
+  speaker: "ナレーション",
+  text: "なんとか言ってくれよ、てべ猫！",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -11295,8 +11086,8 @@ w1_after_b28_025: {
   id: "w1_after_b28_025",
   kind: "LINE",
   convo: "throne_maou",
-  speaker: "ナレーション",
-  text: "なんとか言ってくれよ、てべ猫！",
+  speaker: "てべ猫",
+  text: "「…………」",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -11379,31 +11170,13 @@ w1_after_b28_028: {
 },
 "w1_after_b28_028:GOTO": { id: "w1_after_b28_028:GOTO", kind: "GOTO", goto: "w1_after_b28_030" },
 
-// ---- SE⑫（戦闘前） ----
 w1_after_b28_030: {
   id: "w1_after_b28_030",
-  kind: "LINE",
-  convo: "throne_maou",
-  speaker: "ナレーション",
-  text: "",
-  ui: {
-    bg: "throne_maou",
-    left: "てべ猫",
-    centerLeft: 0.1,
-    leftScale: 1.05,
-    leftY: -250,
-    leftWidthPct: 40,
-    right: "魔王",
-    centerRight: 0.0,
-    rightScale: 1.0,
-    rightY: -80,
-    rightWidthPct: 45,
-  },
-  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" }],
+  kind: "EFFECT",
+  effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
+  goto: "w1_deckbuild_029",
 },
-"w1_after_b28_030:GOTO": { id: "w1_after_b28_030:GOTO", kind: "GOTO", goto: "w1_deckbuild_029" },
 
-// ---- デッキ構築 → バトル29（魔王） ----
 w1_deckbuild_029: {
   id: "w1_deckbuild_029",
   kind: "LINE",
@@ -11415,14 +11188,39 @@ w1_deckbuild_029: {
 },
 "w1_deckbuild_029:GOTO": { id: "w1_deckbuild_029:GOTO", kind: "GOTO", goto: "w1_battle_029" },
 
+// バトル29（魔王）
 w1_battle_029: {
   id: "w1_battle_029",
   kind: "BATTLE",
   stageId: 28,
   enemyId: "MAOU",
-  winGoto: "w1_after_b29_001",
+  winGoto: "w1_after_b29_0001",
   loseGoto: "w1_defeat_001",
   reward: { cards: 3 },
+},
+
+w1_after_b29_0001: {
+  id: "w1_after_b29_0001",
+  kind: "EFFECT",
+  ui: {
+    bg: "throne_maou",
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "魔王",
+    centerRight: 0.0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 45,
+  },
+  effects: [
+    { type: "PLAY_BGM", key: "BGM06" },
+    { type: "PLAY_SE", key: "SE21_THUD" },
+    { type: "WAIT", ms: 1500 }
+  ],
+  goto: "w1_deckbuild_029",
 },
 
 w1_after_b29_001: {
@@ -11444,10 +11242,6 @@ w1_after_b29_001: {
     rightY: -90,
     rightWidthPct: 45,
   },
-  effects: [
-    { type: "PLAY_BGM", key: "BGM06" },
-    { type: "PLAY_SE", key: "SE21_THUD" },
-  ],
 },
 "w1_after_b29_001:GOTO": { id: "w1_after_b29_001:GOTO", kind: "GOTO", goto: "w1_after_b29_002" },
 
@@ -11520,18 +11314,133 @@ w1_after_b29_004: {
 w1_after_b29_005: {
   kind: "EFFECT",
   id: "w1_after_b29_005",
-  ui: { bg: "RITUAL", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0 },
+  ui: { bg: "throne_maou", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0,
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "魔王",
+    centerRight: 0.0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 45,
+   },
   effects: [
-    { type: "TWIST", ms: 2000 },
-    { type: "GLITCH", ms: 2000 },
+    { type: "GLITCH", ms: 1000 },
     { type: "PLAY_SE", key: "SE40_HAND" },
-    { type: "WAIT", ms: 2000 },
-    { type: "FADE_OUT", ms: 800 },
-    { type: "STOP_SE" },
+    { type: "WAIT", ms: 1000 },
+  ],
+  goto: "w1_after_b29_0052",
+},
+
+w1_after_b29_0052: {
+  id: "w1_after_b29_0052",
+  kind: "LINE",
+  convo: "throne_maou",
+  speaker: "魔王",
+  text: "「イッチは、自分のいるべき場所があるはずだ……\nツライことや悲しいことがあっても、最初に抱いた気持ちを思いだして」",
+  ui: { bg: "throne_maou", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0,
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "魔王",
+    centerRight: 0.0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 45,
+   },
+},
+"w1_after_b29_0052:GOTO": { id: "w1_after_b29_0052:GOTO", kind: "GOTO", goto: "w1_after_b29_0053" },
+
+w1_after_b29_0053: {
+  id: "w1_after_b29_0053",
+  kind: "LINE",
+  convo: "throne_maou",
+  speaker: "魔王",
+  text: "「そしたらきっと、また立ち上がれる。\n君は大丈夫……」",
+  ui: { bg: "throne_maou", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0,
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "魔王",
+    centerRight: 0.0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 45,
+   },
+},
+"w1_after_b29_0053:GOTO": { id: "w1_after_b29_0053:GOTO", kind: "GOTO", goto: "w1_after_b29_0055" },
+
+w1_after_b29_0055: {
+  id: "w1_after_b29_0055",
+  kind: "LINE",
+  convo: "throne_maou",
+  speaker: "ナレーション",
+  text: "待てよ！ こんなのあんまりだ……\nこんな終わりかたがあるかよーーーー！",
+  ui: { bg: "throne_maou", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0,
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "魔王",
+    centerRight: 0.0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 45,
+   },
+},
+"w1_after_b29_0055:GOTO": { id: "w1_after_b29_0055:GOTO", kind: "GOTO", goto: "w1_after_b29_0057" },
+
+w1_after_b29_0057: {
+  kind: "EFFECT",
+  id: "w1_after_b29_0057",
+  ui: { bg: "throne_maou", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0,
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "魔王",
+    centerRight: 0.0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 45,
+   },
+  effects: [
+    { type: "TWIST", ms: 3000 },
+    { type: "GLITCH", ms: 3000 },
+    { type: "PLAY_SE", key: "SE03_SUCTION" },
+    { type: "WAIT", ms: 3000 },
+  ],
+  goto: "w1_after_b29_0058",
+},
+
+w1_after_b29_0058: {
+  kind: "EFFECT",
+  id: "w1_after_b29_0058",
+  ui: { bg: "throne_maou", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0,
+    left: "てべ猫",
+    centerLeft: 0.1,
+    leftScale: 1.05,
+    leftY: -250,
+    leftWidthPct: 40,
+    right: "魔王",
+    centerRight: 0.0,
+    rightScale: 1.0,
+    rightY: -90,
+    rightWidthPct: 45,
+   },
+  effects: [
+    { type: "FADE_OUT", ms: 2000 },
   ],
   goto: "w1_after_b29_006",
 },
-
 // 〇黒味
 w1_after_b29_006: {
   id: "w1_after_b29_006",
@@ -11540,7 +11449,10 @@ w1_after_b29_006: {
   speaker: "ナレーション",
   text: "「{playerName}先生…………」",
   ui: { bg: "BLACK" },
-  effects: [{ type: "FADE_IN", ms: 450 }],
+  effects: [
+    { type: "STOP_SE" },
+    { type: "STOP_BGM" },
+    { type: "FADE_IN", ms: 450 }],
 },
 "w1_after_b29_006:GOTO": { id: "w1_after_b29_006:GOTO", kind: "GOTO", goto: "w1_after_b29_0065" },
 
@@ -11646,7 +11558,7 @@ w1_after_b29_011: {
   kind: "LINE",
   convo: "karte",
   speaker: "ナレーション",
-  text: "戻った……元に世界に戻れたんだ！",
+  text: "戻った……元の世界に戻れたんだ！",
   ui: {
     bg: "KARTE",
     right: "先輩",
@@ -11750,12 +11662,16 @@ w1_after_b29_016: {
   speaker: "先輩",
   text: "「そういう時が一番危ないんじゃー！ 休めー！」",
   ui: { bg: "KARTE2" },
-    effects: [
-    { type: "FADE_OUT", ms: 800 },
-  ],
 },
-"w1_after_b29_016:GOTO": { id: "w1_after_b29_016:GOTO", kind: "GOTO", goto: "w1_after_b29_ending_001" },
+"w1_after_b29_016:GOTO": { id: "w1_after_b29_016:GOTO", kind: "GOTO", goto: "w1_after_b29_017" },
 
+w1_after_b29_017: {
+  id: "w1_after_b29_017",
+  kind: "EFFECT",
+  ui: { bg: "KARTE2" },
+  effects: [{ type: "FADE_OUT", ms: 2000 }],
+  goto: "w1_after_b29_ending_0001",
+},
 
 // エンディング
 w1_after_b29_ending_0001: {
@@ -11767,7 +11683,7 @@ w1_after_b29_ending_0001: {
     { type: "PLAY_BGM", key: "エンディング" },
     { type: "WAIT", ms: 1000 }, 
   ],
-  goto: "w1_after_b29_ending_001_img",
+  goto: "w1_after_b29_ending_001",
 },
 
 w1_after_b29_ending_001: {
@@ -11777,6 +11693,15 @@ w1_after_b29_ending_001: {
   effects: [
     { type: "FADE_IN", ms: 450 },
     { type: "WAIT", ms: 4000 },
+  ],
+  goto: "w1_after_b29_ending_0015",
+},
+
+w1_after_b29_ending_0015: {
+  id: "w1_after_b29_ending_0015",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_01" },
+  effects: [
     { type: "FADE_OUT", ms: 450 },
   ],
   goto: "w1_after_b29_ending_002_img",
@@ -11789,6 +11714,15 @@ w1_after_b29_ending_002_img: {
   effects: [
     { type: "FADE_IN", ms: 450 },
     { type: "WAIT", ms: 4000 },
+  ],
+  goto: "w1_after_b29_ending_0025_img",
+},
+
+w1_after_b29_ending_0025_img: {
+  id: "w1_after_b29_ending_0025_img",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_02" },
+  effects: [
     { type: "FADE_OUT", ms: 450 },
   ],
   goto: "w1_after_b29_ending_003_img",
@@ -11801,6 +11735,15 @@ w1_after_b29_ending_003_img: {
   effects: [
     { type: "FADE_IN", ms: 450 },
     { type: "WAIT", ms: 4000 },
+  ],
+  goto: "w1_after_b29_ending_0035_img",
+},
+
+w1_after_b29_ending_0035_img: {
+  id: "w1_after_b29_ending_0035_img",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_03" },
+  effects: [
     { type: "FADE_OUT", ms: 450 },
   ],
   goto: "w1_after_b29_ending_004_img",
@@ -11813,24 +11756,36 @@ w1_after_b29_ending_004_img: {
   effects: [
     { type: "FADE_IN", ms: 450 },
     { type: "WAIT", ms: 4000 },
-    { type: "FADE_OUT", ms: 450 },
   ],
-  goto: "w1_after_b29_ending_002",
+  goto: "w1_after_b29_ending_0045_img",
+},
+
+w1_after_b29_ending_0045_img: {
+  id: "w1_after_b29_ending_0045_img",
+  kind: "EFFECT",
+  ui: { bg: "ENDING_04" },
+  effects: [
+    { type: "FADE_OUT", ms: 450 },
+    { type: "STOP_BGM" },
+  ],
+  goto: "w1_after_b29_ending_005",
 },
 
 // エンディング終わりの黒味
-w1_after_b29_ending_002: {
-  id: "w1_after_b29_ending_002",
+w1_after_b29_ending_005: {
+  id: "w1_after_b29_ending_005",
   kind: "LINE",
   convo: "ending",
   speaker: "ナレーション",
   text: "これがエンディングでいいのか？\nもし結末を変えたいなら、違う選択をしてみるのもいいだろう……",
   ui: { bg: "BLACK" },
   effects: [
-  { type: "SET_FLAG", key: "WEEK1_COMPLETED", value: true },
+    { type: "STOP_BGM" },
+    { type: "FADE_IN", ms: 450 },
+    { type: "SET_FLAG", key: "WEEK1_COMPLETED", value: true },
 ],
 },
-"w1_after_b29_ending_002:GOTO": { id: "w1_after_b29_ending_002:GOTO", kind: "GOTO", goto: "w1_after_b29_end" },
+"w1_after_b29_ending_005:GOTO": { id: "w1_after_b29_ending_005:GOTO", kind: "GOTO", goto: "w1_after_b29_end" },
 
 w1_after_b29_end: {
   id: "w1_after_b29_end",

@@ -60,6 +60,7 @@ export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {
   "メイド":"メイド",
   "精霊":"精霊",
   "イッチ":"イッチ",
+  "？？？":"？？？",
 };
 
 // public/ 配下は /assets/... で参照できる

@@ -31,7 +31,7 @@ export function StoryTextBox(props: {
 }) {
   const label = SPEAKER_LABEL[props.speaker] ?? (props.speaker as any);
 
-  const fontSize = props.fontSize ?? 36;
+  const fontSize = props.fontSize ?? 32;
   const lineHeight = props.lineHeight ?? 1.75;
   const insetX = props.textInsetX ?? 0;
   const wrapCols = props.wrapCols;
@@ -350,7 +350,7 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
             height: LABEL_H,
             minHeight: LABEL_H,
             fontWeight: 800,
-            fontSize: 32,
+            fontSize: 28,
             marginBottom: 12,
             opacity: hideSpeakerLabel ? 0 : 1,
             pointerEvents: "none",
@@ -456,7 +456,7 @@ const blockW = Math.max(1, Math.min(requiredW, safeAvailW));
             }}
             disabled={!props.canSkip}
             style={{
-              fontSize: 30,
+              fontSize: 28,
               fontWeight: 800,
               padding: "10px 16px",
               borderRadius: 12,
@@ -473,7 +473,7 @@ const blockW = Math.max(1, Math.min(requiredW, safeAvailW));
               handleNext();
             }}
             style={{
-              fontSize: 30,
+              fontSize: 28,
               fontWeight: 900,
               padding: "10px 16px",
               borderRadius: 12,
