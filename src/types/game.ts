@@ -121,7 +121,7 @@ export type Player = {
 
 /** 勝敗の形（App 側の実装と一致） */
 export type Winner =
-  | { type: "IS10"; by: 0 | 1 }
+  | { type: "IS15"; by: 0 | 1 }
   | { type: "CURE"; by: 0 | 1 }
   | { type: "DECKOUT_WIN"; by: 0 | 1 }
   | { type: "DECKOUT_DRAW" }

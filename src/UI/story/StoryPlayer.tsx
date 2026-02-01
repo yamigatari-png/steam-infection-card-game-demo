@@ -20,8 +20,8 @@ import { SPEAKER_LABEL } from "./storyCast";
 
 // ★中央FX（渦/手など）
 const CENTER_FX_IMAGE: Record<string, string> = {
-  VORTEX: "/assets/ui/vortex.png",
-  HAND: "/assets/ui/hand.png",
+  VORTEX: "/assets/ui/vortex_fix.webp",
+  title_logo: "/assets/ui/title_logo.webp",
 };
 
 function Portrait({
@@ -69,6 +69,8 @@ function Portrait({
 
   const safeBias = Number.isFinite(centerBias) ? centerBias : 0;
   const towardCenter = 240 * safeBias;
+  const [ready, setReady] = useState(false);
+  const lastSrcRef = useRef<string | null>(null);
 
   const style: React.CSSProperties = {
   position: "absolute",
@@ -93,6 +95,35 @@ function Portrait({
   const baseShadow = "drop-shadow(0 12px 22px rgba(0,0,0,0.40))";
   const speakGlow = "drop-shadow(0 0 16px rgba(255,255,255,0.35))";
 
+  useEffect(() => {
+  if (!src) return;
+
+  // src が変わったら一旦隠す
+  if (lastSrcRef.current !== src) {
+    lastSrcRef.current = src;
+    setReady(false);
+  }
+
+  let cancelled = false;
+
+  const img = new Image();
+  img.src = src;
+
+  // decode() があれば decode 完了まで待つ（チラつき最小）
+  const p = (img as any).decode ? (img as any).decode() : Promise.resolve();
+
+  p.then(() => {
+    if (cancelled) return;
+    setReady(true);
+  }).catch(() => {
+    // decode 失敗しても表示はする
+    if (cancelled) return;
+    setReady(true);
+  });
+
+  return () => { cancelled = true; };
+}, [src]);
+
   const filter = dimEnabled
     ? isSpeaking
       ? `${baseShadow} ${speakGlow}` // 発話：軽いハイライト
@@ -113,7 +144,9 @@ function Portrait({
           height: "auto",
           objectFit: "contain",
           filter,
-          transition: "filter 180ms ease",
+          opacity: ready ? 1 : 0,
+          transition: "opacity 120ms ease, filter 180ms ease",
+          willChange: "opacity, filter, transform",
           // ★追加：点滅
           animation: blink ? "blink 120ms steps(2,end) infinite" : undefined,
         }}
@@ -155,7 +188,9 @@ function StoryStage(props: {
   const rightWho = ui?.right;
 
   const activeSpeaker = props.speaker;
-  const dimEnabled = activeSpeaker !== "ナレーション";
+
+  // ✅ speaker が無い（EFFECT等） or ナレーションなら「暗くする処理自体」を無効化
+  const dimEnabled = !!activeSpeaker && activeSpeaker !== "ナレーション";
 
   const toBias = (v?: number) =>
     Number.isFinite(v) ? Math.max(0, Math.min(1, v!)) : 0;
@@ -1625,6 +1660,9 @@ if (currentNode.kind === "LINE") {
             padding: "8px 12px",
             borderRadius: 12,
             cursor: "pointer",
+            color: "#fff",
+      background: "rgba(0,0,0,0.55)", 
+      border: "1px solid rgba(255,255,255,0.35)", 
           }}
         >
           【タイトル画面へ】

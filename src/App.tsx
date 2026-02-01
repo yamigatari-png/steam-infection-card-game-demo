@@ -44,15 +44,25 @@ const BGM_OPENING = asset("assets/bgm/オープニング.mp3");
 const SE_UI_TAP   = asset("assets/se/UI_TAP.wav");
 const LS_AUDIO_UNLOCKED = "regulea_audio_unlocked_v1";
 const LS_ACTIVE_DECK_INDEX = "icg_active_deck_index_v1";
+const IMG_BABEL_BG = asset("assets/ui/babel_bg.webp");
+const BABEL_SPECIAL_30 = "ASSIST_MASTER_CORE"; 
+const BABEL_SPECIAL_31 = "ASSIST_DR"; 
+// 例：import/定数（あなたの実ファイル名に合わせて）
+const IMG_BABEL_BG_ENTER = withBase("assets/ui/babel_enter.webp");
+const IMG_BABEL_BG_30    = withBase("assets/ui/stage-B2.webp");
+const IMG_BABEL_BG_31    = withBase("assets/ui/stage-B3.webp");
+
 
 // ===== Babel progress (end content) =====
 const LS_BABEL_PROGRESS = "icg_babel_progress_v1";
-const MAX_BABEL_FLOORS = 40;
+const MAX_BABEL_FLOORS = 31;
 
 type BabelProgress = {
-  maxCleared: number;   // クリア済み最大階（0なら未クリア）
-  seenIntro: boolean;   // 開始セリフを見たか
-  seenOutro: boolean;   // 完走セリフを見たか
+  maxCleared: number;
+  seenIntro: boolean;
+  seenOutro: boolean;
+  gotSpecial30?: boolean;
+  gotSpecial31?: boolean;
 };
 
 type AppMode =
@@ -110,7 +120,7 @@ const LS_KARTEKO_UNLOCKED = "regulea_karteko_unlocked_v1"; // number[]
 
 const STARTER_IDS: string[] = [
   // ここに「最初に所持させたいカードID」
-  "SPN","SPN","SPN", "HINF", "HINF","HINF","SAUR","SAUR","SAUR","STREP","STREP","STREP","ECOLI","ECOLI","ECOLI","KLEB","KLEB","KLEB","PAE","PAE","PAE","CAND","CAND","CAND",
+  "SPN","SPN","SPN", "HINF", "HINF","HINF","SAUR","SAUR","SAUR","STREP","STREP","STREP","ECOLI","ECOLI","ECOLI","CPERF","CPERF","CPERF","PAE","PAE","PAE","CAND","CAND","CAND",
   "AMP","CEZ","CTRX",
   "SEV_ABSCESS","SEV_ABSCESS","SEV_ABSCESS","SEV_BACTEREMIA_SIMPLE","STATE_MIX","STATE_MIX","immunodeficiency",
   "ASSIST_NEEDLE_STICK","ASSIST_NEEDLE_STICK","ASSIST_NEEDLE_STICK","ASSIST_HAND_WASHING","ASSIST_HAND_WASHING","ASSIST_HAND_WASHING",
@@ -124,7 +134,7 @@ const STARTER_DECK_COUNTS: Record<string, number> = {
   SPN: 3,
   SAUR: 3,
   ECOLI: 3,
-  KLEB: 3,
+  CPERF: 3,
   HINF: 3,
   STREP: 3,
   PAE: 3,
@@ -217,8 +227,6 @@ function markKartekoUnlocked(stageId: number) {
   saveKartekoUnlocked([...cur, stageId]);
 }
 
-// Ctrl+F: ensureStarterInitialized
-// Ctrl+F: ensureStarterInitialized
 // Ctrl+F: ensureStarterInitialized
 function ensureStarterInitialized() {
   // 1) Owned（所持枚数）
@@ -357,7 +365,9 @@ function otherPlayer(i: PlayerIndex): PlayerIndex {
   return i === 0 ? 1 : 0;
 }
 
-// === AI PROFILE SETTINGS ===
+// ==============================
+// Ctrl+F: EASY_MODE_DELTA
+// ==============================
 type AIProfile = {
   greed_infect: number;
   use_severity: number;
@@ -370,39 +380,84 @@ type AIProfile = {
   randomness: number;
 };
 
-// ==============================
-// Ctrl+F: EASY_MODE_DELTA
-// ==============================
-const EASY_DELTA: Pick<AIProfile, "greed_infect" | "use_severity" | "abx_aggression" | "denial_weight" | "randomness"> = {
-  greed_infect: -0.20,
-  use_severity: -0.20,
-  abx_aggression: -0.20,
-  denial_weight: -0.10,
-  randomness: +0.10,
-};
-
 function clamp01(x: number): number {
   if (!Number.isFinite(x)) return 0;
   return Math.max(0, Math.min(1, x));
 }
 
-function applyEasyDelta(base: AIProfile, isEasy: boolean): AIProfile {
-  if (!isEasy) return base;
+function clampInt(x: number, lo: number, hi: number): number {
+  if (!Number.isFinite(x)) return lo;
+  const n = Math.round(x);
+  return Math.max(lo, Math.min(hi, n));
+}
 
-  return {
-    ...base,
-    greed_infect: clamp01(base.greed_infect + EASY_DELTA.greed_infect),
-    use_severity: clamp01(base.use_severity + EASY_DELTA.use_severity),
-    abx_aggression: clamp01(base.abx_aggression + EASY_DELTA.abx_aggression),
-    denial_weight: clamp01(base.denial_weight + EASY_DELTA.denial_weight),
-    randomness: clamp01(base.randomness + EASY_DELTA.randomness),
-  };
+// ✅ deltaは拡張しやすい形に（必要なキーだけ足す）
+type AIProfileDelta = Partial<Omit<AIProfile, "rollout_depth">> & {
+  rollout_depth?: -2 | -1 | 0 | 1 | 2; // 深さは加算式にするならこう
+};
+
+const EASY_DELTA: AIProfileDelta = {
+  greed_infect: -0.20,
+  use_severity: -0.20,
+  abx_aggression: -0.20,
+  denial_weight: -0.10,
+  randomness: +0.10,
+
+  // ✅ 体感を「素直に弱い」に寄せたいなら入れる（不要なら消してOK）
+  save_cost_for_abx: -0.15,
+  trap_awareness: -0.10,
+};
+
+function applyDelta(base: AIProfile, delta?: AIProfileDelta): AIProfile {
+  if (!delta) return base;
+
+  const next: AIProfile = { ...base };
+
+  // number系は clamp01 で統一
+  const keys: (keyof Omit<AIProfile, "rollout_depth">)[] = [
+    "greed_infect",
+    "use_severity",
+    "use_state_mix",
+    "abx_aggression",
+    "save_cost_for_abx",
+    "trap_awareness",
+    "denial_weight",
+    "randomness",
+  ];
+
+  for (const k of keys) {
+    const d = delta[k];
+    if (typeof d === "number") {
+      // @ts-ignore
+      next[k] = clamp01((next[k] as number) + d);
+    }
+  }
+
+  // rollout_depth は 0/1/2 に丸め
+  if (typeof delta.rollout_depth === "number") {
+    const rd = clampInt(next.rollout_depth + delta.rollout_depth, 0, 2) as 0 | 1 | 2;
+    next.rollout_depth = rd;
+  }
+
+  return next;
+}
+
+function applyEasyDelta(base: AIProfile, isEasy: boolean): AIProfile {
+  return isEasy ? applyDelta(base, EASY_DELTA) : base;
 }
 
 // Ctrl+F: AI_PROFILE_FROM_GAME
 function getAIProfileFromGame(g: Game, isEasyModeOn: boolean): AIProfile {
-  const lvl = Number((g as any)?.aiLevel ?? 10);
-  const base = getAIProfile(Number.isFinite(lvl) ? lvl : 10);
+  const raw = Number((g as any)?.aiLevel ?? 10);
+
+  // ✅ ここが重要：整数化＋範囲clamp（あなたのswitchと整合）
+  //  1〜39 と 99 を使ってるので、基本は 1..39 に丸め、
+  //  99 は「明示的に99が入った時だけ」採用にするのが安全。
+  const lvl = Number.isFinite(raw) ? raw : 10;
+  const level =
+    Math.round(lvl) === 99 ? 99 : clampInt(lvl, 1, 39);
+
+  const base = getAIProfile(level);
   return applyEasyDelta(base, isEasyModeOn);
 }
 
@@ -423,40 +478,42 @@ function getAIProfile(level: number): AIProfile {
   case 1:  return { ...base, greed_infect: 0.40, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.40 };
   case 2:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.35 };
   case 3:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.30 };
-  case 4:  return { ...base, greed_infect: 0.55, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.25 };
+  case 4:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.25 };
   case 5:  return { ...base, greed_infect: 0.55, use_severity: 0.10, abx_aggression: 0.20, denial_weight: 0.05, randomness: 0.25 };
-  case 6:  return { ...base, greed_infect: 0.60, use_severity: 0.20, abx_aggression: 0.25, denial_weight: 0.05, randomness: 0.20 };
-  case 7:  return { ...base, greed_infect: 0.60, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.10 };
-  case 8:  return { ...base, greed_infect: 0.65, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.05 };
-  case 9:  return { ...base, greed_infect: 0.65, use_severity: 0.20, abx_aggression: 0.40, denial_weight: 0.05, randomness: 0.05 };
-  case 10: return { ...base, greed_infect: 0.65, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.10, randomness: 0.05, rollout_depth: 1 };
-  case 11: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 12: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 13: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 14: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 15: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 16: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 17: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 18: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 19: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 20: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 21: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 22: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 23: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 24: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 25: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 26: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 27: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 28: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 29: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 30: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 31: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 32: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 33: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 34: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 35: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 36: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 37: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.70, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 6:  return { ...base, greed_infect: 0.55, use_severity: 0.20, abx_aggression: 0.25, denial_weight: 0.05, randomness: 0.20 };
+  case 7:  return { ...base, greed_infect: 0.60, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.20 };
+  case 8:  return { ...base, greed_infect: 0.60, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.15 };
+  case 9:  return { ...base, greed_infect: 0.60, use_severity: 0.20, abx_aggression: 0.40, denial_weight: 0.05, randomness: 0.15 };
+  case 10: return { ...base, greed_infect: 0.65, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.10, randomness: 0.10, rollout_depth: 1 };
+  case 11: return { ...base, greed_infect: 0.65, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
+  case 12: return { ...base, greed_infect: 0.65, use_severity: 0.30, abx_aggression: 0.55, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
+  case 13: return { ...base, greed_infect: 0.70, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.20, randomness: 0.08, rollout_depth: 1 };
+  case 14: return { ...base, greed_infect: 0.70, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
+  case 15: return { ...base, greed_infect: 0.70, use_severity: 0.35, abx_aggression: 0.60, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
+  case 16: return { ...base, greed_infect: 0.70, use_severity: 0.35, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 17: return { ...base, greed_infect: 0.70, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 18: return { ...base, greed_infect: 0.75, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
+  case 19: return { ...base, greed_infect: 0.75, use_severity: 0.40, abx_aggression: 0.65, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
+  case 20: return { ...base, greed_infect: 0.75, use_severity: 0.40, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 21: return { ...base, greed_infect: 0.75, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 22: return { ...base, greed_infect: 0.75, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 23: return { ...base, greed_infect: 0.80, use_severity: 0.45, abx_aggression: 0.70, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 24: return { ...base, greed_infect: 0.80, use_severity: 0.45, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
+  case 25: return { ...base, greed_infect: 0.80, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
+  case 26: return { ...base, greed_infect: 0.80, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
+  case 27: return { ...base, greed_infect: 0.85, use_severity: 0.50, abx_aggression: 0.75, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
+  case 28: return { ...base, greed_infect: 0.85, use_severity: 0.50, abx_aggression: 0.75, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
+  case 29: return { ...base, greed_infect: 0.85, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 30: return { ...base, greed_infect: 0.85, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 31: return { ...base, greed_infect: 0.85, use_severity: 0.55, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 32: return { ...base, greed_infect: 0.90, use_severity: 0.55, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 33: return { ...base, greed_infect: 0.90, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 34: return { ...base, greed_infect: 0.90, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 35: return { ...base, greed_infect: 0.90, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.05, rollout_depth: 2 };
+  case 36: return { ...base, greed_infect: 0.90, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
+  case 37: return { ...base, greed_infect: 0.90, use_severity: 0.65, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
+  case 38: return { ...base, greed_infect: 0.90, use_severity: 0.65, abx_aggression: 0.85, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
+  case 39: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.85, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
 
   case 99: return { ...base, greed_infect: 0.95, use_severity: 0.85, abx_aggression: 0.90, denial_weight: 0.60, randomness: 0.00, rollout_depth: 2 };
   default: return base;
@@ -1778,6 +1835,8 @@ const setModeTrace = (next: AppMode, reason?: string) => {
 };
 
 const [battleSessionId, setBattleSessionId] = useState(0);
+// Ctrl+F: BABEL_CUTSCENE_STEP
+const [babelCutsceneStep, setBabelCutsceneStep] = useState<number>(0);
 
 // ===== BABEL state =====
 const [babelProgress, setBabelProgress] = useState<BabelProgress>(() => {
@@ -1801,6 +1860,32 @@ useEffect(() => {
 
 type BabelDialogKind = null | "INTRO" | "OUTRO";
 const [babelDialog, setBabelDialog] = useState<BabelDialogKind>(null);
+
+type BabelCutsceneKind = null | "ENTER" | "PRE_30" | "PRE_31";
+const [babelCutscene, setBabelCutscene] = useState<BabelCutsceneKind>(null);
+
+// Ctrl+F: TRACE_BABEL_CUTSCENE_SET
+const setBabelCutsceneTrace = (v: BabelCutsceneKind, reason?: string) => {
+  console.log("[BABEL] setBabelCutscene", { v, reason, mode: modeRef.current });
+  console.trace("[BABEL] stack");
+  setBabelCutscene(v);
+};
+
+function getBabelCutsceneBg(kind: BabelCutsceneKind): string {
+  switch (kind) {
+    case "ENTER":
+      return IMG_BABEL_BG_ENTER;
+    case "PRE_30":
+      return IMG_BABEL_BG_30;
+    case "PRE_31":
+      return IMG_BABEL_BG_31;
+    default:
+      return IMG_BABEL_BG; // 保険（通常バベル背景）
+  }
+}
+
+// カットシーン後に開始する階（ENTERはnull）
+const babelCutsceneNextFloorRef = useRef<number | null>(null);
 
 // 直前に選んだ階と勝敗を保持（REWARD後に使う）
 const babelSelectedFloorRef = useRef<number>(1);
@@ -1875,7 +1960,6 @@ useEffect(() => {
 
 // =========================
 // Ctrl+F: TITLE_LOGO_VISIBLE_EFFECT
-// タイトルロゴは TITLE に入ったら必ず出す
 // =========================
 useEffect(() => {
   if (mode !== "TITLE") {
@@ -1919,15 +2003,29 @@ const [activeStageId, setActiveStageId] = useState<number>(0);
 // ✅ バトルごとの強制再マウント用
 const [battleMountKey, setBattleMountKey] = useState<number>(0);
 
-// ===== BABEL enter: show intro once =====
+// Ctrl+F: BABEL_LEAVE_CLEANUP
+useEffect(() => {
+  if (mode === "BABEL") return;
+
+  // ✅ BABEL以外にいる間は、BABEL系UI残骸を全消し（戦闘/デッキ構築/報酬で再表示事故を防ぐ）
+  setBabelCutscene(null);
+  setBabelCutsceneStep(0);
+  setBabelDialog(null);
+}, [mode]);
+
+// Ctrl+F: BABEL_ENTER_ALWAYS
 useEffect(() => {
   if (mode !== "BABEL") return;
 
-  // 初回だけ INTRO
-  if (!babelProgress.seenIntro) {
-    setBabelDialog("INTRO");
-  }
-}, [mode, babelProgress.seenIntro]);
+  // ✅ TITLE→BABEL のときだけ ENTER（毎回）
+  if (!babelEnterFromTitleRef.current) return;
+
+  setBabelCutsceneStep(0);
+  setBabelCutscene("ENTER");
+
+  // ✅ ここで必ず消費（次のBABEL復帰で誤爆させない）
+  babelEnterFromTitleRef.current = false;
+}, [mode]);
 
 /// Ctrl+F: TITLE_BGM
 useEffect(() => {
@@ -2096,15 +2194,22 @@ function continueWeek(sid: "WEEK1" | "WEEK2") {
 
 function getBabelStageId(floor: number): number {
   // ★ここはあなたの stage 設計に合わせて決める必要がある。
-  // まずは「2001〜2040」をバベル用ステージIDにする、という仮置きで動かす。
+  // まずは「2001〜2031」をバベル用ステージIDにする、という仮置きで動かす。
   return 2000 + floor;
 }
 
 function startBattleFromBabel(floor: number) {
+  // ✅ 返り先は必ずBABEL（勝敗・報酬後に戻す）
+  rewardReturnRef.current = "BABEL";
+
+  // ✅ バベル画面から戦闘へ行く前に、カットシーン/ダイアログ残骸を必ず消す
+setBabelCutscene(null);
+setBabelCutsceneStep(0);
+setBabelDialog(null);
+
   const f = Math.max(1, Math.min(MAX_BABEL_FLOORS, floor));
   const maxUnlock = (babelProgress.maxCleared ?? 0) + 1;
 
-  // 未解放階は開始させない
   if (f > maxUnlock) {
     playUiTap(seVolume);
     return;
@@ -2112,16 +2217,52 @@ function startBattleFromBabel(floor: number) {
 
   babelSelectedFloorRef.current = f;
 
-  // ✅ 報酬後は BABEL に戻す（あなたの既存設計に合わせる）
-  rewardReturnRef.current = "BABEL";
+  // ✅ 30F/31F は戦闘前カットシーン
+  if (f === 30) {
+    babelCutsceneNextFloorRef.current = 30;
+    setBabelCutscene("PRE_30");
+    return;
+  }
+  if (f === 31) {
+    babelCutsceneNextFloorRef.current = 31;
+    setBabelCutscene("PRE_31");
+    return;
+  }
 
   const stageId = getBabelStageId(f);
 
+  // ✅ ステージ→敵デッキ取得（カルテ庫と同じ）
+  const st = getStage(stageId);
+  const enemyId = String(st.enemyDeckId ?? "").trim();
+  if (!enemyId) {
+    console.warn("[BABEL] missing enemyDeckId for stage:", stageId, st);
+    playUiTap(seVolume);
+    return;
+  }
+
+  // ✅ バベル戦もカルテ庫と同じ BattleRequest で統一
+  const req: BattleRequest = {
+    enemyId,
+    stageId,
+    convo: "babel",
+  } as any;
+
+  battleOriginRef.current = "BABEL";
+  battleResultCbRef.current = null;
+  storyBattleResultCbRef.current = null;
+  activeBattleReqRef.current = req;
+
+  // ✅ 表示・演出用（あなたの既存のまま）
   setIntroBanner(`バベルの塔 ${f}F`);
   setActiveStageId(stageId);
   setBattleMountKey(k => k + 1);
 
-  setMode("BATTLE");
+  // ✅ いきなりBATTLEに行かず、まずデッキ構築へ（カルテ庫と同じ）
+  deckbuildReturnRef.current = "BABEL";
+  setPendingBattle(req);
+  queuedBattleRef.current = null;
+
+  setMode("DECKBUILD");
 }
 
 function startBattleFromKarteko(stageId: number) {
@@ -2212,10 +2353,13 @@ const activeBattleReqRef = useRef<BattleRequest | null>(null);
 
 // Ctrl+F: BATTLE_ORIGIN_REF
 // ✅ 「どこから開始したバトルか」を識別（DeckBuild/Storyなど）
-const battleOriginRef = useRef<"STORY" | "DECKBUILD" | "KARTEKO" | null>(null);
+const battleOriginRef = useRef<"STORY" | "DECKBUILD" | "KARTEKO" | "BABEL" | null>(null);
 
 // ✅ DECKBUILDをどこから開いたか（戻り先制御）
 const deckbuildReturnRef = useRef<AppMode>("STORY");
+
+// ✅ TITLEからBABELに入った時だけ導入(ENTER)を挟む
+const babelEnterFromTitleRef = useRef<boolean>(false);
 
 // ★ 追加：勝敗確定時に表示する結果モーダル用
 const [battleResultWinner, setBattleResultWinner] = useState<Winner | null>(null);
@@ -2416,7 +2560,7 @@ const onStoryReward = (r: { kind: "SPECIAL_CARD"; cardId: string; once?: boolean
 // ④ REWARD_LOGIC
 // ==============================
 const EXCLUDED_REWARD_IDS = new Set([
-  "SPN","HINF","SAUR","STREP","ECOLI","KLEB","PAE","CAND",
+  "SPN","HINF","SAUR","STREP","ECOLI","CPERF","PAE","CAND",
   "AMP","CEZ","CTRX",
   "SEV_ABSCESS","SEV_BACTEREMIA_SIMPLE","STATE_MIX","immunodeficiency",
   "ASSIST_NEEDLE_STICK","ASSIST_HAND_WASHING","ASSIST_TBCAT",
@@ -2424,7 +2568,7 @@ const EXCLUDED_REWARD_IDS = new Set([
 ]);
 
 function generateBattleRewards(count: number): RewardCard[] {
-  const owned = loadOwned(); // 既存関数前提
+  const owned = loadOwned(); 
 
   const poolRaw = Object.values(ALL_CARDS_BY_ID).filter((c: any) =>
   c && !EXCLUDED_REWARD_IDS.has(String(c.id))
@@ -2454,9 +2598,8 @@ return picked.map((card: any) => ({
 // ==============================
 // ⑥ APPLY_REWARD
 // ==============================
-// Ctrl+F: APPLY_REWARD
-// Ctrl+F: APPLY_REWARD
 function applyRewardsAndContinue() {
+  console.log("[Reward] rr=", rewardReturnRef.current, "mode=", mode);
   const rr = rewardReturnRef.current;
   const goBack: AppMode =
     rr === "KARTEKO" ? "KARTEKO" :
@@ -2519,20 +2662,37 @@ if (rewardReturnRef.current === "BABEL") {
   const floor = babelSelectedFloorRef.current;
   const didWin = lastDidWinRef.current === true;
 
+  // ✅ 戦闘帰りで cutscene/dialog 残骸があると ENTER 等が出るので、先に必ず掃除
+  setBabelCutscene(null);
+  setBabelCutsceneStep(0);
+  setBabelDialog(null);
+
   if (didWin) {
+    // ✅ maxCleared 更新
     setBabelProgress(prev => {
       const nextMax = Math.max(prev.maxCleared ?? 0, floor);
       return { ...prev, maxCleared: nextMax };
     });
 
-    // 40F勝利でOUTRO（まだ見てない場合）
-    if (floor >= MAX_BABEL_FLOORS && !babelProgress.seenOutro) {
-      setBabelDialog("OUTRO");
-    }
+    // ✅ 31F勝利でOUTRO（まだ見てない場合）
+    // ※ babelProgress は stale になり得るので、ここは prev を見て判定するのが安全
+    setBabelProgress(prev => {
+      if (floor >= MAX_BABEL_FLOORS && !prev.seenOutro) {
+        // OUTRO を出す（dialog state）
+        setBabelDialog("OUTRO");
+      }
+      return prev;
+    });
   }
 
-  setMode("BABEL");
-  return;
+  // ✅ REWARD→BABEL は「ENTERを絶対出さない」復帰なので、残骸を全消し
+babelEnterFromTitleRef.current = false;
+setBabelCutscene(null);
+setBabelCutsceneStep(0);
+setBabelDialog(null);
+
+setMode("BABEL");
+return;
 }
 
   // ✅ 後始末（ここはあなたの既存方針を維持）
@@ -2541,7 +2701,27 @@ if (rewardReturnRef.current === "BABEL") {
   activeBattleReqRef.current = null;
   rewardWinnerRef.current = null;
 
+  // ✅ 戦闘後復帰で cutscene 残骸があると ENTER が出るので掃除
+setBabelCutscene(null);
+setBabelCutsceneStep(0);
+setBabelDialog(null);
+
   setMode(goBack);
+}
+
+function onBattleFinished(winner: Winner) {
+  console.log("[BattleFinished]", { winner, rr: rewardReturnRef.current });
+
+  rewardWinnerRef.current = winner;
+
+  const didWin = didPlayer0Win(winner);
+  lastDidWinRef.current = didWin;
+
+  // ★BABELでもKARTEKOでも、いったんREWARDへ行く（戻り先は rewardReturnRef が決める）
+  if (!rewardCards) {
+    setRewardCards(generateBattleRewards(3)); // 既存の報酬ロジックを使う
+  }
+  setMode("REWARD");
 }
 
 // Ctrl+F: onStartBattleFromStory
@@ -2830,7 +3010,10 @@ if (!startedBattleKeyRef.current) return;
 
   // ✅ 報酬カード準備（勝利だけ/敗北はなし）
   if (didP0Win) {
+     // ✅ バベルで倒した敵はカルテ庫解放しない
+  if (battleOriginRef.current !== "BABEL") {
     markKartekoUnlocked(activeStageId);
+  }
     const rewards = generateBattleRewards(3);
     setRewardCards(rewards);
   } else {
@@ -3029,15 +3212,16 @@ useEffect(() => {
   // === AI自動行動（mainで1アクション）。一本化版 ===
 useEffect(() => {
   if (AI_DISABLED) return;
+
   const me = game.players[game.current];
   if (!me?.isAI) return;
   if (game.phase !== "main") return;
   if (game.winner) return;
 
   const t = setTimeout(() => {
-    // ✅ 引数は1つだけ（game.aiLevelは中で読む）
     const acted = aiDoOneAction_profiled(game);
 
+    // ✅ acted=false のときだけターン終了
     if (!acted) {
       endTurn();
     }
@@ -3047,10 +3231,12 @@ useEffect(() => {
 }, [
   game.phase,
   game.current,
-  game.log?.length,
-  game.rand,
   game.winner,
-  game.aiLevel, // これが変わったらEffectが走る＝ステージAI反映も効く
+  game.aiLevel,
+
+  // ✅ これがないと「AIが行動しても次のAIが動かない」
+  //    ＝ acted=true で止まってターン終了もしない地獄になる
+  game.log?.length,
 ]);
 
  // ★ 戦闘開始テロップ → 自プレイヤー初期感染開始
@@ -3206,71 +3392,6 @@ useEffect(() => {
       return next;
     });
   }, [pendingAssist, setGame]);
-
-  function resolvePendingAssist(target: any): boolean {
-  if (!pendingAssist) return false;
-
-  let didResolve = false;
-
-  setGame(prev => {
-    const next = cloneGame(prev) as Game;
-
-    const actorIdx = pendingAssist.actor as PlayerIndex;
-    const oppIdx = otherPlayer(actorIdx);
-    const actor = next.players[actorIdx];
-    const opp = next.players[oppIdx];
-
-    switch (pendingAssist.id) {
-      case "ASSIST_ALCOHOL": {
-        const idx = target?.index as number;
-        const hand = opp.hand ?? [];
-
-        if (idx < 0 || idx >= hand.length) {
-          next.log.push("🍶 Assist: アルコール消毒 → 選択が不正です（選び直し）");
-          didResolve = false;
-          break;
-        }
-
-        const chosen = hand[idx];
-
-        if (!chosen || chosen.type !== "infection") {
-          next.log.push("🍶 Assist: アルコール消毒 → 感染カードを選んでください（選び直し）");
-          didResolve = false;
-          break;
-        }
-
-        if (hasTag(chosen, "not_removed_by_alcohol")) {
-          next.log.push(
-            `🍶 Assist: アルコール消毒 → 除去不可『${chosen.name ?? chosen.id ?? "不明"}』（選び直し）`
-          );
-          didResolve = false;
-          break;
-        }
-
-        const removed = opp.hand.splice(idx, 1)[0];
-        opp.discard.push(removed);
-
-        next.log.push(
-          `🍶 Assist: アルコール消毒で ${opp.name} の手札から感染『${removed?.name ?? removed?.id ?? "不明"}』を1枚除去（手札公開）`
-        );
-
-        didResolve = true;
-        break;
-      }
-
-      default: {
-        next.log.push(`ℹ️ Assist: ${pendingAssist.id} のターゲット処理は未実装です`);
-        didResolve = true; // 未実装でも閉じる方針なら true
-        break;
-      }
-    }
-
-    return next;
-  });
-
-  if (didResolve) setPendingAssist(null);
-  return didResolve;
-}
 
     // ★ TB系ABXなどの「自分の手札から1枚捨てる」ペナルティ要求
   const [selfDiscardRequest, setSelfDiscardRequest] = useState<{
@@ -4342,69 +4463,34 @@ function checkCnsRule(p: Player, card: Card): { ok: boolean; reason?: string } {
 }
 
 function tryResolvePendingAssistOnOrgan(organ: Organ): boolean {
-    if (!pendingAssist) return false;
+  if (!pendingAssist) return false;
 
-    setGame(prev => {
-      const next = cloneGame(prev) as Game;
-      const actor = pendingAssist.actor;
-      const player = next.players[actor];
-      const slot = player.field?.[organ];
-      if (!slot) {
-        next.log.push(`⚠️ Assist: ${organ} のスロットが未初期化（処理スキップ）`);
-        return next;
-      }
+  // organ クリックで解決すべき種類だけ通す
+  const pid = String((pendingAssist as any).id ?? "").trim();
 
-      switch (pendingAssist.id) {
-        case "ASSIST_ICU": {
-  // ICU：指定した自分の臓器の「感染」と「臓器上の重症化」をすべて除去して捨て札へ
-  const infs = Array.isArray(slot.infections) ? slot.infections : [];
-  const sevs = Array.isArray(slot.states) ? slot.states : [];
-
-  const removedInf = [...infs];
-  const removedSev = [...sevs];
-
-  // ✅ 重要：splice ではなく「配列そのものを差し替える」
-  slot.infections = [];
-  slot.states = [];
-
-  player.discard ??= [];
-
-  if (removedInf.length === 0 && removedSev.length === 0) {
-    next.log.push("⚠️ ICU入室：その臓器には除去できる感染/重症化がありません");
-  } else {
-    player.discard.push(...removedInf, ...removedSev);
-    next.log.push(
-      `🏥 ICU入室：${player.name} の ${organ} から感染${removedInf.length}枚/重症化${removedSev.length}枚を除去`
-    );
+  // ICU は臓器選択で確定
+  if (pid === "ASSIST_ICU") {
+    applyAssistTarget(pendingAssist, { organ, index: -1 });
+    return true; // 「感染配置」などを止める
   }
 
-  // ✅ 表示/ISも確実に更新
-  recomputeIS(player);
-  break;
+  // 死菌は「感染カード1枚選択」が正仕様なので臓器クリックでは解決しない
+  if (pid === "ASSIST_HAND_WASHING") {
+  setGame(prev => {
+    const next = cloneGame(prev) as Game;
+    next.log.push("🧼 手洗い：pending が残っていたので掃除しました（本来は即時解決）");
+    return next;
+  });
+  setPendingAssist(null);
+  return true; // 誤爆防止で通常動作も止める
 }
 
-        case "ASSIST_KILLED_GERM": {
-  // ⚠️ 死菌は「臓器クリックで全消し」ではなく、
-  // 「自分の場の感染1枚を選択して除去」が正仕様。
-  // ここ（organクリック系の分岐）に来たら何もしないで案内だけ出す。
-  next.log.push("⚠️ 死菌：臓器選択ではなく、感染カード1枚を選択してください");
-  break;
+  // それ以外の pending は organ クリックでは処理しない（通常の感染/重症化を優先させたいなら false）
+  return false;
 }
-        
-        default: {
-          next.log.push(`ℹ️ Assist: ${pendingAssist.id}（${pendingAssist.kind}）処理（暫定）`);
-        }
-      }
-
-      return next;
-    });
-
-    setPendingAssist(null);
-    return true;
-  }
 
   // === IS の状況をログに出すだけのヘルパー（勝敗は endTurn でだけ判定） ===
-function maybeCheckIS10(g: Game) {
+function maybeCheckIS15(g: Game) {
   const p0 = g.players[0];
   const p1 = g.players[1];
 
@@ -4415,7 +4501,7 @@ function maybeCheckIS10(g: Game) {
   // g.log.push(`ℹ️ IS状況: 先攻 ${is0} / 後攻 ${is1}（最終判定はターン終了時）`);
 }
 
-    function playInfection(organ: Organ, opts?: { ignoreCost?: boolean }) {
+function playInfection(organ: Organ, opts?: { ignoreCost?: boolean }) {
     // Assist のターゲット選択中ならそっち優先
     if (tryResolvePendingAssistOnOrgan(organ)) return;
     if (game.winner) return;
@@ -4451,26 +4537,42 @@ if (!intent.ok) {
   return next;
 }
 
-      // コストチェック（ignoreCost は init フェーズでのみ有効）
+// コストチェック（ignoreCost は init フェーズでのみ有効）
 if (!allowIgnoreCost) {
   let need = getEffectiveCostForInfection(p, chosen!, organ);
 
-  // ✅ FLU/COVID直後の1回割引（臓器非依存）
-  {
-    const f = (p.flags ??= {} as any);
-    const targets: string[] = Array.isArray(f.comboNextTargets) ? f.comboNextTargets : [];
-    if (targets.includes(chosen!.id)) {
-      need = Math.max(0, need - 1);
-      f.comboNextTargets = []; // ★ ここで必ず消費
-      next.log.push("🧩 コンボ発動：直後1回割引（cost-1）");
-    }
+  // ✅ FLU/COVID直後「次の1回だけ」判定（臓器非依存）
+  //  - 次の感染が対象なら cost-1 & 消費
+  //  - 次の感染が対象外なら、その時点で予約を破棄（以後通常コスト）
+  //  - コスト不足で失敗した場合は予約を破棄しない
+  const f = (p.flags ??= {} as any);
+  const targets: string[] = Array.isArray(f.comboNextTargets) ? f.comboNextTargets : [];
+
+  const isComboArmed = targets.length > 0;
+  const isComboTarget = isComboArmed && targets.includes(chosen!.id);
+
+  // 「対象なら割引」はここで計算（ただし消費は支払い成功後）
+  if (isComboTarget) {
+    need = Math.max(0, need - 1);
   }
 
   if ((p.cost ?? 0) < need) {
     next.log.push(`⛔ コスト不足（必要:${need}）`);
     return next;
   }
+
+  // 支払い確定
   p.cost -= need;
+
+  // ✅ ここで “直後1回” を確定消費/破棄
+  if (isComboTarget) {
+    f.comboNextTargets = [];
+    next.log.push("🧩 コンボ発動：直後1回割引（cost-1）");
+  } else if (isComboArmed) {
+    // 次が対象外だった＝直後ではないので予約破棄
+    f.comboNextTargets = [];
+    next.log.push("🧩 コンボ不発：直後でないため割引なし（予約破棄）");
+  }
 }
 
     // 手札から実際に取り出す
@@ -4488,7 +4590,7 @@ if (!allowIgnoreCost) {
         // 対象感染カードは場に出さず、自分の捨て札へ
         p.discard.push(placed);
         recomputeIS(p);
-        maybeCheckIS10(next);
+        maybeCheckIS15(next);
         return next;
       }
     }
@@ -4542,7 +4644,7 @@ if (next.current === 1) {
   triggerFlashCard(placed, actorIndex, false);
 }
 
-    maybeCheckIS10(next);
+    maybeCheckIS15(next);
 
     // ======== ここから演出 ========
       // ① ダメージ演出: 「攻撃を受けた側」のキャラを揺らす
@@ -5206,7 +5308,7 @@ if (c.id === "SEV_ASPLENIA") {
   next.log.push(`🛡️ ${p.name}: 『${card.name}（耐性）』を ${organ} に設置（cost:${need}）`);
 
   if (actorIndex === 1) triggerFlashCard(card, actorIndex, false);
-  maybeCheckIS10(next);
+  maybeCheckIS15(next);
   return next;
 }
 
@@ -5364,7 +5466,7 @@ if (traits?.includes("HCAP_state")) {
       next.log.push(
         `🚨 ${p.name}: 『${card.name}（重症化/基礎疾患）』を重症化ゾーンに配置（cost:${need}）`
       );
-      maybeCheckIS10(next);
+      maybeCheckIS15(next);
       return next;
     });
     setSelectedHandIndex(null);
@@ -5501,7 +5603,7 @@ function applyAssistTarget(
   (opp.discard ??= []).push(...removedInf, ...removedSev);
 
   recomputeIS(actor);
-  maybeCheckIS10(next);
+  maybeCheckIS15(next);
 
   next.log.push(
     `🏥 ICU入室：${actor.name} の ${organ} から感染${removedInf.length}枚/重症化${removedSev.length}枚を除去`
@@ -5537,7 +5639,7 @@ function applyAssistTarget(
 
       (opp.discard ??= []).push(removed);
       recomputeIS(opp);
-      maybeCheckIS10(next);
+      maybeCheckIS15(next);
 
       next.log.push(
         `🧫 死菌：${actor.name} → ${opp.name} の ${organ} から『${removed?.name ?? removed?.id ?? "不明"}』を除去`
@@ -5585,7 +5687,7 @@ function applyAssistTarget(
 
   (opp.discard ??= []).push(removed2);
   recomputeIS(opp);
-  maybeCheckIS10(next);
+  maybeCheckIS15(next);
 
   next.log.push(
     `🧫 死菌：${actor.name} → ${opp.name} の ${pick.organ} から『${removed2?.name ?? removed2?.id ?? "不明"}』を除去`
@@ -5637,7 +5739,7 @@ function applyAssistTarget(
 
       default: {
         next.log.push(`ℹ️ Assist: ${pid} のターゲット処理は未実装です`);
-        didResolve = true; // とりあえず閉じる
+        didResolve = true; 
         break;
       }
     }
@@ -6172,7 +6274,7 @@ case "ASSIST_DR": {
 p.IS = computeIS(p);
 opp.IS = computeIS(opp);
 
-maybeCheckIS10(next);
+maybeCheckIS15(next);
 
 if (actorIndex === 1) {
   triggerFlashCard(c, actorIndex, false);
@@ -6497,21 +6599,21 @@ function endTurn() {
 const youIS = you.IS;
 const oppIS = opp.IS;
 
-// 「自分が相手に感染させて相手ISを10以上にしたら勝ち」
-// ＝ 相手(opp)のISが10以上なら you の勝ち
-const youWinByIS = youIS >= 10;
-const oppWinByIS = oppIS >= 10;
+// 「自分が相手に感染させて相手ISを15以上にしたら勝ち」
+// ＝ 相手(opp)のISが150以上なら you の勝ち
+const youWinByIS = youIS >= 15;
+const oppWinByIS = oppIS >= 15;
 
 if (youWinByIS || oppWinByIS) {
   if (youWinByIS && !oppWinByIS) {
-    next.winner = { type: "IS10", by: 0 };
+    next.winner = { type: "IS15", by: 0 };
     next.log.push(
       `🏁 ${you.name} の勝利（${opp.name} の IS が ${youIS} に到達）`
     );
     return next;
   }
   if (oppWinByIS && !youWinByIS) {
-    next.winner = { type: "IS10", by: 1 };
+    next.winner = { type: "IS15", by: 1 };
     next.log.push(
       `🏁 ${opp.name} の勝利（${you.name} の IS が ${oppIS} に到達）`
     );
@@ -6547,6 +6649,31 @@ function handleBattleResult_STEP6(w: Winner) {
   const didWin = didPlayer0Win(w);
 
   lastDidWinRef.current = didWin;
+
+  // ✅ BABEL導線なら、ここで報酬を決め打ちして REWARDへ
+if (rewardReturnRef.current === "BABEL") {
+  const floor = babelSelectedFloorRef.current;
+
+  // 通常報酬（例：3枚）※枚数は好きに
+  const normal = generateBattleRewards(3);
+
+  // 特別報酬（勝利時・1回だけ）
+  let special: RewardCard[] = [];
+  if (didWin) {
+    if (floor === 39 && !babelProgress.gotSpecial30) {
+      special = makeFixedReward(BABEL_SPECIAL_30);
+      setBabelProgress(p => ({ ...p, gotSpecial39: true }));
+    }
+    if (floor === 40 && !babelProgress.gotSpecial31) {
+      special = makeFixedReward(BABEL_SPECIAL_31);
+      setBabelProgress(p => ({ ...p, gotSpecial31: true }));
+    }
+  }
+
+  setRewardCards([...normal, ...special]);
+  setMode("REWARD");
+  return;
+}
 
   // ① Story 側へ結果を返す（必ず一度だけ）
   const cb = battleResultCbRef.current;
@@ -6585,158 +6712,419 @@ function handleBattleResult_STEP6(w: Winner) {
 
 }
 
-  // === AI ===
+// ==============================
+// AI: assist分類（IDベース）
+// ==============================
+const ASSIST_ALWAYS_USE = new Set([
+  "ASSIST_DR", // 手札にあったら最優先で使う（即負けを確定させる）
+]);
+
+// 相手の勝ち筋を止める/遅らせる（BLOCK系）
+const ASSIST_BLOCK_IDS = new Set([
+  "ASSIST_INFECTION_CONTROL_MONTH",      // 次ターン感染禁止（強い妨害）
+  "ASSIST_MASTER_CORE",                  // 重症化ゾーン全リセット（IS伸び抑制）
+  "ASSIST_HOSPITAL_INFECTION_CONTROL",   // 手札の特定カード破棄（刺さると強い）
+]);
+
+// 感染/ISを下げる・盤面を掃除する（WIPE/LOWER系）
+// ※ ICU/死菌は「自分の感染を治癒/捨てる」なので、基本は守り・調整用
+const ASSIST_WIPE_IDS = new Set([
+  "ASSIST_DRAINAGE", // 条件付きでISを2下げる + 胸膜炎/腹膜炎破棄（相手のISに効くなら強い）
+]);
+
+const ASSIST_SELF_CLEAN_IDS = new Set([
+  "ASSIST_ICU",        // 自分の任意の感染臓器1つを治癒（守り）
+  "ASSIST_KILLED_GERM" // 自分の場の感染を1枚捨てる（守り/調整）
+]);
+
+// ステロイドは「自身のISを-1」なので、通常は“勝ちに逆行”。
+// 例外的に何かの条件回避に使うなら別だが、基本はAIは打たない推奨。
+// とはいえ要望に合わせて “BLOCK時にだけ” 使うならここで管理。
+const ASSIST_STEROID_ID = "ASSIST_STEROID_PULSE";
+
+function isAssistCard(c: any) {
+  return c?.type === "assist";
+}
+
+// === AI ===
 function aiDoOneAction_profiled(g: Game): boolean {
-  if (aiBusyRef.current) return false;
+  // ✅ 重要：busy中は「false」を返すと endTurn() されるので true を返す
+  if (aiBusyRef.current) return true;
   aiBusyRef.current = true;
 
+  // ✅ setGame の “外” で効果を発火するための予約
+  let pendingAssist: { card: any; target: any } | null = null;
+
   try {
-    // ✅ game から読む（ステージ由来を確実に反映）
-const level = Number((g as any)?.aiLevel ?? 10);
-const baseProfile = getAIProfile(Number.isFinite(level) ? level : 10);
+    const level = Number((g as any)?.aiLevel ?? 10);
+    const baseProfile = getAIProfile(Number.isFinite(level) ? level : 10);
 
-// ★ Easyモード補正（App()内のstate isEasyModeOn を使う）
-const profile = applyEasyDelta(baseProfile, isEasyModeOn);
+    const easy = !!(g as any)?.isEasyModeOn;
+    const profile = applyEasyDelta(baseProfile, easy);
 
-    const rnd = g.rand ?? Math.random;
     let acted = false;
 
+    // ==============================
+    // assist target 自動選択（最小）
+    // ==============================
+    function pickAssistTargetForAI(next: Game, me: any, card: any) {
+      // ここは「applyAssistTarget(card, target)」の target 仕様に依存する
+      // ただしあなたは applyAssistTarget={applyAssistTarget} を使っているので、
+      // 多くの場合 target は “臓器名” か “undefined” で動く作りになっているはず。
+      // （もし違っていたら、この関数だけをあなたの target 型に合わせて修正する）
+
+      // ターゲット不要
+      if (
+        card.id === "ASSIST_DR" ||
+        card.id === "ASSIST_INFECTION_CONTROL_MONTH" ||
+        card.id === "ASSIST_MASTER_CORE" ||
+        card.id === "ASSIST_HOSPITAL_INFECTION_CONTROL" ||
+        card.id === "ASSIST_STEROID_PULSE" ||
+        card.id === "ASSIST_DRAINAGE"
+      ) {
+        return undefined;
+      }
+
+      // ICU：自分の感染臓器1つ治癒 → 感染がある臓器
+      if (card.id === "ASSIST_ICU") {
+        for (const o of ORGANS) {
+          const inf = me.field?.[o]?.infections ?? [];
+          if (inf.length > 0) return o;
+        }
+        return undefined;
+      }
+
+      // 死菌：自分の場の感染カード1枚を捨てる → 感染がある臓器
+      if (card.id === "ASSIST_KILLED_GERM") {
+        for (const o of ORGANS) {
+          const inf = me.field?.[o]?.infections ?? [];
+          if (inf.length > 0) return o;
+        }
+        return undefined;
+      }
+
+      return undefined;
+    }
+
+    // ==============================
+    // ここが本丸：setGame内では「捨て札に入れる＋予約」まで
+    // 効果発火は setGame の外で applyAssistTarget を呼ぶ
+    // ==============================
+    function scheduleAssistEffect(next: Game, me: any, card: any) {
+      const target = pickAssistTargetForAI(next, me, card);
+      pendingAssist = { card, target };
+    }
+
+    // ==============================
+    // assist を使う（ID指定）
+    // ==============================
+    function tryPlayAssistById(next: Game, me: any, id: string): boolean {
+      const card = me.hand.find(
+        (c: any) => isAssistCard(c) && c.id === id && !c.face_down
+      );
+      if (!card) return false;
+
+      const need = (card as any).cost ?? 0;
+      if ((me.cost ?? 0) < need) return false;
+
+      // コスト支払い
+      me.cost -= need;
+
+      // 手札から取り除く → 捨て札へ
+      me.hand = me.hand.filter((x: any) => x !== card);
+      me.discard.push(card);
+
+      // ✅ 効果は “ここでは発火させない”。予約だけする。
+      scheduleAssistEffect(next, me, card);
+
+      // UIフラッシュ（あなたの仕様：AI=player1想定）
+      triggerFlashCard(card, 1, false);
+
+      next.log.push(`🤖 ${me.name}: アシスト『${card.name ?? card.id}』を使用`);
+
+      acted = true;
+      return true;
+    }
+
+    // ==============================
+    // WIN_NOW 判定用：感染/重症化を「実際に置けるか」を試す
+    // ==============================
+    function tryPlaceInfectionOnce(next: Game, me: any): boolean {
+      const playable = me.hand.filter((c: any) => c.type === "infection");
+      for (const c of playable) {
+        for (const o of ORGANS) {
+          const ok = canPlaceInfection(me, c, o);
+          if (!ok.ok) continue;
+
+          const need = getEffectiveCostForInfection(me, c, o);
+          if ((me.cost ?? 0) < need) continue;
+
+          // コスト先払い
+          me.cost -= need;
+
+          // 手札から取り出す
+          const handIdx = me.hand.indexOf(c);
+          const placed = me.hand.splice(handIdx, 1)[0];
+
+          const attackerIdx = next.current as PlayerIndex;
+
+          // ワクチン/隔離で無効化されるなら捨て札へ
+          if (
+            tryConsumeOpponentVaccineForInfection(next as Game, attackerIdx, placed) ||
+            tryConsumeOpponentIsolationForInfection(next as Game, attackerIdx, placed)
+          ) {
+            me.discard.push(placed);
+            me.IS = effectiveIS(me);
+            next.log.push(`🤖 ${me.name}: 『${placed.name}』は無効化された`);
+            acted = true;
+            return true;
+          }
+
+          // 通常感染処理
+          me.field[o].infections.push(placed);
+          me.IS = effectiveIS(me);
+
+          if (placed.id === "FLU" || placed.id === "COVID") {
+            me.flags.viralRecent = true;
+          }
+
+          next.log.push(
+            me.field[o].infections.filter((ic: any) => ic.id === placed.id).length > 1
+              ? `🤖 ${me.name}: 『${placed.name}』を ▶【${o}】 に重ね置き`
+              : `🤖 ${me.name}: 『${placed.name}』を ▶【${o}】 に感染`
+          );
+
+          acted = true;
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function tryPlaceSeverityOnce(next: Game, me: any): boolean {
+      // 臓器対象重症化
+      const sevOrgan = me.hand.find((c: any) => c.type === "state" && isOrganTargetedSeverity(c));
+      if (sevOrgan) {
+        for (const o of ORGANS) {
+          const intent = canPlaceSeverity(me, sevOrgan, o);
+          if (!intent.ok) continue;
+
+          const need = (sevOrgan as any).cost ?? 1;
+          if ((me.cost ?? 0) < need) continue;
+
+          me.cost -= need;
+          me.hand = me.hand.filter((x: any) => x !== sevOrgan);
+          me.field[o].states.push(sevOrgan);
+          me.IS = effectiveIS(me);
+
+          next.log.push(`🤖 ${me.name}: 『${sevOrgan.name}（重症化）』を ${o} に設置`);
+          acted = true;
+          return true;
+        }
+      }
+
+      // グローバル重症化（severityZone）
+      const sevGlobal = me.hand.find(
+        (c: any) => c.type === "state" && isSeverity(c) && !isOrganTargetedSeverity(c)
+      );
+      if (sevGlobal) {
+        const need = (sevGlobal as any).cost ?? 1;
+        const gIntent = canPlaceSeverityGlobal(me, sevGlobal);
+
+        if (gIntent.ok && (me.cost ?? 0) >= need) {
+          me.cost -= need;
+          me.hand = me.hand.filter((x: any) => x !== sevGlobal);
+          me.severityZone.push(sevGlobal);
+          me.IS = effectiveIS(me);
+
+          next.log.push(`🤖 ${me.name}: 『${sevGlobal.name}（重症化）』をゾーンへ`);
+          acted = true;
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    function tryPlaceAbxFacedownOnce(next: Game, me: any): boolean {
+      const abx = me.hand.find((c: any) => c.type === "antibiotic");
+      if (!abx) return false;
+
+      const need = (abx as any).cost ?? 1;
+      if ((me.cost ?? 0) < need) return false;
+
+      me.cost -= need;
+      me.facedown.push(abx);
+      me.hand = me.hand.filter((x: any) => x !== abx);
+
+      next.log.push(`🤖 ${me.name} は伏せカードを配置した`);
+      acted = true;
+      return true;
+    }
+
+    // ==============================
+    // setGame 本体（ここはこの1つだけ）
+    // ==============================
     setGame(prev => {
       const next = cloneGame(prev);
       if (next.winner || next.phase !== "main") return next;
 
       const me = next.players[next.current];
-      if (!me.isAI) return next;
-        
-        // 感染
-        if (rnd() < profile.greed_infect && me.cost > 0) {
-          const playable = me.hand.filter(c => c.type === "infection");
-          for (const c of playable) {
-            for (const o of ORGANS) {
-              const ok = canPlaceInfection(me, c, o);
-              if (!ok.ok) continue;
+      if (!me?.isAI) return next;
 
-              const handIdx = me.hand.indexOf(c);
-              const need = getEffectiveCostForInfection(me, c, o);
-              if ((me.cost ?? 0) < need) continue;
+      const rnd = next.rand ?? Math.random;
 
-              // コスト先払い
-              me.cost -= need;
+      // ======= AI優先順位（あなたの仕様） =======
+      const WIN_IS = 15;
+      const opp = next.players[(next.current === 0 ? 1 : 0) as PlayerIndex];
 
-              // 手札から取り出す
-              const placed = me.hand.splice(handIdx, 1)[0];
+      const myIS  = effectiveIS(me);
+      const oppIS = effectiveIS(opp);
 
-              const attackerIdx = next.current as PlayerIndex;
+      // ① 相手がIS10以上なら妨害へ
+      const oppThreat = oppIS >= 10;
 
-              // ★ ワクチン or 病原体隔離 があればここで無効化
-              if (
-                tryConsumeOpponentVaccineForInfection(next as Game, attackerIdx, placed) ||
-                tryConsumeOpponentIsolationForInfection(next as Game, attackerIdx, placed)
-              ) {
-                // 場に出さず自分の捨て札へ
-                me.discard.push(placed);
-                me.IS = effectiveIS(me);
+      // ② 自分が先にIS15を狙えるならそれを優先（WIN_NOW）
+      //    “狙える”の定義：手札に感染/重症化があり、コストもあり、置ける可能性がある
+      const hasAnyInfect   = me.hand.some((c: any) => c.type === "infection");
+      const hasAnySeverity = me.hand.some((c: any) => c.type === "state" && isSeverity(c));
 
-                acted = true;
-                return next;
-              }
+      type AIMode = "WIN_NOW" | "BLOCK" | "RACE" | "NORMAL";
+      let mode: AIMode = "NORMAL";
 
-              // 通常感染処理
-              me.field[o].infections.push(placed);
-              me.IS = effectiveIS(me);
-              if (placed.id === "FLU" || placed.id === "COVID") {
-                me.flags.viralRecent = true;
-              }
+      if (myIS >= WIN_IS) {
+        mode = "NORMAL";
+      } else if (hasAnySeverity || hasAnyInfect) {
+        // 後段の tryPlace で “本当に置けるか” を試す
+        mode = "WIN_NOW";
+      }
 
-              next.log.push(
-                me.field[o].infections.filter(ic => ic.id === placed.id).length > 1
-                  ? `🤖 ${me.name}: 『${placed.name}』を ▶【${o}】 に重ね置き`
-                  : `🤖 ${me.name}: 『${placed.name}』を ▶【${o}】 に感染`
-              );
-              acted = true;
-              return next;
-            }
-          }
-        }
+      if (mode !== "WIN_NOW") {
+        mode = oppThreat ? "BLOCK" : "RACE";
+      }
 
-        // 重症化
-        if (!acted && rnd() < profile.use_severity) {
-          const sevOrgan = me.hand.find(c => c.type === "state" && isOrganTargetedSeverity(c));
-          if (sevOrgan) {
-            for (const o of ORGANS) {
-              const intent = canPlaceSeverity(me, sevOrgan, o);
-              if (intent.ok) {
-                const need = (sevOrgan as any).cost ?? 1;
-                if ((me.cost ?? 0) >= need) {
-                  me.cost -= need;
-                  me.hand = me.hand.filter(x => x !== sevOrgan);
-                  me.field[o].states.push(sevOrgan);
-                  me.IS = effectiveIS(me);
-                  next.log.push(`🤖 ${me.name}: 『${sevOrgan.name}（重症化）』を ${o} に設置`);
-                  acted = true;
-                  return next;}
-              }
-            }
-          }
-          const sevGlobal = me.hand.find(c => c.type === "state" && isSeverity(c) && !isOrganTargetedSeverity(c));
-          if (sevGlobal) {
-            const need = (sevGlobal as any).cost ?? 1;
-            const g = canPlaceSeverityGlobal(me, sevGlobal);
-            if (g.ok && (me.cost ?? 0) >= need) {
-              me.cost -= need;
-              me.hand = me.hand.filter(x => x !== sevGlobal);
-              me.severityZone.push(sevGlobal);
-              me.IS = effectiveIS(me);
-              next.log.push(`🤖 ${me.name}: 『${sevGlobal.name}（重症化）』をゾーンへ`);
-              acted = true;
-              return next;}
-          }
-        }
+      // ===== 0) ASSIST_DR 最優先 =====
+      if (!acted) {
+        if (tryPlayAssistById(next, me, "ASSIST_DR")) return next;
+      }
 
-        // ABX伏せ
-        if (!acted && rnd() < profile.abx_aggression) {
-          const abx = me.hand.find(c => c.type === "antibiotic");
-          if (abx && (me.cost ?? 0) >= (abx.cost ?? 1)) {
-            me.cost -= (abx.cost ?? 1);
-            me.facedown.push(abx);
-            me.hand = me.hand.filter(x => x !== abx);
-            next.log.push(`🤖 ${me.name} は伏せカードを配置した`);
-            acted = true;
-            return next;
-          }
-        }
-
-        // アシスト
-if (!acted && rnd() < profile.denial_weight) {
-  const assist = me.hand.find(
-    c =>
-      c.type === "assist" &&
-      !c.face_down &&          // 伏せ専用（ワクチン・病原体隔離など）はここでは使わない
-      c.id !== "ASSIST_TBCAT"  // てべ猫は絶対に使わない（観賞用）
-  );
-
-  if (assist && (me.cost ?? 0) >= (assist.cost ?? 1)) {
-    me.cost -= (assist.cost ?? 1);
-    me.discard.push(assist);
-    me.hand = me.hand.filter(x => x !== assist);
-
-// ✅ 相手が使ったアシストは表でフラッシュ（プレイヤー1がAI想定）
-triggerFlashCard(assist, 1, false);
-
-next.log.push(`🤖 ${me.name}: アシスト『${assist.name ?? assist.id}』を使用`);
-acted = true;
-return next;
-
+      // ===== WIN_NOW: “置けるなら置く” だが、レベル（profile）で発動率を変える =====
+if (!acted && mode === "WIN_NOW") {
+  // 重症化は use_severity でゲート
+  if (!acted && (rnd() < profile.use_severity)) {
+    if (tryPlaceSeverityOnce(next, me)) return next;
+  }
+  // 感染は greed_infect でゲート
+  if (!acted && (rnd() < profile.greed_infect) && me.cost > 0) {
+    if (tryPlaceInfectionOnce(next, me)) return next;
   }
 }
-        return next;
-      });
-      return acted;
-    } finally {
-      aiBusyRef.current = false;}
+
+      // ===== BLOCK: 妨害を “常時” ではなく denial_weight でコントロール =====
+if (!acted && mode === "BLOCK") {
+  // 妨害アシストは denial_weight でゲート（低レベルほど発動しにくい）
+  if (!acted && (rnd() < profile.denial_weight)) {
+    if (tryPlayAssistById(next, me, "ASSIST_INFECTION_CONTROL_MONTH")) return next;
+    if (tryPlayAssistById(next, me, "ASSIST_MASTER_CORE")) return next;
+    if (tryPlayAssistById(next, me, "ASSIST_HOSPITAL_INFECTION_CONTROL")) return next;
+
+    // 相手ISを下げ得る（条件付き）
+    if (tryPlayAssistById(next, me, "ASSIST_DRAINAGE")) return next;
   }
 
-  const btnStyle: React.CSSProperties = {
+  // ABX伏せ（妨害準備）は abx_aggression でゲート
+  if (!acted && (rnd() < profile.abx_aggression)) {
+    if (tryPlaceAbxFacedownOnce(next, me)) return next;
+  }
+}
+      // ===== RACE: “置けるなら置く” だが、レベル（profile）で発動率を変える =====
+if (!acted && mode === "RACE") {
+  if (!acted && (rnd() < profile.use_severity)) {
+    if (tryPlaceSeverityOnce(next, me)) return next;
+  }
+  if (!acted && (rnd() < profile.greed_infect) && me.cost > 0) {
+    if (tryPlaceInfectionOnce(next, me)) return next;
+  }
+}
+
+      // ===== NORMAL（いつも通り）：あなたの旧ロジックを “そのまま” 実行 =====
+      // ここから下は「あなたが貼っていた元の順番」を維持する（最小改造）。
+      // ただし assist の場合は「discardに入れるだけ」にならないように、
+      // tryPlayAssistById を使う（＝scheduleAssistEffect が走る）形にする。
+
+      // ---- 感染（旧：rnd() < profile.greed_infect） ----
+      if (!acted && (rnd() < profile.greed_infect) && me.cost > 0) {
+        if (tryPlaceInfectionOnce(next, me)) return next;
+      }
+
+      // ---- 重症化（旧：rnd() < profile.use_severity） ----
+      if (!acted && (rnd() < profile.use_severity)) {
+        if (tryPlaceSeverityOnce(next, me)) return next;
+      }
+
+      // ---- ABX伏せ（旧：rnd() < profile.abx_aggression） ----
+      if (!acted && (rnd() < profile.abx_aggression)) {
+        if (tryPlaceAbxFacedownOnce(next, me)) return next;
+      }
+
+      // ---- アシスト（旧：rnd() < profile.denial_weight） ----
+      // 旧コードは「discardに入れるだけ」で効果が出ない問題があるので、
+      // ここは tryPlayAssistById に寄せて、最低限 “使えるアシストを使う” にする。
+      if (!acted && (rnd() < profile.denial_weight)) {
+        // BLOCK/SELF_CLEAN/WIPE の中で打てそうなのを優先（あなたの意図に寄せる）
+        // ただし ASSIST_TBCAT は除外
+        const candidates = me.hand.filter((c: any) =>
+          isAssistCard(c) &&
+          !c.face_down &&
+          c.id !== "ASSIST_TBCAT"
+        );
+
+        for (const c of candidates) {
+          // ここで順序を作る：BLOCK→WIPE→SELF_CLEAN→その他
+          if (ASSIST_BLOCK_IDS.has(c.id)) {
+            if (tryPlayAssistById(next, me, c.id)) return next;
+          }
+        }
+        for (const c of candidates) {
+          if (ASSIST_WIPE_IDS.has(c.id)) {
+            if (tryPlayAssistById(next, me, c.id)) return next;
+          }
+        }
+        for (const c of candidates) {
+          if (ASSIST_SELF_CLEAN_IDS.has(c.id)) {
+            if (tryPlayAssistById(next, me, c.id)) return next;
+          }
+        }
+        for (const c of candidates) {
+          // その他（とりあえず使う）
+          if (tryPlayAssistById(next, me, c.id)) return next;
+        }
+      }
+
+      return next;
+    });
+
+    // ==============================
+    // ✅ 効果発火（setGameの外！）
+    // applyAssistTarget は “2引数” だけ
+    // ==============================
+    if (pendingAssist) {
+      const { card, target } = pendingAssist;
+
+      // setGame のレンダーと衝突させないため tick を跨ぐ
+      setTimeout(() => {
+        // ✅ 2引数だけ（あなたのエラー「3個指定」を根絶）
+        applyAssistTarget(card, target);
+      }, 0);
+    }
+
+    return acted;
+  } finally {
+    aiBusyRef.current = false;
+  }
+}
+
+const btnStyle: React.CSSProperties = {
   padding: "10px 16px",
   borderRadius: 12,
   border: "1px solid rgba(255,255,255,0.18)",
@@ -6763,10 +7151,6 @@ return (
       background: "#000",
     }}
   >
-  {/* デバッグ表示はここに置いてOK */}
-  <div style={{ position: "absolute", left: 8, top: 8, zIndex: 999999, color: "#0f0", fontSize: 14 }}>
-    MODE={mode} storyId={storyId} pendingBattle={pendingBattle ? "YES" : "NO"} scale={scale.toFixed(3)}
-  </div>
 
   {/* ✅ スケール適用層（論理キャンバス） */}
     <div
@@ -6923,7 +7307,7 @@ return (
               zIndex: 4,
               display: "flex",
               flexDirection: "column",
-              gap: 30,
+              gap: 20,
               minWidth: 320,
               width: 500,
               alignItems: "stretch",
@@ -7037,7 +7421,12 @@ return (
                   onClick={(e) => {
                     e.stopPropagation();
                     playUiTap(seVolume);
-                    setMode("BABEL");
+                    // ✅ TITLE→BABEL の時だけ導入を出すフラグを立てる
+babelEnterFromTitleRef.current = true;
+setBabelCutsceneStep(0);     // 念のため
+setBabelCutscene(null);      // 既存カットシーン残骸クリア（任意）
+setMode("BABEL");
+
                   }}
                 >
                   バベルの塔
@@ -7097,7 +7486,12 @@ return (
                   onClick={(e) => {
                     e.stopPropagation();
                     playUiTap(seVolume);
-                    setMode("BABEL");
+                    // ✅ TITLE→BABEL の時だけ導入を出すフラグを立てる
+babelEnterFromTitleRef.current = true;
+setBabelCutsceneStep(0);     // 念のため
+setBabelCutscene(null);      // 既存カットシーン残骸クリア（任意）
+setMode("BABEL");
+
                   }}
                 >
                   バベルの塔
@@ -7449,23 +7843,33 @@ return (
               cursor: "pointer",
             }}
             onClick={() => {
-              console.log("[App] battle result tapped");
-              lastWinnerSigRef.current = "";
+  console.log("[App] battle result tapped");
+  lastWinnerSigRef.current = "";
 
-              const w = battleResultWinner;
-              if (!w) return;
+  const w = battleResultWinner;
+  if (!w) return;
 
-              // ✅ 勝敗（先攻=あなた）判定は helper を使う
-              const didWin = didPlayer0Win(w);
+  // ✅ まず勝者をrefに保存（applyRewardsAndContinue の復元に使う）
+  rewardWinnerRef.current = w;
 
-              // ✅ ストーリー導線の時だけ「報酬後に返す」ためバッファする
-              if (rewardReturnRef.current === "STORY") {
-                pendingStoryBattleOutcomeRef.current = { didWin };
-              } else {
-                pendingStoryBattleOutcomeRef.current = null; // カルテ庫導線
-              }
-              setMode("REWARD");
-            }}
+  // ✅ 勝敗を保存（BABEL復帰のmaxCleared更新に使う）
+  const didWin = didPlayer0Win(w);
+  lastDidWinRef.current = didWin;
+
+  // ✅ ストーリー導線の時だけ「報酬後に返す」バッファを使う
+  if (rewardReturnRef.current === "STORY") {
+    pendingStoryBattleOutcomeRef.current = { didWin };
+  } else {
+    pendingStoryBattleOutcomeRef.current = null;
+  }
+
+  // ✅ REWARDカードが未生成ならここで作る（空REWARD事故防止）
+  if (!rewardCards || rewardCards.length === 0) {
+    setRewardCards(generateBattleRewards(3)); // ←あなたの枚数に合わせてOK
+  }
+
+  setMode("REWARD");
+}}
           />
         )}
 
@@ -7556,59 +7960,229 @@ return (
 
     {mode === "BABEL" && (
   <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "#000", color: "#fff" }}>
-    {/* 上部バー */}
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 16 }}>
-      <div style={{ fontSize: 34, fontWeight: 900 }}>バベルの塔</div>
-      <button
-        style={{ padding: "10px 14px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.08)", color: "#fff", fontWeight: 900, cursor: "pointer" }}
-        onClick={() => { playUiTap(seVolume); setMode("TITLE"); }}
+
+    {/* ✅ 背景：必ず一番最初（これが最重要） */}
+    <img
+      src={IMG_BABEL_BG}
+      alt=""
+      draggable={false}
+      style={{
+        position: "absolute",
+        inset: 0,
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        opacity: 0.95,
+        userSelect: "none",
+        pointerEvents: "none",
+        zIndex: 0,
+      }}
+    />
+
+    {/* ✅ 暗幕 */}
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        background: "linear-gradient(to bottom, rgba(0,0,0,0.25), rgba(0,0,0,0.85))",
+        pointerEvents: "none",
+        zIndex: 1,
+      }}
+    />
+
+    {/* ✅ 以降のUIは必ず zIndex:2 以上で包む（背景より前） */}
+    <div style={{ position: "relative", zIndex: 2, height: "100%" }}>
+
+      {/* 上部バー */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 16 }}>
+        <div style={{ fontSize: 34, fontWeight: 900 }}>バベルの塔</div>
+        <button
+          style={{ padding: "10px 14px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.08)", color: "#fff", fontWeight: 900, cursor: "pointer" }}
+          onClick={() => {
+  playUiTap(seVolume);
+  babelEnterFromTitleRef.current = false; // ✅ 戻る時に掃除
+  setMode("TITLE");
+}}
+        >
+          戻る
+        </button>
+      </div>
+
+      {/* 進捗表示 */}
+      <div style={{ padding: "0 16px 16px", opacity: 0.9 }}>
+        到達階：{babelProgress.maxCleared}F / {MAX_BABEL_FLOORS}F
+        <span style={{ marginLeft: 16, opacity: 0.75 }}>（挑戦可能：{Math.min(babelProgress.maxCleared + 1, MAX_BABEL_FLOORS)}Fまで）</span>
+      </div>
+
+      {/* フロア一覧 */}
+      <div style={{ padding: 16, overflowY: "auto", height: "calc(100% - 110px)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 12 }}>
+          {Array.from({ length: MAX_BABEL_FLOORS }, (_, i) => i + 1).map((floor) => {
+            const maxCleared = babelProgress.maxCleared ?? 0;
+            const unlocked = floor <= maxCleared + 1;
+            const cleared  = floor <= maxCleared;
+
+            return (
+              <button
+                key={floor}
+                disabled={!unlocked}
+                onClick={() => {
+                  playUiTap(seVolume);
+                  startBattleFromBabel(floor);
+                }}
+                style={{
+                  padding: "16px 10px",
+                  borderRadius: 14,
+                  border: "1px solid rgba(255,255,255,0.18)",
+                  background: unlocked ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.04)",
+                  color: unlocked ? "#fff" : "rgba(255,255,255,0.35)",
+                  fontWeight: 1000,
+                  cursor: unlocked ? "pointer" : "not-allowed",
+                  opacity: unlocked ? 1 : 0.55,
+                }}
+              >
+                <div style={{ fontSize: 22 }}>{floor}F</div>
+                <div style={{ marginTop: 6, fontSize: 14, opacity: 0.85 }}>
+                  {cleared ? "CLEARED" : unlocked ? "CHALLENGE" : "LOCKED"}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+{mode === "BABEL" && babelCutscene && (() => {
+  // ✅ ここにセリフ（ページ）を定義：30Fは好きなだけ増やせる
+  const SCRIPT: Record<NonNullable<BabelCutsceneKind>, { speaker: string; lines: string[] }> = {
+    ENTER: {
+      speaker: "てべ猫",
+      lines: [
+        "ここはバベルの塔だよ",
+        "各階のモンスターを倒して、頂上を目指そう！",
+      ],
+    },
+    PRE_30: {
+      speaker: "？？？",
+      lines: [
+        "来たか……イッチ……",
+        "どうだ、この世界は美しいだろう？",
+        "はるか昔に、１匹のネコとこの世界を旅したのを思い出す\n儂はこの世界で生まれた初めてにして最後の勇者だった……",
+        "主の世界も、きっと然（しか）るべき美しさを宿しておるのだろうな",
+        "……主、複雑な顔をしておる",
+        "主は……いや主達はその美しさを知りつつも醜いことばかりに目がいってしまっているだけかもしれんな",
+        "この世界の人間には儂も含めて皆役割がある。いや人間だけではない。\nモンスターもまた然り。その存在には、すべからく“意味”がある。",
+        "儂には、それが正しいかどうか判断する倫理を持ち合わせておらぬ。\nただ……主の世界では、自らの役割を“選ぶ”ことができるのだな。",
+        "少し羨ましい",
+        "だが儂は、儂の役割を全うさせていただこう。\nそれが儂の矜持であり、美しさである。",
+        "来い、イッチ。\nこれが最後の手ほどきだ！",
+      ],
+    },
+    PRE_31: {
+      speaker: "先輩",
+      lines: [
+        "え、なに？ 感染症カードゲーム？",
+        "そんなことばっかやってないで、仕事しなさい！",
+      ],
+    },
+  };
+
+  const pack = SCRIPT[babelCutscene];
+  const step = Math.max(0, Math.min(babelCutsceneStep, pack.lines.length - 1));
+  const isLast = step >= pack.lines.length - 1;
+
+  const onAdvance = () => {
+    // 次のページがあるなら文字送り
+    if (!isLast) {
+      setBabelCutsceneStep(s => s + 1);
+      return;
+    }
+
+    // ✅ 最終ページ：従来の挙動
+    if (babelCutscene === "ENTER") {
+      setBabelProgress(p => ({ ...p, seenIntro: true }));
+      setBabelCutscene(null);
+      setBabelCutsceneStep(0);
+      return;
+    }
+
+    // PRE_30 / PRE_31：演出→その階の戦闘開始
+    const f = babelCutsceneNextFloorRef.current;
+    setBabelCutscene(null);
+    setBabelCutsceneStep(0);
+    babelCutsceneNextFloorRef.current = null;
+    if (typeof f === "number") startBattleFromBabel(f);
+  };
+
+  return (
+    <div
+      onClick={onAdvance}
+      style={{
+        position: "absolute",
+        inset: 0,
+        zIndex: 14000,
+        cursor: "pointer",
+      }}
+    >
+      {/* ✅ 背景を“カットシーンでも”確実に出す（BABEL画面の背景とは独立して安全） */}
+      <img
+        src={getBabelCutsceneBg(babelCutscene)}
+        alt=""
+        draggable={false}
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          opacity: 0.95,
+          userSelect: "none",
+          pointerEvents: "none",
+        }}
+      />
+
+      {/* 暗幕 */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: "linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0.90))",
+          pointerEvents: "none",
+        }}
+      />
+
+      {/* テキストボックス */}
+      <div
+        style={{
+          position: "absolute",
+          left: "50%",
+          bottom: 26,
+          transform: "translateX(-50%)",
+          width: 980,
+          borderRadius: 18,
+          border: "1px solid rgba(255,255,255,0.18)",
+          background: "rgba(0,0,0,0.55)",
+          backdropFilter: "blur(8px)",
+          padding: 22,
+          color: "#fff",
+          boxShadow: "0 18px 50px rgba(0,0,0,0.55)",
+        }}
       >
-        戻る
-      </button>
-    </div>
+        <div style={{ fontSize: 22, fontWeight: 900, opacity: 0.9, marginBottom: 10 }}>
+          {pack.speaker}
+        </div>
 
-    {/* 進捗表示 */}
-    <div style={{ padding: "0 16px 16px", opacity: 0.9 }}>
-      到達階：{babelProgress.maxCleared}F / {MAX_BABEL_FLOORS}F
-      <span style={{ marginLeft: 16, opacity: 0.75 }}>（挑戦可能：{Math.min(babelProgress.maxCleared + 1, MAX_BABEL_FLOORS)}Fまで）</span>
-    </div>
+        <div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1.55, whiteSpace: "pre-wrap" }}>
+          {pack.lines[step]}
+        </div>
 
-    {/* フロア一覧 */}
-    <div style={{ padding: 16, overflowY: "auto", height: "calc(100% - 110px)" }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 12 }}>
-        {Array.from({ length: MAX_BABEL_FLOORS }, (_, i) => i + 1).map((floor) => {
-          const maxCleared = babelProgress.maxCleared ?? 0;
-          const unlocked = floor <= maxCleared + 1;      // 次の階まで挑戦可
-          const cleared  = floor <= maxCleared;          // 既に勝ってる階（再戦可）
-
-          return (
-            <button
-              key={floor}
-              disabled={!unlocked}
-              onClick={() => {
-                playUiTap(seVolume);
-                startBattleFromBabel(floor);
-              }}
-              style={{
-                padding: "16px 10px",
-                borderRadius: 14,
-                border: "1px solid rgba(255,255,255,0.18)",
-                background: unlocked ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.04)",
-                color: unlocked ? "#fff" : "rgba(255,255,255,0.35)",
-                fontWeight: 1000,
-                cursor: unlocked ? "pointer" : "not-allowed",
-                opacity: unlocked ? 1 : 0.55,
-              }}
-            >
-              <div style={{ fontSize: 22 }}>{floor}F</div>
-              <div style={{ marginTop: 6, fontSize: 14, opacity: 0.85 }}>
-                {cleared ? "CLEARED" : unlocked ? "CHALLENGE" : "LOCKED"}
-              </div>
-            </button>
-          );
-        })}
+        <div style={{ marginTop: 14, fontSize: 16, opacity: 0.75, display: "flex", justifyContent: "space-between" }}>
+          <span>tap</span>
+          <span>{step + 1}/{pack.lines.length}</span>
+        </div>
       </div>
     </div>
+  );
+})()}
 
     {/* INTRO/OUTRO オーバーレイ（あなたの既存コード） */}
     {babelDialog && (
@@ -7648,8 +8222,8 @@ return (
       </div>
     )}
   </div>
+  </div>
 )}
-
     {/* デバッグ表示したいなら “STORY以外” で出す */}
     {mode !== "STORY" && mode !== "BATTLE" && mode !== "REWARD" && <div style={{ color: "#fff", padding: 24 }}>MODE: {mode}</div>}
   </div>

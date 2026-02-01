@@ -42,13 +42,10 @@ html, body {
   height: 1242px;
   overflow: hidden;
 
-  /* transformで縮小する前提 */
-  transform-origin: center center;
+  transform-origin: top left;
 
-  /* 子のabsolute基準 */
   position: relative;
 
-  /* 変な選択やズームの暴発を抑える */
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;

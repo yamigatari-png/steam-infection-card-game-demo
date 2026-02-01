@@ -151,6 +151,23 @@ export function DeckBuildScreen(props: {
 
   const deckLen = deckIds.length;
 
+  // ==============================
+// ✅ 所持カード種類 / 全カード種類（ID種類数）
+// ==============================
+const allCardIds = useMemo(() => Object.keys(props.allCardsById ?? {}), [props.allCardsById]);
+
+const totalCardTypes = allCardIds.length;
+
+// owned は useMemo で読んだ OwnedMap（所持数マップ）
+// owned[id] > 0 のカードID数を数える
+const ownedCardTypes = useMemo(() => {
+  let n = 0;
+  for (const id of allCardIds) {
+    if (Math.max(0, safeNum(owned?.[id] ?? 0, 0)) > 0) n++;
+  }
+  return n;
+}, [owned, allCardIds]);
+
   // Ctrl+F: maxCopiesOf_DECKLIMIT_RULE
 function maxCopiesOf(id: string): number {
   const card = props.allCardsById[id] as AnyCard | undefined;
@@ -630,7 +647,7 @@ const mainAreaStyle: React.CSSProperties = {
 ) : null}
 
         {/* 右寄せブロック */}
-        <div style={{ marginLeft: "auto", display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 30, alignItems: "center", flexWrap: "wrap" }}>
           <label style={{ display: "flex", alignItems: "center", ...bigCheckboxLabelStyle }}>
             <input
               type="checkbox"
@@ -640,10 +657,14 @@ const mainAreaStyle: React.CSSProperties = {
             />
             デッキに入っているカードだけ表示
           </label>
-
           <div style={{ fontSize: 22, fontWeight: 900 }}>
-            枚数: <b>{deckLen}</b> / 40
+            デッキ枚数: <b>{deckLen}</b> / 40
           </div>
+          
+<div style={{ fontSize: 22, fontWeight: 900 }}>
+  カード種類: <b>{ownedCardTypes}</b> / {totalCardTypes}
+</div>
+
         </div>
       </div>
       </div> 

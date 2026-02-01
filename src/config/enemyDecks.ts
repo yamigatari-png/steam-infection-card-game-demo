@@ -13,7 +13,7 @@ export const ENEMY_DECKS: Record<string, EnemyDeckDef> = {
       "HINF","HINF","HINF",
       "SAUR","SAUR","SAUR",
       "ECOLI","ECOLI","ECOLI",
-      "KLEB","KLEB","KLEB",
+      "CPERF","CPERF","CPERF",
       "STREP","STREP","STREP",
       "PAE","PAE","PAE",
       "CAND","CAND","CAND",
@@ -85,7 +85,7 @@ export const ENEMY_DECKS: Record<string, EnemyDeckDef> = {
     ],
     },
     FORMER_SOLDIER_3: {
-    name: "ORMER_SOLDIER_3",
+    name: "ORMER_SOLDIER_3",// 削除
     ids: [
       "BFRAG","BFRAG","BFRAG",
       "SAUR","SAUR","SAUR",
@@ -356,7 +356,7 @@ FORMER_MONK_1: {
   ],
 },
 FORMER_MONK_2: {
-  name: "FORMER_MONK_2",
+  name: "FORMER_MONK_2",// 削除
   ids: [
     // これも一旦流用（後で差別化）
     "BFRAG","BFRAG","BFRAG",
@@ -440,7 +440,7 @@ FORMER_TROPICAL_BANDIT_1: {
   ],
 },
 FORMER_TROPICAL_BANDIT_2: {
-  name: "FORMER_TROPICAL_BANDIT_2",
+  name: "FORMER_TROPICAL_BANDIT_2",// 削除
   ids: [
     // これも一旦流用（後で差別化）
     "BFRAG","BFRAG","BFRAG",

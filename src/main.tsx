@@ -16,7 +16,14 @@ function applyScale() {
   // ✅ 縦を必ず画面に入れる（横では縮めない）
   const scale = vh / BASE_H;
 
-  game.style.transform = `scale(${scale})`;
+  // ✅ transform の基準点を固定（ズレ防止）
+  game.style.transformOrigin = "top left";
+
+  // ✅ 横は縮めないが、余った分は中央寄せする（vw/BASE_W を使う）
+  const scaledW = BASE_W * scale;
+  const offsetX = Math.max(0, (vw - scaledW) / 2);
+
+  game.style.transform = `translateX(${offsetX}px) scale(${scale})`;
 }
 
 const el =
@@ -44,3 +51,13 @@ window.visualViewport?.addEventListener("resize", onResize);
 window.visualViewport?.addEventListener("scroll", onResize);
 
 createRoot(el).render(<App />);
+
+// --- PWA Service Worker register (after first render) ---
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/" })
+      .then((reg) => console.log("[SW] registered:", reg.scope))
+      .catch((err) => console.warn("[SW] register failed:", err));
+  });
+}

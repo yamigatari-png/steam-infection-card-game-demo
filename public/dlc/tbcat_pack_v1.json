@@ -1,0 +1,15 @@
+{
+  "packId": "FREE_TBCAT_V1",
+  "version": 1,
+  "cards": [
+    {
+      "id": "ASSIST_TBCAT",
+      "name": "てべ猫",
+      "type": "assist",
+      "face_down": false,
+      "deckLimit": 1,
+      "effect": "効果なし。",
+      "tags": ["unplayable"]
+    }
+  ]
+}

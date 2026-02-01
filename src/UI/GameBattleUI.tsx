@@ -10,19 +10,19 @@ const Z = 1.4;
 
 /** ===== 画像マッピング（日本語名→パス） ===== */
 const ORG_ICON_SRC: Record<string, string> = {
-  "肺・気管支": withBase("organs/肺・気管支.png"),
-  "耳・鼻": withBase("organs/耳・鼻.png"),
-  "咽頭・頸部": withBase("organs/咽頭・頸部.png"),
-  "中枢神経": withBase("organs/中枢神経.png"),
-  "心臓": withBase("organs/心臓.png"),
-  "血液": withBase("organs/血液.png"),
-  "骨/関節/筋肉": withBase("organs/骨・関節・筋肉.png"),
-  "皮膚": withBase("organs/皮膚.png"),
-  "眼": withBase("organs/眼.png"),
-  "腸管": withBase("organs/腸管.png"),
-  "肝胆道": withBase("organs/肝胆道.png"),
-  "尿路": withBase("organs/尿路.png"),
-  "生殖器": withBase("organs/生殖器.png"),
+  "肺・気管支": withBase("organs/肺・気管支.webp"),
+  "耳・鼻": withBase("organs/耳・鼻.webp"),
+  "咽頭・頸部": withBase("organs/咽頭・頸部.webp"),
+  "中枢神経": withBase("organs/中枢神経.webp"),
+  "心臓": withBase("organs/心臓.webp"),
+  "血液": withBase("organs/血液.webp"),
+  "骨/関節/筋肉": withBase("organs/骨・関節・筋肉.webp"),
+  "皮膚": withBase("organs/皮膚.webp"),
+  "眼": withBase("organs/眼.webp"),
+  "腸管": withBase("organs/腸管.webp"),
+  "肝胆道": withBase("organs/肝胆道.webp"),
+  "尿路": withBase("organs/尿路.webp"),
+  "生殖器": withBase("organs/生殖器.webp"),
 };
 
 /** ===== MiniCard ===== */

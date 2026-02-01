@@ -94,15 +94,6 @@
     "effect": "2ドロー。今ターンは感染カードを出せない。"
   },
   {
-  "id": "ASSIST_TBCAT",
-  "name": "てべ猫",
-  "type": "assist",
-  "face_down": false,
-  "deckLimit": 1,
-  "effect": "効果なし。",
-  "tags": ["unplayable"]
-},
-  {
   "id": "ASSIST_MASTER_CORE",
   "name": "老師の魔素核",
   "type": "assist",

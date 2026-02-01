@@ -3,7 +3,7 @@ export type Speaker = "てべ猫" | "王" | "王1" | "勇者" | "老師" | "魔�
 |"元砂漠の冒険者"|"元修行僧1"|"元修行僧2"|"老師"|"元熱帯兵"|"怪鳥+山賊"|"怪鳥"|"元熱帯山賊2"|"冒険者A"|"冒険者B"|"元冒険者３"
 |"元冒険者４"|"元勇者"|"執事のモンスター"|"メイドのモンスター"|"元王"|"てべ猫右"|"王2"|"兵士B"|"兵士C"
 |"盗賊"|"3匹のモンスター"|"賞金稼ぎA"|"賞金稼ぎB"|"海賊"|"手下"|"冒険者C"|"冒険者D"|"モンスター（元冒険者１）"|"モンスター（元冒険者２）"
-|"執事"|"メイド"|"精霊"|"イッチ"|"？？？";
+|"執事"|"メイド"|"精霊"|"イッチ"|"？？？"|"先輩1";
 
 export type StoryEffect =
   | { type: "FADE_IN"; ms?: number }
@@ -121,6 +121,7 @@ export const BG_IMAGE = {
   DESERT: "/assets/bg/DESERT.webp",
   PORT_TOWN_STREET: "/assets/bg/PORT_TOWN_STREET.webp",
   MONEY_IN_PALM: "/assets/bg/MONEY_IN_PALM.webp",
+  MONEY_IN_PALM2: "/assets/bg/MONEY_IN_PALM2.webp",
   PORT_DOCK: "/assets/bg/PORT_DOCK.webp",
   WASTELAND: "/assets/bg/WASTELAND.webp",
   ROCKS: "/assets/bg/ROCKS.webp",
@@ -188,7 +189,7 @@ export type StoryUI = {
   rightWidthPct?: number;
 
     // ★中央FX（渦/手）
-  centerFx?: "VORTEX" | "HAND";
+  centerFx?: "VORTEX" | "HAND" | "title_logo";
   centerFxWidthPct?: number;
   centerFxScale?: number;
   centerFxY?: number;

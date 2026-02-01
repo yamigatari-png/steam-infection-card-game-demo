@@ -31,19 +31,19 @@ function ensureFieldSlots(p: any, organs: Organ[]) {
 
 // 臓器アイコン
 const IMAGES_ORG: Record<string, string> = {
-  "肺・気管支": withBase("organs/肺・気管支.png"),
-  "皮膚": withBase("organs/皮膚.png"),
-  "耳・鼻": withBase("organs/耳・鼻.png"),
-  "眼": withBase("organs/眼.png"),
-  "咽頭・頸部": withBase("organs/咽頭・頸部.png"),
-  "心臓": withBase("organs/心臓.png"),
-  "血液": withBase("organs/血液.png"),
-  "骨/関節/筋肉": withBase("organs/骨・関節・筋肉.png"),
-  "生殖器": withBase("organs/生殖器.png"),
-  "中枢神経": withBase("organs/中枢神経.png"),
-  "腸管": withBase("organs/腸管.png"),
-  "尿路": withBase("organs/尿路.png"),
-  "肝胆道": withBase("organs/肝胆道.png"),
+  "肺・気管支": withBase("organs/肺・気管支.webp"),
+  "皮膚": withBase("organs/皮膚.webp"),
+  "耳・鼻": withBase("organs/耳・鼻.webp"),
+  "眼": withBase("organs/眼.webp"),
+  "咽頭・頸部": withBase("organs/咽頭・頸部.webp"),
+  "心臓": withBase("organs/心臓.webp"),
+  "血液": withBase("organs/血液.webp"),
+  "骨/関節/筋肉": withBase("organs/骨・関節・筋肉.webp"),
+  "生殖器": withBase("organs/生殖器.webp"),
+  "中枢神経": withBase("organs/中枢神経.webp"),
+  "腸管": withBase("organs/腸管.webp"),
+  "尿路": withBase("organs/尿路.webp"),
+  "肝胆道": withBase("organs/肝胆道.webp"),
 };
 
 // ★ ESBL アイコン表示対象の菌ID（ロジック側 ESBL_TARGETS と揃える）
@@ -61,13 +61,13 @@ const INFECTION_ORGANS_XLSX = withBase("help/infection_organs.xlsx");
 
 // ★ チュートリアル画像（例: tutorial1〜7）
 const TUTORIAL_IMGS = [
-  withBase("help/tutorial1.png"),
-  withBase("help/tutorial2.png"),
-  withBase("help/tutorial3.png"),
-  withBase("help/tutorial4.png"),
-  withBase("help/tutorial5.png"),
-  withBase("help/tutorial6.png"),
-  withBase("help/tutorial7.png"),
+  withBase("help/tutorial1.webp"),
+  withBase("help/tutorial2.webp"),
+  withBase("help/tutorial3.webp"),
+  withBase("help/tutorial4.webp"),
+  withBase("help/tutorial5.webp"),
+  withBase("help/tutorial6.webp"),
+  withBase("help/tutorial7.webp"),
 ];
 
 const BGM_BATTLE = withBase("bgm/battle.mp3");
@@ -503,7 +503,7 @@ const renderOrganButtons = (
               title={o}
             >
               <img
-                src={IMAGES_ORG[o] || withBase("organs/unknown.png")}
+                src={IMAGES_ORG[o] || withBase("organs/unknown.webp")}
                 alt={o}
                 style={{ width: ORGAN_ICON, height: ORGAN_ICON, objectFit: "contain" }}
               />
@@ -1011,7 +1011,7 @@ const handleRowClick = () => {
               }`}
             >
               <img
-                src={IMAGES_ORG[r.organ] || withBase("organs/unknown.png")}
+                src={IMAGES_ORG[r.organ] || withBase("organs/unknown.webp")}
                 alt={r.organ}
                 className="w-8 h-8 object-contain"
               />
@@ -1730,11 +1730,23 @@ if (!card) return; //
 
   if (isHiddenGainLog(latestLog)) return;
 
-  if (
-    game.current !== HUMAN_INDEX &&
-    isSeverityCardLike(card) &&
-    (latestLog.includes("重症化") || latestLog.includes("SEV_") || latestLog.includes("STATE_"))
-  ) return;
+  // ✅ 自分が使った「重症化」「アシスト」はフラッシュしない
+if (
+  game.current === HUMAN_INDEX &&
+  (
+    isSeverityCardLike(card) ||
+    (card as any)?.type === "assist"
+  ) &&
+  (
+    latestLog.includes("重症化") ||
+    latestLog.includes("重症化ゾーン") ||
+    latestLog.includes("SEV_") ||
+    latestLog.includes("STATE_") ||
+    latestLog.includes("Assist") ||
+    latestLog.includes("アシスト") ||
+    latestLog.includes("🫧")
+  )
+) return;
 
     // ✅ 抗菌薬適正使用で相手に入ったABXはフラッシュしない
   if (isAbxGrantedByAppropriateUseLog(latestLog)) return;
@@ -2079,18 +2091,11 @@ if (log.includes("重症化") || log.includes("SEV_")) {
     return { ok: true, typeHint: "assist", name: n ?? undefined };
   }
 
-    // 4) 伏せ（ABX / アレルギー） … 裏向きフラッシュ＆名前は出さない
-  if (log.includes("伏せ")) {
-    // 伏せたログはだいたい「抗菌薬」「ABX」「アレルギー」を含むはず
-    if (log.includes("アレルギー")) {
-      const name = extractQuotedName(log);
-      return { ok: true, typeHint: "state", name: name ?? undefined, faceDown: true };
-    }
-    if (log.includes("抗菌薬") || log.includes("ABX")) {
-      const name = extractQuotedName(log);
-      return { ok: true, typeHint: "antibiotic", name: name ?? undefined, faceDown: true };
-    }
-  }
+    // 4) 伏せ（ABX / アレルギー）
+// 仕様：伏せた瞬間は「自分/相手どちらでも」フラッシュ無し
+if (log.includes("伏せ")) {
+  return { ok: false };
+}
 
   // 4) アレルギー（効果発現） … 表向きフラッシュ（ブロック時に必ず見せる）
   if (log.includes("アレルギー")) {
@@ -2399,6 +2404,17 @@ useEffect(() => {
     } as any;
   }
 
+  // ✅ 伏せた瞬間は「自分/相手どちらでも」フラッシュしない
+if (!!(fx.flashCard as any).faceDown) {
+  return;
+}
+
+// ✅ 自分が使った「重症化」「アシスト」はフラッシュしない
+if (by === HUMAN_INDEX) {
+  if (isSeverityCardLike(card)) return;
+  if ((card as any)?.type === "assist") return;
+}
+
     // ★ 追加：山札→手札の増加ログでは、引いたカードを見せない（フラッシュしない）
   if (isHiddenGainLog(latestLog)) {
     return;
@@ -2417,11 +2433,6 @@ useEffect(() => {
   ) {
     return;
   }
-
-// ★ 人間が使った重症化はフラッシュしない
-if (isHuman && isSeverityCardLike(card)) {
-  return;
-}
 
   triggerFlash({
     card,
@@ -2699,7 +2710,7 @@ useEffect(() => {
                   </div>
                   <div className="flex-1">
   {/* 先攻が相手に与えたダメージ量＝相手の IS */}
-  <Gauge value={uiOpp.IS} max={10} label={`先攻 IS: ${uiOpp.IS}/10`} />
+  <Gauge value={uiOpp.IS} max={15} label={`先攻 IS: ${uiOpp.IS}/15`} />
 </div>
                 </div>
 
@@ -2762,8 +2773,8 @@ useEffect(() => {
   {/* 後攻が先攻に与えたダメージ量＝自分の IS */}
   <Gauge
     value={uiYou.IS}
-    max={10}
-    label={`後攻 IS: ${uiYou.IS}/10`}
+    max={15}
+    label={`後攻 IS: ${uiYou.IS}/15`}
   />
 </div>
                 </div>
@@ -3239,10 +3250,10 @@ useEffect(() => {
             <img
               src={
                 isDraw
-                  ? "/result_draw.png"
+                  ? "/result_draw.webp"
                   : humanWin
-                  ? "/result_win.png"
-                  : "/result_lose.png"
+                  ? "/result_win.webp"
+                  : "/result_lose.webp"
               }
               alt="結果"
               className="mx-auto mb-3 max-w-xs w-full h-auto rounded-xl"
@@ -3255,7 +3266,7 @@ useEffect(() => {
                 : "あなたの負けです"}
             </div>
             <div className="text-xs opacity-70 leading-relaxed">
-              {game.winner.type === "IS10" && "※ IS10 到達で決着しました"}
+              {game.winner.type === "IS15" && "※ IS15 到達で決着しました"}
               {game.winner.type === "CURE" && "※ 感染ゼロ(治癒勝利)で決着しました"}
               {game.winner.type === "DECKOUT_WIN" &&
                 "※ デッキアウト判定で決着しました"}
