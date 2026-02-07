@@ -3,19 +3,28 @@
 export const MISSING_REL = "cards/_missing.webp";
 export const BACK_REL    = "cards/_back.webp";
 
+// ✅ DEVでは毎回URLを変えて「404/古い画像キャッシュ」を踏まない
 const ASSET_VER =
-  (import.meta as any).env?.VITE_ASSET_VER ??
-  "2026-02-01";
+  import.meta.env.DEV
+    ? String(Date.now())
+    : ((import.meta as any).env?.VITE_ASSET_VER ?? "2026-02-01");
 
+// 例: withBase("cards/infection/ECOLI.webp") → BASE_URL付きURLへ
 export function withBase(rel: string) {
   const base = import.meta.env.BASE_URL || "/";
   return (base.endsWith("/") ? base : base + "/") + rel.replace(/^\/+/, "");
 }
 
-function withVer(relOrUrl: string) {
-  if (!relOrUrl) return relOrUrl;
-  const sep = relOrUrl.includes("?") ? "&" : "?";
-  return `${relOrUrl}${sep}v=${encodeURIComponent(String(ASSET_VER))}`;
+function withVer(url: string) {
+  if (!url) return url;
+  const sep = url.includes("?") ? "&" : "?";
+  return `${url}${sep}v=${encodeURIComponent(String(ASSET_VER))}`;
+}
+
+// ✅ 他関数からも使うので「export」しておく（←ここが事故りやすい）
+export function toUrl(rel: string) {
+  // ✅ rel → BASE_URL付き → ver付与（完成URL）
+  return withVer(withBase(rel));
 }
 
 function swapExt(path: string, ext: "webp" | "png") {
@@ -32,24 +41,28 @@ function baseRelByType(card: any): string {
   const id = String(card.id ?? "").trim();
   const type = String(card.type ?? "").trim();
 
+  if (!id || !type) return MISSING_REL;
+
   if (type === "infection")   return `cards/infection/${id}.webp`;
   if (type === "antibiotic")  return `cards/antibiotic/${id}.webp`;
   if (type === "assist")      return `cards/assist/${id}.webp`;
   if (type === "state")       return `cards/state/${id}.webp`;
+
   return MISSING_REL;
 }
 
-// ✅ 従来互換：1本だけ返す（今まで通り使える）
+// ✅ 従来互換：1本だけ返す（完成URLを返す）
 export function cardImagePathByType(card: any): string {
-  return withVer(baseRelByType(card));
+  return toUrl(baseRelByType(card));
 }
 
 /**
- * ✅ 追加：候補（大小文字・拡張子）を順番に返す
- * これで「ECOLI.webp を探してるけど実体は ecoli.webp」みたいなのを救える
+ * ✅ 候補を順番に返す（完成URLを返す）
+ * - 大小文字違い（ECOLI / ecoli / ECOLI）救済
+ * - webpがないならpngも試す
  */
 export function cardImageCandidatesByType(card: any): string[] {
-  if (!card) return [withVer(MISSING_REL)];
+  if (!card) return [toUrl(MISSING_REL)];
 
   const id = String(card.id ?? "").trim();
   const type = String(card.type ?? "").trim();
@@ -61,23 +74,47 @@ export function cardImageCandidatesByType(card: any): string[] {
     type === "state" ? "cards/state" :
     "";
 
-  if (!dir) return [withVer(MISSING_REL)];
+  if (!dir || !id) return [toUrl(MISSING_REL)];
 
-  const ids = uniq([
-    id,
-    id.toLowerCase(),
-    id.toUpperCase(),
-  ]);
+  const ids = uniq([id, id.toLowerCase(), id.toUpperCase()]);
 
   const relsWebp = ids.map(x => `${dir}/${x}.webp`);
   const relsPng  = relsWebp.map(p => swapExt(p, "png"));
 
-  // 優先順：webp(元) → webp(lower) → webp(upper) → png系 → missing
   const rels = uniq([
     ...relsWebp,
     ...relsPng,
     MISSING_REL,
   ]);
 
-  return rels.map(withVer);
+  return rels.map(toUrl);
+}
+
+/**
+ * ✅ 任意アセット（カード以外）も webp→png→missing で救済する
+ * 使い方：
+ *   assetCandidates("assets/storyavatars/BRIDGE_MONSTER")
+ *   assetCandidates("/assets/storyavatars/BRIDGE_MONSTER.webp")
+ */
+export function assetCandidates(relNoExtOrRel: string): string[] {
+  const raw = String(relNoExtOrRel ?? "").trim();
+  if (!raw) return [toUrl(MISSING_REL)];
+
+  // 先頭の / は落として rel 扱いに統一
+  const rel = raw.replace(/^\/+/, "");
+
+  // 拡張子が付いてても外してベース化
+  const base = rel.replace(/\.(webp|png)$/i, "");
+  if (!base) return [toUrl(MISSING_REL)];
+
+  // 大文字小文字違い救済（配信がLinuxだと死ぬのを軽減）
+  const vars = uniq([base, base.toLowerCase(), base.toUpperCase()]);
+
+  const rels = uniq([
+    ...vars.map(x => `${x}.webp`),
+    ...vars.map(x => `${x}.png`),
+    MISSING_REL,
+  ]);
+
+  return rels.map(toUrl);
 }

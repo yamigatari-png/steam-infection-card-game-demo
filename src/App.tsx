@@ -476,44 +476,44 @@ function getAIProfile(level: number): AIProfile {
 
   switch (level) {
   case 1:  return { ...base, greed_infect: 0.40, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.40 };
-  case 2:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.35 };
+  case 2:  return { ...base, greed_infect: 0.40, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.35 };
   case 3:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.30 };
   case 4:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.25 };
-  case 5:  return { ...base, greed_infect: 0.55, use_severity: 0.10, abx_aggression: 0.20, denial_weight: 0.05, randomness: 0.25 };
-  case 6:  return { ...base, greed_infect: 0.55, use_severity: 0.20, abx_aggression: 0.25, denial_weight: 0.05, randomness: 0.20 };
-  case 7:  return { ...base, greed_infect: 0.60, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.20 };
-  case 8:  return { ...base, greed_infect: 0.60, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.15 };
-  case 9:  return { ...base, greed_infect: 0.60, use_severity: 0.20, abx_aggression: 0.40, denial_weight: 0.05, randomness: 0.15 };
-  case 10: return { ...base, greed_infect: 0.65, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.10, randomness: 0.10, rollout_depth: 1 };
-  case 11: return { ...base, greed_infect: 0.65, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
-  case 12: return { ...base, greed_infect: 0.65, use_severity: 0.30, abx_aggression: 0.55, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
-  case 13: return { ...base, greed_infect: 0.70, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.20, randomness: 0.08, rollout_depth: 1 };
-  case 14: return { ...base, greed_infect: 0.70, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
-  case 15: return { ...base, greed_infect: 0.70, use_severity: 0.35, abx_aggression: 0.60, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
-  case 16: return { ...base, greed_infect: 0.70, use_severity: 0.35, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 17: return { ...base, greed_infect: 0.70, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 18: return { ...base, greed_infect: 0.75, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
-  case 19: return { ...base, greed_infect: 0.75, use_severity: 0.40, abx_aggression: 0.65, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
-  case 20: return { ...base, greed_infect: 0.75, use_severity: 0.40, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
-  case 21: return { ...base, greed_infect: 0.75, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
-  case 22: return { ...base, greed_infect: 0.75, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
-  case 23: return { ...base, greed_infect: 0.80, use_severity: 0.45, abx_aggression: 0.70, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
-  case 24: return { ...base, greed_infect: 0.80, use_severity: 0.45, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
-  case 25: return { ...base, greed_infect: 0.80, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
-  case 26: return { ...base, greed_infect: 0.80, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
-  case 27: return { ...base, greed_infect: 0.85, use_severity: 0.50, abx_aggression: 0.75, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
-  case 28: return { ...base, greed_infect: 0.85, use_severity: 0.50, abx_aggression: 0.75, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
-  case 29: return { ...base, greed_infect: 0.85, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 30: return { ...base, greed_infect: 0.85, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 31: return { ...base, greed_infect: 0.85, use_severity: 0.55, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 32: return { ...base, greed_infect: 0.90, use_severity: 0.55, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 33: return { ...base, greed_infect: 0.90, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 34: return { ...base, greed_infect: 0.90, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 35: return { ...base, greed_infect: 0.90, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.05, rollout_depth: 2 };
-  case 36: return { ...base, greed_infect: 0.90, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
-  case 37: return { ...base, greed_infect: 0.90, use_severity: 0.65, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
-  case 38: return { ...base, greed_infect: 0.90, use_severity: 0.65, abx_aggression: 0.85, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
-  case 39: return { ...base, greed_infect: 0.90, use_severity: 0.70, abx_aggression: 0.85, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
+  case 5:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.20, denial_weight: 0.05, randomness: 0.25 };
+  case 6:  return { ...base, greed_infect: 0.50, use_severity: 0.20, abx_aggression: 0.25, denial_weight: 0.05, randomness: 0.20 };
+  case 7:  return { ...base, greed_infect: 0.50, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.20 };
+  case 8:  return { ...base, greed_infect: 0.55, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.15 };
+  case 9:  return { ...base, greed_infect: 0.55, use_severity: 0.20, abx_aggression: 0.40, denial_weight: 0.05, randomness: 0.15 };
+  case 10: return { ...base, greed_infect: 0.55, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.10, randomness: 0.10, rollout_depth: 1 };
+  case 11: return { ...base, greed_infect: 0.55, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
+  case 12: return { ...base, greed_infect: 0.60, use_severity: 0.30, abx_aggression: 0.55, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
+  case 13: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.20, randomness: 0.08, rollout_depth: 1 };
+  case 14: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
+  case 15: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.60, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
+  case 16: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 17: return { ...base, greed_infect: 0.60, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 18: return { ...base, greed_infect: 0.65, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
+  case 19: return { ...base, greed_infect: 0.65, use_severity: 0.40, abx_aggression: 0.65, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
+  case 20: return { ...base, greed_infect: 0.65, use_severity: 0.40, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 21: return { ...base, greed_infect: 0.65, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 22: return { ...base, greed_infect: 0.65, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 23: return { ...base, greed_infect: 0.70, use_severity: 0.45, abx_aggression: 0.70, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 24: return { ...base, greed_infect: 0.70, use_severity: 0.45, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
+  case 25: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
+  case 26: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
+  case 27: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.75, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
+  case 28: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.75, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
+  case 29: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 30: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 31: return { ...base, greed_infect: 0.75, use_severity: 0.55, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 32: return { ...base, greed_infect: 0.75, use_severity: 0.55, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 33: return { ...base, greed_infect: 0.75, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 34: return { ...base, greed_infect: 0.75, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 35: return { ...base, greed_infect: 0.80, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.05, rollout_depth: 2 };
+  case 36: return { ...base, greed_infect: 0.80, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
+  case 37: return { ...base, greed_infect: 0.80, use_severity: 0.65, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
+  case 38: return { ...base, greed_infect: 0.80, use_severity: 0.65, abx_aggression: 0.85, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
+  case 39: return { ...base, greed_infect: 0.80, use_severity: 0.70, abx_aggression: 0.85, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
 
   case 99: return { ...base, greed_infect: 0.95, use_severity: 0.85, abx_aggression: 0.90, denial_weight: 0.60, randomness: 0.00, rollout_depth: 2 };
   default: return base;
@@ -847,15 +847,11 @@ if (comboTargets.includes(card.id)) {
 
   // ★ 粟粒結核/コスト軽減：TB は条件を満たせば cost=1（HIVで0になり得る）
 if (card.id === "TB") {
-  // 1) 既にアンロック済みなら常に cost<=1
   if (p.flags?.tbMiliaryUnlocked) {
     cost = Math.min(cost, 1);
   } else {
-    // 2) 未アンロックでも「免疫不全＋菌血症」が揃っていれば cost<=1 で置ける
-    const bact =
-      !!p.flags?.bacteremiaActive ||
-      hasAnyBloodInfection(p) ||
-      (p.severityZone ?? []).some((c: any) => c?.id === "SEV_BACTEREMIA_SIMPLE"); // あるなら保険
+    // ✅ 免疫不全＋菌血症カードのみ
+    const bact = !!p.flags?.bacteremiaActive;
 
     if (hasImmuneDeficit(p) && bact) {
       cost = Math.min(cost, 1);
@@ -1154,10 +1150,8 @@ p.flags.bacteremiaActive = !!bacteremiaNow;
   // 粟粒結核：TBが場にあり、免疫不全＋菌血症なら「一度だけ」IS+3 し、以後TBはcost1
   const hasTB = ORGANS.some(o => (p.field[o]?.infections ?? []).some(ic => ic.id === "TB"));
 
-  const bact =
-    !!p.flags.bacteremiaActive ||
-    hasAnyBloodInfection(p) ||
-    (p.severityZone ?? []).some((c: any) => c?.id === "SEV_BACTEREMIA_SIMPLE"); // あるなら保険
+  // ✅ 粟粒結核の「菌血症」は“菌血症カード”のみで判定する（他菌の血流感染では発火させない）
+  const bact = !!p.flags.bacteremiaActive;
 
   if (hasTB && hasImmuneDeficit(p) && bact) {
     // 以後TBはcost1（戻さない）
@@ -1902,6 +1896,24 @@ const [loopCount, setLoopCount] = useState<number>(() => {
   return Number.isFinite(n) ? n : 0;
 });
 
+// ==============================
+// 確認ダイアログ（はじめから用）
+// ==============================
+const [confirmOpen, setConfirmOpen] = useState(false);
+const [confirmMessage, setConfirmMessage] = useState("");
+const confirmYesRef = useRef<null | (() => void)>(null);
+
+function openConfirm(msg: string, onYes: () => void) {
+  setConfirmMessage(msg);
+  confirmYesRef.current = onYes;
+  setConfirmOpen(true);
+}
+function closeConfirm() {
+  setConfirmOpen(false);
+  setConfirmMessage("");
+  confirmYesRef.current = null;
+}
+
 // Ctrl+F: LOOPCOUNT_PERSIST
 useEffect(() => {
   try { localStorage.setItem(LS_LOOP_COUNT, String(loopCount ?? 0)); } catch {}
@@ -1912,6 +1924,9 @@ const [storyResetKey, setStoryResetKey] = useState<number>(0);
 
 // Ctrl+F: ON_JUMP_STORY
 const onJumpStory = (to: "WEEK1" | "WEEK2", nodeId: string, opts?: StoryJumpOptions) => {
+  // ✅ 追加：最後に遊んでた週を更新（W2→W1分岐の本丸）
+  setLastActiveStoryId(to);
+
   // ① jump情報保存
   try {
     localStorage.setItem(
@@ -1920,21 +1935,15 @@ const onJumpStory = (to: "WEEK1" | "WEEK2", nodeId: string, opts?: StoryJumpOpti
         to,
         nodeId,
         bumpLoop: !!opts?.bumpLoop,
-        carry: (opts as any)?.carry ?? null, // carryを使ってるなら保持
+        carry: (opts as any)?.carry ?? null,
         t: Date.now(),
       })
     );
   } catch {}
 
-  // ② ループ加算（必要時）
-  if (opts?.bumpLoop) {
-    setLoopCount((v) => v + 1);
-  }
+  if (opts?.bumpLoop) setLoopCount((v) => v + 1);
 
-  // ③ StoryPlayerを確実に再マウント（state混線防止）
   setStoryResetKey((k) => k + 1);
-
-  // ④ 遷移
   setStoryId(to);
   setMode("STORY");
 };
@@ -1957,6 +1966,20 @@ const isLoop2 =
 useEffect(() => {
   if (mode !== "TITLE") setTitleRevealed(false);
 }, [mode]);
+
+const LS_LAST_ACTIVE_STORY = "icg_last_active_story_v1"; // "WEEK1" | "WEEK2"
+
+function setLastActiveStoryId(sid: "WEEK1" | "WEEK2") {
+  try { localStorage.setItem(LS_LAST_ACTIVE_STORY, sid); } catch {}
+}
+function getLastActiveStoryId(): "WEEK1" | "WEEK2" {
+  try {
+    const v = localStorage.getItem(LS_LAST_ACTIVE_STORY);
+    return v === "WEEK2" ? "WEEK2" : "WEEK1";
+  } catch {
+    return "WEEK1";
+  }
+}
 
 // =========================
 // Ctrl+F: TITLE_LOGO_VISIBLE_EFFECT
@@ -2164,6 +2187,7 @@ function startNewWeek1() {
   setHasSaveW1(false);
   setStoryResetKey(k => k + 1);
   setStoryId("WEEK1");
+  setLastActiveStoryId("WEEK1");
   setMode("STORY");
 }
 
@@ -2173,6 +2197,7 @@ function startNewWeek2() {
   setHasSaveW2(false);
   setStoryResetKey(k => k + 1);
   setStoryId("WEEK2");
+  setLastActiveStoryId("WEEK2");
   setMode("STORY");
 }
 
@@ -2188,6 +2213,7 @@ function continueWeek(sid: "WEEK1" | "WEEK2") {
   }
 
   setStoryId(sid);
+  setLastActiveStoryId(sid);
   setStoryResetKey(k => k + 1);
   setMode("STORY");
 }
@@ -2709,21 +2735,6 @@ setBabelDialog(null);
   setMode(goBack);
 }
 
-function onBattleFinished(winner: Winner) {
-  console.log("[BattleFinished]", { winner, rr: rewardReturnRef.current });
-
-  rewardWinnerRef.current = winner;
-
-  const didWin = didPlayer0Win(winner);
-  lastDidWinRef.current = didWin;
-
-  // ★BABELでもKARTEKOでも、いったんREWARDへ行く（戻り先は rewardReturnRef が決める）
-  if (!rewardCards) {
-    setRewardCards(generateBattleRewards(3)); // 既存の報酬ロジックを使う
-  }
-  setMode("REWARD");
-}
-
 // Ctrl+F: onStartBattleFromStory
 const onStartBattleFromStory = (req: BattleRequest, onResult: (didWin: boolean) => void) => {
   // ✅ 二重発火ガード（setStateの遅延でpendingBattleでは防げない）
@@ -3043,17 +3054,23 @@ function didPlayer0Win(w: Winner): boolean {
 
 // Ctrl+F: onTapBattleResult
 function onTapBattleResult() {
-  // ✅ ここで stopBgm() は呼ばない（勝利BGMをREWARDまで流す）
-
   const w = battleResultWinner;
   if (!w) return;
 
-  // ✅ 勝利/敗北どちらでも「報酬表示へ進む」(報酬が0なら apply側で戻す)
-  //   ※敗北時に報酬を出したくないなら、下の if を入れる
-  // if (!didPlayer0Win(w)) { setMode("STORY"); setBattleResultWinner(null); return; }
+  const didWin = didPlayer0Win(w);
 
+  // ✅ 敗北：報酬なし、REWARDに行かず、即帰る（cbもここで確実に解決）
+  if (!didWin) {
+    setRewardCards(null);          // 念押し：報酬ゼロ
+    setBattleResultWinner(null);   // タップ層消す
+
+    // ✅ STORY/BABEL/KARTEKO の後処理＆戻り先決定を共通関数でやる
+    applyRewardsAndContinue();
+    return;
+  }
+
+  // ✅ 勝利：従来通り REWARD
   setMode("REWARD");
-  // ✅ 演出タップ層を消す
   setBattleResultWinner(null);
 }
 
@@ -7136,7 +7153,21 @@ const btnStyle: React.CSSProperties = {
   backdropFilter: "blur(8px)",
 };
 
- 
+// =========================
+// Ctrl+F: TITLE_CONTINUE_TARGET
+// =========================
+const lastActive = getLastActiveStoryId(); // "WEEK1" | "WEEK2"
+const hasAnySave = hasSaveW1 || hasSaveW2;
+
+// lastActive優先、無ければもう片方へフォールバック
+const continueTarget: "WEEK1" | "WEEK2" =
+  lastActive === "WEEK2"
+    ? (hasSaveW2 ? "WEEK2" : (hasSaveW1 ? "WEEK1" : "WEEK2"))
+    : (hasSaveW1 ? "WEEK1" : (hasSaveW2 ? "WEEK2" : "WEEK1"));
+
+// ✅ 重要：セーブが0件のときは「つづきから」を出さない（あなたの要望）
+const continueVisible = hasAnySave;
+
 return (
   <ErrorBoundary>
      <div
@@ -7344,28 +7375,36 @@ return (
             {playerName && !isLoop2 && (
               <>
                 <button
-                  style={btnStyle}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playUiTap(seVolume);
-                    startNewWeek1();
-                  }}
-                >
-                  はじめから
-                </button>
+  style={btnStyle}
+  onClick={(e) => {
+    e.stopPropagation();
+    playUiTap(seVolume);
 
-                {hasSaveW1 && (
-                  <button
-                    style={btnStyle}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      playUiTap(seVolume);
-                      continueWeek("WEEK1");
-                    }}
-                  >
-                    つづきから
-                  </button>
-                )}
+    openConfirm(
+      "進行中のデータを消してはじめから開始しますか？",
+      () => {
+        // ✅ はい
+        closeConfirm();
+        startNewWeek1();
+      }
+    );
+  }}
+>
+  はじめから
+</button>
+
+                {hasAnySave && (
+  <button
+    style={btnStyle}
+    onClick={(e) => {
+      e.stopPropagation();
+      playUiTap(seVolume);
+      continueWeek(continueTarget);
+    }}
+  >
+    つづきから
+  </button>
+)}
 
                 <button
                   style={btnStyle}
@@ -7391,124 +7430,133 @@ return (
               </>
             )}
 
-            {/* ===== 2週目：最初（2週目セーブ無し） ===== */}
-            {playerName && isLoop2 && !hasSaveW2 && (
-              <>
-                <button
-                  style={btnStyle}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playUiTap(seVolume);
-                    startNewWeek2();
-                  }}
-                >
-                  はじめから（２週目）
-                </button>
+            {/* ===== 2週目：TITLEメニュー（W1分岐後もここに入る） ===== */}
+{playerName && isLoop2 && (
+  <>
+    <button
+      style={btnStyle}
+      onClick={(e) => {
+        e.stopPropagation();
+        playUiTap(seVolume);
+        startNewWeek2();
+      }}
+    >
+      はじめから（２週目）
+    </button>
 
-                <button
-                  style={btnStyle}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playUiTap(seVolume);
-                    setMode("KARTEKO");
-                  }}
-                >
-                  カルテ庫
-                </button>
+    {continueVisible && (
+      <button
+        style={btnStyle}
+        onClick={(e) => {
+          e.stopPropagation();
+          playUiTap(seVolume);
+          continueWeek(continueTarget); // ✅ lastActiveに追従（W2→W1分岐もOK）
+        }}
+      >
+        つづきから
+      </button>
+    )}
 
-                <button
-                  style={btnStyle}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playUiTap(seVolume);
-                    // ✅ TITLE→BABEL の時だけ導入を出すフラグを立てる
-babelEnterFromTitleRef.current = true;
-setBabelCutsceneStep(0);     // 念のため
-setBabelCutscene(null);      // 既存カットシーン残骸クリア（任意）
-setMode("BABEL");
+    <button
+      style={btnStyle}
+      onClick={(e) => {
+        e.stopPropagation();
+        playUiTap(seVolume);
+        babelEnterFromTitleRef.current = true;
+        setBabelCutsceneStep(0);
+        setBabelCutscene(null);
+        setMode("BABEL");
+      }}
+    >
+      バベルの塔
+    </button>
 
-                  }}
-                >
-                  バベルの塔
-                </button>
+    <button
+      style={btnStyle}
+      onClick={(e) => {
+        e.stopPropagation();
+        playUiTap(seVolume);
+        setMode("SETTINGS");
+      }}
+    >
+      設定
+    </button>
+  </>
+)}
 
-                <button
-                  style={btnStyle}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playUiTap(seVolume);
-                    setMode("SETTINGS");
-                  }}
-                >
-                  設定
-                </button>
-              </>
-            )}
+            {confirmOpen && (
+  <div
+    style={{
+      position: "fixed",
+      inset: 0,
+      zIndex: 9999,
+      background: "rgba(0,0,0,0.55)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+    }}
+    onClick={(e) => {
+      // 背景クリックで閉じない（事故防止）
+      e.stopPropagation();
+    }}
+  >
+    <div
+      style={{
+        width: 860,
+        maxWidth: "92%",
+        borderRadius: 18,
+        padding: "26px 26px 22px",
+        background: "rgba(20,20,20,0.92)",
+        boxShadow: "0 20px 80px rgba(0,0,0,0.7)",
+        border: "1px solid rgba(255,255,255,0.14)",
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div
+        style={{
+          fontSize: 34,
+          fontWeight: 900,
+          lineHeight: 1.35,
+          color: "#fff",
+          textShadow: "0 6px 20px rgba(0,0,0,0.65)",
+          marginBottom: 18,
+          whiteSpace: "pre-wrap",
+        }}
+      >
+        {confirmMessage}
+      </div>
 
-            {/* ===== 2週目：2回目以降（2週目セーブ有り） ===== */}
-            {playerName && isLoop2 && hasSaveW2 && (
-              <>
-                <button
-                  style={btnStyle}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playUiTap(seVolume);
-                    startNewWeek2();
-                  }}
-                >
-                  はじめから（２週目）
-                </button>
+      <div style={{ display: "flex", gap: 16, justifyContent: "flex-end" }}>
+        <button
+          style={btnStyle}
+          onClick={(e) => {
+            e.stopPropagation();
+            playUiTap(seVolume);
+            closeConfirm();
+          }}
+        >
+          いいえ
+        </button>
 
-                <button
-                  style={btnStyle}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playUiTap(seVolume);
-                    continueWeek("WEEK2");
-                  }}
-                >
-                  つづきから（２週目）
-                </button>
-
-                <button
-                  style={btnStyle}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playUiTap(seVolume);
-                    setMode("KARTEKO");
-                  }}
-                >
-                  カルテ庫
-                </button>
-
-                <button
-                  style={btnStyle}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playUiTap(seVolume);
-                    // ✅ TITLE→BABEL の時だけ導入を出すフラグを立てる
-babelEnterFromTitleRef.current = true;
-setBabelCutsceneStep(0);     // 念のため
-setBabelCutscene(null);      // 既存カットシーン残骸クリア（任意）
-setMode("BABEL");
-
-                  }}
-                >
-                  バベルの塔
-                </button>
-
-                <button
-                  style={btnStyle}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playUiTap(seVolume);
-                    setMode("SETTINGS");
-                  }}
-                >
-                  設定
-                </button>
-              </>
-            )}
+        <button
+          style={{
+            ...btnStyle,
+            // 危険アクション感を出すなら少し強めでもOK（色指定はお好み）
+            fontWeight: 1000,
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            playUiTap(seVolume);
+            const fn = confirmYesRef.current;
+            if (fn) fn();
+          }}
+        >
+          はい
+        </button>
+      </div>
+    </div>
+  </div>
+)}
           </div>
         )}
       </div>
@@ -7633,7 +7681,7 @@ setMode("BABEL");
         playerName={playerName}
         bgmVolume={bgmVolume}
         seVolume={seVolume}
-        onGoTitle={() => setMode("TITLE")}
+        onGoTitle={() => {setLastActiveStoryId(storyId);setMode("TITLE")}}
         onStopBgm={stopBgm}
         onStoryReward={onStoryReward}
         onJumpStory={onJumpStory}
@@ -7842,33 +7890,82 @@ setMode("BABEL");
               pointerEvents: "auto",
               cursor: "pointer",
             }}
-            onClick={() => {
+           onClick={() => {
   console.log("[App] battle result tapped");
   lastWinnerSigRef.current = "";
 
   const w = battleResultWinner;
   if (!w) return;
 
-  // ✅ まず勝者をrefに保存（applyRewardsAndContinue の復元に使う）
+  // ✅ 必ず保存（復帰に使う）
   rewardWinnerRef.current = w;
 
-  // ✅ 勝敗を保存（BABEL復帰のmaxCleared更新に使う）
   const didWin = didPlayer0Win(w);
   lastDidWinRef.current = didWin;
 
-  // ✅ ストーリー導線の時だけ「報酬後に返す」バッファを使う
+  // ✅ ストーリー導線だけ、結果を返すバッファを更新
   if (rewardReturnRef.current === "STORY") {
     pendingStoryBattleOutcomeRef.current = { didWin };
   } else {
     pendingStoryBattleOutcomeRef.current = null;
   }
 
-  // ✅ REWARDカードが未生成ならここで作る（空REWARD事故防止）
+  // =========================
+  // ✅ 敗北：報酬なし（REWARDへ行かない）
+  // =========================
+  if (!didWin) {
+    // 報酬は確実に消す
+    setRewardCards(null);
+
+    // タップ層を消す
+    setBattleResultWinner(null);
+
+    // 戻り先へ戻す（導線を壊さない）
+    const rr = rewardReturnRef.current;
+
+    if (rr === "STORY") {
+      // applyRewardsAndContinue の STORY 分岐と同じ掃除/コールバック
+      const cb = storyBattleResultCbRef.current ?? battleResultCbRef.current;
+      if (cb) {
+        try {
+          cb(false);
+        } finally {
+          pendingStoryBattleOutcomeRef.current = null;
+          rewardWinnerRef.current = null;
+
+          storyBattleResultCbRef.current = null;
+          battleResultCbRef.current = null;
+          battleResolvedRef.current = true;
+        }
+      }
+      setMode("STORY");
+      return;
+    }
+
+    if (rr === "BABEL") {
+      // バベル：進捗は勝利時のみ更新なので何もしない
+      setBabelCutscene(null);
+      setBabelCutsceneStep(0);
+      setBabelDialog(null);
+      babelEnterFromTitleRef.current = false;
+      setMode("BABEL");
+      return;
+    }
+
+    // KARTEKO
+    setMode("KARTEKO");
+    return;
+  }
+
+  // =========================
+  // ✅ 勝利：ここで初めて報酬を用意してREWARDへ
+  // =========================
   if (!rewardCards || rewardCards.length === 0) {
-    setRewardCards(generateBattleRewards(3)); // ←あなたの枚数に合わせてOK
+    setRewardCards(generateBattleRewards(3)); // 勝利だけ
   }
 
   setMode("REWARD");
+  setBattleResultWinner(null);
 }}
           />
         )}
@@ -8058,7 +8155,7 @@ setMode("BABEL");
       speaker: "てべ猫",
       lines: [
         "ここはバベルの塔だよ",
-        "各階のモンスターを倒して、頂上を目指そう！",
+        "各階にいる強力なモンスターを倒して、頂上を目指そう！",
       ],
     },
     PRE_30: {
@@ -8208,7 +8305,7 @@ setMode("BABEL");
         <div style={{ width: 920, fontSize: 34, fontWeight: 900, lineHeight: 1.6 }}>
           {babelDialog === "INTRO" ? (
             <>
-              <div style={{ marginBottom: 18 }}>てべ猫「ここはバベルの塔だよ。各階のモンスターを倒して、頂上を目指そう！」</div>
+              <div style={{ marginBottom: 18 }}>てべ猫「ここはバベルの塔だよ。各階の強力なモンスターを倒して、頂上を目指そう！」</div>
               <div style={{ marginTop: 26, opacity: 0.75, fontSize: 30 }}>tap</div>
             </>
           ) : (

@@ -1,9 +1,10 @@
 export type Speaker = "てべ猫" | "王" | "王1" | "勇者" | "老師" | "魔王" | "兵士" | "ナレーション" | "先輩" | "兵士A"| "元兵士１"|"元兵士２"|"元傭兵１"|"女A"|"元兵士３"
 |"元僧侶"|"元盗賊"|"子供"|"鍛冶師"|"橋のモンスター"|"ワーム"|"商人"|"元砂漠の賞金稼ぎ"|"元砂漠の民"|"水夫"|"元海賊"
-|"元砂漠の冒険者"|"元修行僧1"|"元修行僧2"|"老師"|"元熱帯兵"|"怪鳥+山賊"|"怪鳥"|"元熱帯山賊2"|"冒険者A"|"冒険者B"|"元冒険者３"
+|"元砂漠の冒険者"|"元修行僧1"|"元修行僧2"|"老師"|"元熱帯兵"|"怪鳥+山賊"|"怪鳥"|"元熱帯山賊2"|"冒険者A"|"冒険者A右"|"冒険者B"|"元冒険者３"
 |"元冒険者４"|"元勇者"|"執事のモンスター"|"メイドのモンスター"|"元王"|"てべ猫右"|"王2"|"兵士B"|"兵士C"
-|"盗賊"|"3匹のモンスター"|"賞金稼ぎA"|"賞金稼ぎB"|"海賊"|"手下"|"冒険者C"|"冒険者D"|"モンスター（元冒険者１）"|"モンスター（元冒険者２）"
-|"執事"|"メイド"|"精霊"|"イッチ"|"？？？"|"先輩1";
+|"盗賊"|"3匹のモンスター"|"賞金稼ぎA"|"賞金稼ぎB"|"海賊"|"海賊手下"|"冒険者C"|"冒険者D"|"モンスター（元冒険者１）"|"モンスター（元冒険者２）"
+|"執事"|"メイド"|"精霊"|"イッチ"|"？？？"|"先輩1"|"子供花"|"女A左"|"水夫右"|"勇者＋モンスター３匹"
+|"てべ猫喜び"|"てべ猫呆れ2"|"てべ猫喜び2"|"てべ猫嫌味"|"てべ猫驚き"|"てべ猫泣き"|"てべ猫残念"|"てべ猫怒り"|"てべ猫慌て"|"てべ猫遠い目"|"てべ猫呆れ"|"てべ猫呆れ3"|"てべ猫泣き2";
 
 export type StoryEffect =
   | { type: "FADE_IN"; ms?: number }
@@ -109,6 +110,17 @@ export const BG_IMAGE = {
   THRONE: "/assets/bg/THRONE.webp",
   OPENING: "/assets/bg/opening.webp",
   TUTORIAL1: "/assets/bg/tutorial1.webp",
+  TUTORIAL2: "/assets/bg/tutorial2.webp",
+  TUTORIAL3: "/assets/bg/tutorial3.webp",
+  TUTORIAL4: "/assets/bg/tutorial4.webp",
+  TUTORIAL5: "/assets/bg/tutorial5.webp",
+  TUTORIAL6: "/assets/bg/tutorial6.webp",
+  TUTORIAL7: "/assets/bg/tutorial7.webp",
+  TUTORIAL8: "/assets/bg/tutorial8.webp",
+  TUTORIAL9: "/assets/bg/tutorial9.webp",
+  TUTORIAL10: "/assets/bg/tutorial10.webp",
+  TUTORIAL11: "/assets/bg/tutorial11.webp",
+  TUTORIAL12: "/assets/bg/tutorial12.webp",
   TOWN: "/assets/bg/TOWN.webp",
   CASTLE_OUT: "/assets/bg/CASTLE_OUT.webp",
   MAOU: "/assets/bg/MAOU.webp",

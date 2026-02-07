@@ -56,6 +56,7 @@ export const BGM_MAP: Record<string, string> = {
   BGM16: "/assets/bgm/BGM16.mp3",
   BGM17: "/assets/bgm/BGM17.mp3",
   BGM18: "/assets/bgm/BGM18.mp3",
+  BGM19: "/assets/bgm/BGM19.mp3",
   BGMOP: "/assets/bgm/BGMOP.mp3",
   battle: "/assets/bgm/battle.mp3",
   エンディング: "/assets/bgm/エンディング.mp3",

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type * as React from "react";
 
-import { cardImagePathByType, MISSING_REL, withBase } from "./assets";
+import { cardImagePathByType, MISSING_REL, withBase, toUrl } from "./assets";
 
 /** =========================
  * UI 全体倍率（ここだけ触る）
@@ -43,7 +43,7 @@ function MiniCard({
       ? "bg-amber-50 border-amber-200"
       : "bg-teal-50 border-teal-200";
 
-  const src = withBase(cardImagePathByType(card));
+  const src = cardImagePathByType(card);
 
   return (
     <button
@@ -73,7 +73,7 @@ function MiniCard({
         }}
         onError={(e) => {
           const el = e.currentTarget;
-          el.src = withBase(MISSING_REL);
+          el.src = toUrl(MISSING_REL);
         }}
       />
       <div
@@ -307,6 +307,7 @@ export default function GameBattleUI({
 
   padding: 12 * Z,
   background: "linear-gradient(to bottom, #f8fafc, #e5e7eb)",
+  color: "#111",
 }}
     >
       {/* 重症化 */}

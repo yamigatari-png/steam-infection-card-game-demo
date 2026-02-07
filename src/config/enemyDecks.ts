@@ -419,7 +419,7 @@ FORMER_TROPICAL_SOLDIER: {
   ],
 },
 FORMER_TROPICAL_BANDIT_1: {
-  name: "FORMER_TROPICAL_BANDIT_1",
+  name: "FORMER_TROPICAL_BANDIT_1",// 削除
   ids: [
     // これも一旦流用（後で差別化）
     "BFRAG","BFRAG","BFRAG",
@@ -440,7 +440,7 @@ FORMER_TROPICAL_BANDIT_1: {
   ],
 },
 FORMER_TROPICAL_BANDIT_2: {
-  name: "FORMER_TROPICAL_BANDIT_2",// 削除
+  name: "FORMER_TROPICAL_BANDIT_2",
   ids: [
     // これも一旦流用（後で差別化）
     "BFRAG","BFRAG","BFRAG",

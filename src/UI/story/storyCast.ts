@@ -1,5 +1,6 @@
 // src/ui/story/storyCast.ts
 import type { Speaker } from "../../logic/story/storyTypes";
+import { withBase } from "../assets";
 
 export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {  
   "ナレーション": "",
@@ -33,6 +34,7 @@ export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {
   "怪鳥":"怪鳥",
   "元熱帯山賊2":"元熱帯山賊2",
   "冒険者A":"冒険者A",
+  "冒険者A右":"冒険者A",
   "冒険者B":"冒険者B",
   "元冒険者３":"元冒険者３",
   "元冒険者４":"元冒険者４",
@@ -51,7 +53,7 @@ export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {
   "賞金稼ぎA":"賞金稼ぎA",
   "賞金稼ぎB":"賞金稼ぎB",
   "海賊":"海賊",
-  "手下":"手下",
+  "海賊手下":"海賊手下",
   "冒険者C":"冒険者C",
   "冒険者D":"冒険者D",
   "モンスター（元冒険者１）":"モンスター（元冒険者１）",
@@ -62,6 +64,23 @@ export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {
   "イッチ":"イッチ",
   "？？？":"？？？",
   "先輩1":"先輩",
+  "子供花":"子供",
+  "女A左":"女A",
+  "てべ猫喜び":"てべ猫",
+  "てべ猫呆れ2":"てべ猫",
+  "てべ猫喜び2":"てべ猫",
+  "てべ猫嫌味":"てべ猫",
+  "てべ猫驚き":"てべ猫",
+  "てべ猫泣き":"てべ猫",
+  "てべ猫残念":"てべ猫",
+  "てべ猫怒り":"てべ猫",
+  "てべ猫慌て":"てべ猫",
+  "てべ猫遠い目":"てべ猫",
+  "てべ猫呆れ":"てべ猫",
+  "てべ猫呆れ3":"てべ猫",
+  "水夫右":"水夫",
+  "てべ猫泣き2":"てべ猫",
+  "勇者＋モンスター３匹":"勇者＋モンスター３匹",
 };
 
 // public/ 配下は /assets/... で参照できる
@@ -79,53 +98,100 @@ export const SPEAKER_PORTRAIT: Partial<Record<Speaker, string>> = {
   "元兵士３": "/assets/storyavatars/FORMER_SOLDIER_3.png",
   "元僧侶": "/assets/storyavatars/FORMER_PRIEST_fix.webp",
   "元盗賊": "/assets/storyavatars/FORMER_BANDIT.webp",
-  "子供": "/assets/storyavatars/子供.png",
+  "子供": "/assets/storyavatars/子供.webp",
   "鍛冶師": "/assets/storyavatars/鍛冶師.webp",
   "橋のモンスター": "/assets/storyavatars/BRIDGE_MONSTER.webp",
-  "ワーム": "/assets/storyavatars/WORM.png",
-  "商人": "/assets/storyavatars/商人.png",
-  "元砂漠の賞金稼ぎ": "/assets/storyavatars/FORMER_DESERT_BOUNTY_HUNTER.png",
-  "元砂漠の民": "/assets/storyavatars/FORMER_DESERT_TRIBESMAN.png",
-  "水夫": "/assets/storyavatars/水夫.png",
-  "元海賊": "/assets/storyavatars/FORMER_PIRATE.png",
-  "元砂漠の冒険者": "/assets/storyavatars/FORMER_DESERT_ADVENTURER.png",
-  "元修行僧1": "/assets/storyavatars/FORMER_MONK_1.png",
+  "ワーム": "/assets/storyavatars/WORM.webp",
+  "商人": "/assets/storyavatars/商人.webp",
+  "元砂漠の賞金稼ぎ": "/assets/storyavatars/FORMER_DESERT_BOUNTY_HUNTER.webp",
+  "元砂漠の民": "/assets/storyavatars/FORMER_DESERT_TRIBESMAN.webp",
+  "水夫": "/assets/storyavatars/水夫.webp",
+  "元海賊": "/assets/storyavatars/FORMER_PIRATE.webp",
+  "元砂漠の冒険者": "/assets/storyavatars/FORMER_DESERT_ADVENTURER.webp",
+  "元修行僧1": "/assets/storyavatars/FORMER_MONK_1.webp",
   "元修行僧2": "/assets/storyavatars/FORMER_MONK_2.png",
-  "老師": "/assets/storyavatars/ROSHI.png",
-  "元熱帯兵": "/assets/storyavatars/FORMER_TROPICAL_SOLDIER.png",
+  "老師": "/assets/storyavatars/ROSHI.webp",
+  "元熱帯兵": "/assets/storyavatars/FORMER_TROPICAL_SOLDIER.webp",
   "怪鳥+山賊": "/assets/storyavatars/怪鳥+山賊.png",
-  "怪鳥": "/assets/storyavatars/怪鳥.png",
-  "元熱帯山賊2": "/assets/storyavatars/FORMER_TROPICAL_BANDIT_2.png",
-  "冒険者A": "/assets/storyavatars/冒険者A.png",
-  "冒険者B": "/assets/storyavatars/冒険者B.png",
-  "元冒険者３": "/assets/storyavatars/FORMER_ADVENTURER_3.png",
-  "元冒険者４": "/assets/storyavatars/FORMER_ADVENTURER_4.png",
-  "元勇者": "/assets/storyavatars/FORMER_HERO.png",
-  "執事のモンスター": "/assets/storyavatars/FORMER_BUTLER.png",
-  "メイドのモンスター": "/assets/storyavatars/FORMER_MAID.png",
-  "魔王": "/assets/storyavatars/MAOU.png",
-  "元王": "/assets/storyavatars/FORMER_KING.png",
-  "てべ猫右": "/assets/storyavatars/tebenekoRt.png",
+  "怪鳥": "/assets/storyavatars/怪鳥.webp",
+  "元熱帯山賊2": "/assets/storyavatars/FORMER_TROPICAL_BANDIT_2.webp",
+  "冒険者A": "/assets/storyavatars/冒険者A.webp",
+  "冒険者A右": "/assets/storyavatars/冒険者A右.webp",
+  "冒険者B": "/assets/storyavatars/冒険者B.webp",
+  "元冒険者３": "/assets/storyavatars/FORMER_ADVENTURER_3.webp",
+  "元冒険者４": "/assets/storyavatars/FORMER_ADVENTURER_4.webp",
+  "元勇者": "/assets/storyavatars/FORMER_HERO.webp",
+  "執事のモンスター": "/assets/storyavatars/FORMER_BUTLER.webp",
+  "メイドのモンスター": "/assets/storyavatars/FORMER_MAID.webp",
+  "魔王": "/assets/storyavatars/MAOU.webp",
+  "元王": "/assets/storyavatars/FORMER_KING.webp",
+  "てべ猫右": "/assets/storyavatars/tebenekoRt.webp",
   "兵士B": "/assets/storyavatars/soldierB.webp",
   "兵士C": "/assets/storyavatars/soldierC.webp",
-  "盗賊": "/assets/storyavatars/BANDIT.png",
-  "勇者": "/assets/storyavatars/HERO.png",
-  "3匹のモンスター": "/assets/storyavatars/3匹のモンスター.png",
-  "賞金稼ぎA": "/assets/storyavatars/賞金稼ぎA.png",
-  "海賊": "/assets/storyavatars/PIRATE.png",
-  "手下": "/assets/storyavatars/手下.png",
-  "冒険者C": "/assets/storyavatars/冒険者C.png",
-  "冒険者D": "/assets/storyavatars/冒険者D.png",
-  "モンスター（元冒険者１）": "/assets/storyavatars/EX_ADVENTURER_2.png",
-  "モンスター（元冒険者２）": "/assets/storyavatars/EX_ADVENTURER_1.png",
-  "執事": "/assets/storyavatars/執事.png",
-  "メイド": "/assets/storyavatars/メイド.png",
-  "精霊": "/assets/storyavatars/CARD_SPIRIT.png",
-  "イッチ": "/assets/storyavatars/me_doctor.png",
+  "盗賊": "/assets/storyavatars/BANDIT.webp",
+  "勇者": "/assets/storyavatars/HERO.webp",
+  "3匹のモンスター": "/assets/storyavatars/3匹のモンスター.webp",
+  "賞金稼ぎA": "/assets/storyavatars/賞金稼ぎA.webp",
+  "海賊": "/assets/storyavatars/PIRATE.webp",
+  "冒険者C": "/assets/storyavatars/冒険者C.webp",
+  "冒険者D": "/assets/storyavatars/冒険者D.webp",
+  "モンスター（元冒険者１）": "/assets/storyavatars/EX_ADVENTURER_2.webp",
+  "モンスター（元冒険者２）": "/assets/storyavatars/EX_ADVENTURER_1.webp",
+  "執事": "/assets/storyavatars/執事.webp",
+  "メイド": "/assets/storyavatars/メイド.webp",
+  "精霊": "/assets/storyavatars/CARD_SPIRIT.webp",
+  "イッチ": "/assets/storyavatars/me_doctor.webp",
   "先輩1": "/assets/storyavatars/図1.webp",
+  "子供花": "/assets/storyavatars/子供花.webp",
+  "女A左": "/assets/storyavatars/女A左.webp",
+  "てべ猫喜び": "/assets/storyavatars/てべ猫喜び.webp",
+  "てべ猫呆れ2": "/assets/storyavatars/てべ猫呆れ2.webp",
+  "てべ猫喜び2": "/assets/storyavatars/てべ猫喜び2.webp",
+  "てべ猫嫌味": "/assets/storyavatars/てべ猫嫌味.webp",
+  "てべ猫驚き": "/assets/storyavatars/てべ猫驚き.webp",
+  "てべ猫泣き": "/assets/storyavatars/てべ猫泣き.webp",
+  "てべ猫残念": "/assets/storyavatars/てべ猫残念.webp",
+  "てべ猫怒り": "/assets/storyavatars/てべ猫怒り.webp",
+  "てべ猫慌て": "/assets/storyavatars/てべ猫慌て.webp",
+  "てべ猫遠い目": "/assets/storyavatars/てべ猫遠い目.webp",
+  "てべ猫呆れ": "/assets/storyavatars/てべ猫呆れ.webp",
+  "てべ猫呆れ3": "/assets/storyavatars/てべ猫呆れ3.webp",
+  "てべ猫泣き2": "/assets/storyavatars/てべ猫泣き2.webp",
+  "水夫右": "/assets/storyavatars/水夫右.webp",
+  "勇者＋モンスター３匹": "/assets/storyavatars/勇者＋モンスター３匹.webp",
 };
 
+// ★追加：候補を複数返す（webp優先、png保険）
+export function getPortraitCandidates(s?: Speaker): string[] {
+  if (!s) return [];
+  const raw = SPEAKER_PORTRAIT[s];
+  if (!raw) return [];
+
+  // withBase は「/があってもなくてもOK」前提（あなたのassets.ts準拠）
+  const base = withBase(raw);
+
+  const out: string[] = [];
+
+  // まず raw のまま
+  out.push(base);
+
+  // 拡張子入れ替え候補
+  if (/\.png(\?.*)?$/i.test(base)) {
+    out.unshift(base.replace(/\.png(\?.*)?$/i, ".webp$1")); // webp優先で先頭
+  } else if (/\.webp(\?.*)?$/i.test(base)) {
+    out.push(base.replace(/\.webp(\?.*)?$/i, ".png$1")); // png保険
+  } else {
+    // 拡張子なし等の事故に備えて保険（任意）
+    out.push(base + ".webp");
+    out.push(base + ".png");
+  }
+
+  // 重複除去
+  return Array.from(new Set(out));
+}
+
+// 既存互換：最初の候補を返す
 export function getPortrait(s?: Speaker): string | null {
-  if (!s) return null;
-  return SPEAKER_PORTRAIT[s] ?? null;
+  const arr = getPortraitCandidates(s);
+  return arr[0] ?? null;
 }

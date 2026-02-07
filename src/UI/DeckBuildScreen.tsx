@@ -1,6 +1,6 @@
 // src/UI/DeckBuildScreen.tsx
 import React, { useEffect, useMemo, useState, useRef, useLayoutEffect } from "react";
-import { cardImagePathByType, MISSING_REL, BACK_REL, withBase } from "./assets";
+import { cardImageCandidatesByType, cardImagePathByType, MISSING_REL, BACK_REL, withBase } from "./assets";
 
 type OwnedMap = Record<string, number>;
 type DeckDef = { name: string; ids: string[] };
@@ -39,20 +39,32 @@ function isSeverityState(c?: AnyCard): boolean {
 
 // Ctrl+F: getCardImageSrc_DECKBUILD
 function getCardImageSrc(c: AnyCard): string | null {
-  // 1) 明示指定があるならそれを優先
-  const p = (c.img ?? (c as any).image ?? (c as any).imgSrc) as string | undefined;
-  if (p && typeof p === "string") return p;
-
-  // 2) それ以外は「type から画像パス生成」を必ず通す
+  // ✅ 0) まずは「type→正規URL生成」を最優先（ここが安定の本体）
   try {
-    // cardImagePathByType は Card(any) を受ける想定なので as any
-    const rel = cardImagePathByType(c as any);
-    if (rel) return withBase(rel);
+    const url = cardImagePathByType(c as any); // assets.ts 側で BASE_URL + v まで付いてる前提
+    if (url) return url;
   } catch {
     // noop
   }
 
-  // 3) 最後の保険：missing
+  // ✅ 1) 明示指定がある場合は「必ず正規化」してから使う（相対事故を潰す）
+  const pRaw = (c.img ?? (c as any).image ?? (c as any).imgSrc) as string | undefined;
+  if (pRaw && typeof pRaw === "string") {
+    let p = pRaw.trim();
+
+    // 先頭スラ無しの "cards/..." を "/cards/..." 相当に直す（BASE_URLも考慮）
+    // http(s) はそのまま、それ以外は withBase に通す
+    if (!/^https?:\/\//i.test(p)) {
+      p = withBase(p); // 先頭 "/" があっても無くてもOK（assets.tsと同じ仕様）
+    }
+
+    // png指定が残っててもwebpを優先（webpが無い場合は assets.ts 側の missing に落ちる）
+    p = p.replace(/\.png(\?.*)?$/i, ".webp$1");
+
+    return p;
+  }
+
+  // ✅ 2) 最後の保険
   return withBase(MISSING_REL);
 }
 

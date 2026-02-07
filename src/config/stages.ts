@@ -87,13 +87,13 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-07.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_WARRIOR.png",
+    oppAvatar: "/avatars/FORMER_WARRIOR.webp",
     oppName: "モンスターF",
     aiLevel: 8,
     enemyDeckId: "FORMER_WARRIOR",
   },
 {
-    id: 8,
+    id: 8,//削除
     name: "General",
     bg: "/stages/stage-07.webp",
     meAvatar: "/avatars/me_doctor.webp",
@@ -107,7 +107,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-07.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_MAGE.png",
+    oppAvatar: "/avatars/FORMER_MAGE.webp",
     oppName: "モンスターH",
     aiLevel: 10,
     enemyDeckId: "FORMER_MAGE",
@@ -127,7 +127,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-08.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/WORM.png",
+    oppAvatar: "/avatars/WORM.webp",
     oppName: "巨大ワーム",
     aiLevel: 12,
     enemyDeckId: "WORM",
@@ -137,7 +137,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-08.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_DESERT_BOUNTY_HUNTER.png",
+    oppAvatar: "/avatars/FORMER_DESERT_BOUNTY_HUNTER.webp",
     oppName: "モンスターI",
     aiLevel: 13,
     enemyDeckId: "FORMER_DESERT_BOUNTY_HUNTER",
@@ -147,7 +147,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-08.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_DESERT_TRIBESMAN.png",
+    oppAvatar: "/avatars/FORMER_DESERT_TRIBESMAN.webp",
     oppName: "モンスターJ",
     aiLevel: 14,
     enemyDeckId: "FORMER_DESERT_TRIBESMAN",
@@ -157,7 +157,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-09.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_PIRATE.png",
+    oppAvatar: "/avatars/FORMER_PIRATE.webp",
     oppName: "モンスターK",
     aiLevel: 15,
     enemyDeckId: "FORMER_PIRATE",
@@ -167,7 +167,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-10.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_DESERT_ADVENTURER.png",
+    oppAvatar: "/avatars/FORMER_DESERT_ADVENTURER.webp",
     oppName: "モンスターL",
     aiLevel: 16,
     enemyDeckId: "FORMER_DESERT_ADVENTURER",
@@ -177,7 +177,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-10.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_MONK_1.png",
+    oppAvatar: "/avatars/FORMER_MONK_1.webp",
     oppName: "モンスターM",
     aiLevel: 17,
     enemyDeckId: "FORMER_MONK_1",
@@ -197,7 +197,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-12.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/ROSHI.png",
+    oppAvatar: "/avatars/ROSHI.webp",
     oppName: "老師",
     aiLevel: 99,
     enemyDeckId: "ROSHI",
@@ -207,7 +207,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-13.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_TROPICAL_SOLDIER.png",
+    oppAvatar: "/avatars/FORMER_TROPICAL_SOLDIER.webp",
     oppName: "モンスターN",
     aiLevel: 19,
     enemyDeckId: "FORMER_TROPICAL_SOLDIER",
@@ -217,7 +217,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-14.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_TROPICAL_BANDIT_1.png",
+    oppAvatar: "/avatars/FORMER_TROPICAL_BANDIT_2.webp",
     oppName: "モンスターO",
     aiLevel: 20,
     enemyDeckId: "FORMER_TROPICAL_BANDIT_1",
@@ -237,7 +237,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-15.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_ADVENTURER_3.png",
+    oppAvatar: "/avatars/FORMER_ADVENTURER_3.webp",
     oppName: "モンスターP",
     aiLevel: 22,
     enemyDeckId: "FORMER_ADVENTURER_3",
@@ -247,7 +247,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-16.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_ADVENTURER_4.png",
+    oppAvatar: "/avatars/FORMER_ADVENTURER_4.webp",
     oppName: "モンスターQ",
     aiLevel: 23,
     enemyDeckId: "FORMER_ADVENTURER_4",
@@ -257,7 +257,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-17.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_HERO.png",
+    oppAvatar: "/avatars/FORMER_HERO.webp",
     oppName: "モンスターR",
     aiLevel: 24,
     enemyDeckId: "FORMER_HERO",
@@ -267,7 +267,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-17.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_BUTLER.png",
+    oppAvatar: "/avatars/FORMER_BUTLER.webp",
     oppName: "モンスターS",
     aiLevel: 25,
     enemyDeckId: "FORMER_BUTLER",
@@ -277,7 +277,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-18.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_MAID.png",
+    oppAvatar: "/avatars/FORMER_MAID.webp",
     oppName: "モンスターT",
     aiLevel: 26,
     enemyDeckId: "FORMER_MAID",
@@ -287,7 +287,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-20.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_KING.png",
+    oppAvatar: "/avatars/FORMER_KING.webp",
     oppName: "王",
     aiLevel: 27,
     enemyDeckId: "FORMER_KING",
@@ -297,7 +297,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-20.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/MAOU.png",
+    oppAvatar: "/avatars/MAOU.webp",
     oppName: "魔王",
     aiLevel: 28,
     enemyDeckId: "MAOU",
@@ -308,7 +308,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-30.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/king.png",
+    oppAvatar: "/avatars/king.webp",
     oppName: "王",
     aiLevel: 27,
     enemyDeckId: "FORMER_KING",
@@ -338,7 +338,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-31.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/BRIDGE.png",
+    oppAvatar: "/avatars/BRIDGE.webp",
     oppName: "橋",
     aiLevel: 31,
     enemyDeckId: "BRIDGE",
@@ -348,7 +348,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-31.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/BANDIT.png",
+    oppAvatar: "/avatars/BANDIT.webp",
     oppName: "盗賊",
     aiLevel: 32,
     enemyDeckId: "BANDIT",
@@ -358,7 +358,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-31.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/HERO.png",
+    oppAvatar: "/avatars/HERO.webp",
     oppName: "勇者",
     aiLevel: 33,
     enemyDeckId: "HERO",
@@ -368,7 +368,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-08.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/BOUNTY_HUNTERS.png",
+    oppAvatar: "/avatars/BOUNTY_HUNTERS.webp",
     oppName: "賞金稼ぎA",
     aiLevel: 34,
     enemyDeckId: "BOUNTY_HUNTERS",
@@ -378,7 +378,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-32.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/PIRATE.png",
+    oppAvatar: "/avatars/PIRATE.webp",
     oppName: "海賊",
     aiLevel: 35,
     enemyDeckId: "PIRATE",
@@ -388,7 +388,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-16.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/EX_ADVENTURER_2.png",
+    oppAvatar: "/avatars/EX_ADVENTURER_2.webp",
     oppName: "冒険者A",
     aiLevel: 36,
     enemyDeckId: "EX_ADVENTURER_2",
@@ -398,7 +398,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-16.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/EX_ADVENTURER_1.png",
+    oppAvatar: "/avatars/EX_ADVENTURER_1.webp",
     oppName: "冒険者B",
     aiLevel: 36,
     enemyDeckId: "EX_ADVENTURER_1",
@@ -408,7 +408,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-20.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_KING.png",
+    oppAvatar: "/avatars/FORMER_KING.webp",
     oppName: "王",
     aiLevel: 37,
     enemyDeckId: "FORMER_KING2",
@@ -418,7 +418,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-20.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/CARD_SPIRIT.png",
+    oppAvatar: "/avatars/CARD_SPIRIT.webp",
     oppName: "カードの精霊",
     aiLevel: 38,
     enemyDeckId: "CARD_SPIRIT",
@@ -442,7 +442,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/soldierB.png", //兵士B
+    oppAvatar: "/avatars/soldierB.webp", //兵士B
     oppName: "１階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -452,7 +452,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/ex-soldier1.png", //元兵士B
+    oppAvatar: "/avatars/ex-soldier1.webp", //元兵士B
     oppName: "２階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -482,7 +482,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/BANDIT.png", //盗賊
+    oppAvatar: "/avatars/BANDIT.webp", //盗賊
     oppName: "５階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -492,7 +492,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_BANDIT.png", //元盗賊
+    oppAvatar: "/avatars/FORMER_BANDIT.webp", //元盗賊
     oppName: "６階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -502,7 +502,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/BRIDGE.png", //橋
+    oppAvatar: "/avatars/BRIDGE.webp", //橋
     oppName: "７階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -512,7 +512,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/BRIDGE_MONSTER.png", //橋のモンスター
+    oppAvatar: "/avatars/BRIDGE_MONSTER.webp", //橋のモンスター
     oppName: "８階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -522,7 +522,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/BOUNTY_HUNTERS.png", //賞金稼ぎ
+    oppAvatar: "/avatars/BOUNTY_HUNTERS.webp", //賞金稼ぎ
     oppName: "９階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -532,7 +532,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_DESERT_BOUNTY_HUNTER.png", //元賞金稼ぎ
+    oppAvatar: "/avatars/FORMER_DESERT_BOUNTY_HUNTER.webp", //元賞金稼ぎ
     oppName: "１０階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -542,7 +542,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/PIRATE.png", //海賊
+    oppAvatar: "/avatars/PIRATE.webp", //海賊
     oppName: "１１階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -552,7 +552,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_PIRATE.png", //元海賊
+    oppAvatar: "/avatars/FORMER_PIRATE.webp", //元海賊
     oppName: "１２階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -562,7 +562,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/冒険者A.png", //冒険者A
+    oppAvatar: "/avatars/冒険者A.webp", //冒険者A
     oppName: "１３階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -572,7 +572,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/EX_ADVENTURER_2.png", //元冒険者A
+    oppAvatar: "/avatars/EX_ADVENTURER_2.webp", //元冒険者A
     oppName: "１４階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -582,7 +582,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/冒険者B.png", //冒険者B
+    oppAvatar: "/avatars/冒険者B.webp", //冒険者B
     oppName: "１５階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -592,7 +592,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/EX_ADVENTURER_1.png", //元冒険者B
+    oppAvatar: "/avatars/EX_ADVENTURER_1.webp", //元冒険者B
     oppName: "１６階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -602,7 +602,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/冒険者C.png", //冒険者C
+    oppAvatar: "/avatars/冒険者C.webp", //冒険者C
     oppName: "１７階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -612,7 +612,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_ADVENTURER_4.png", //元冒険者C
+    oppAvatar: "/avatars/FORMER_ADVENTURER_4.webp", //元冒険者C
     oppName: "１８階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -622,7 +622,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/冒険者D.png", //冒険者D
+    oppAvatar: "/avatars/冒険者D.webp", //冒険者D
     oppName: "１９階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -632,7 +632,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_ADVENTURER_3.png", //元冒険者D
+    oppAvatar: "/avatars/FORMER_ADVENTURER_3.webp", //元冒険者D
     oppName: "２０階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -642,7 +642,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/HERO.png", //勇者
+    oppAvatar: "/avatars/HERO.webp", //勇者
     oppName: "２１階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -652,7 +652,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_HERO.png", //元勇者
+    oppAvatar: "/avatars/FORMER_HERO.webp", //元勇者
     oppName: "２２階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -662,7 +662,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/執事.png", //執事
+    oppAvatar: "/avatars/執事.webp", //執事
     oppName: "２３階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -672,7 +672,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_BUTLER.png", //元執事
+    oppAvatar: "/avatars/FORMER_BUTLER.webp", //元執事
     oppName: "２４階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -682,7 +682,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/メイド.png", //メイド
+    oppAvatar: "/avatars/メイド.webp", //メイド
     oppName: "２５階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -692,7 +692,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_MAID.png", //元メイド
+    oppAvatar: "/avatars/FORMER_MAID.webp", //元メイド
     oppName: "２６階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -702,7 +702,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/king.png", //王
+    oppAvatar: "/avatars/king.webp", //王
     oppName: "２７階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -712,7 +712,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/FORMER_KING.png", //元王
+    oppAvatar: "/avatars/FORMER_KING.webp", //元王
     oppName: "２８階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -722,7 +722,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B1.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/ROSHI.png", //老師
+    oppAvatar: "/avatars/ROSHI.webp", //老師
     oppName: "２９階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",
@@ -732,7 +732,7 @@ export const STAGES: Stage[] = [
     name: "General",
     bg: "/stages/stage-B2.webp",
     meAvatar: "/avatars/me_doctor.webp",
-    oppAvatar: "/avatars/元老師.png", //元老師
+    oppAvatar: "/avatars/元老師.webp", //元老師
     oppName: "３０階",
     aiLevel: 39,
     enemyDeckId: "tebeneko",

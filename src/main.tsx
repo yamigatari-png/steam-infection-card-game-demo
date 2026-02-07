@@ -52,12 +52,25 @@ window.visualViewport?.addEventListener("scroll", onResize);
 
 createRoot(el).render(<App />);
 
-// --- PWA Service Worker register (after first render) ---
-if ("serviceWorker" in navigator) {
+// ✅ 初回マウント直後にもスケール適用（超重要）
+requestAnimationFrame(() => {
+  applyScale();
+  requestAnimationFrame(applyScale);
+});
+
+// --- PWA Service Worker register (PROD only) ---
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("/sw.js", { scope: "/" })
       .then((reg) => console.log("[SW] registered:", reg.scope))
       .catch((err) => console.warn("[SW] register failed:", err));
   });
+} else {
+  // ✅ DEVではSWを殺す（過去に登録されてたら解除してキャッシュ汚染を止める）
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations?.().then((regs) => {
+      regs.forEach((r) => r.unregister());
+    });
+  }
 }

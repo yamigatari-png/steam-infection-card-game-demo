@@ -11,7 +11,7 @@ import type {
 import { advance, applyChoice, createInitialState, resolveBattleOutcome } from "../../logic/story/storyEngine";
 import { loadStoryState, saveStoryState, clearStoryState } from "../../logic/story/storyStorage";
 import { StoryTextBox } from "./StoryTextBox";
-import { getPortrait } from "./storyCast";
+import { getPortraitCandidates } from "./storyCast";
 import { SE_MAP, BGM_MAP } from "./soundMap";
 import type { StoryEffect } from "../../logic/story/storyTypes";
 import { BG_IMAGE, type BgKey } from "../../logic/story/storyTypes";
@@ -28,12 +28,9 @@ function Portrait({
   who,
   side,
   centerBias = 0,
-
-  // ★追加
   y = 0,
   scale = 1,
   widthPct = 62,
-
   isSpeaking = false,
   dimEnabled = true,
   blink = false,
@@ -41,27 +38,34 @@ function Portrait({
   who?: Speaker;
   side: "left" | "right";
   centerBias?: number;
-
-  // ★追加
   y?: number;
   scale?: number;
   widthPct?: number;
-
   isSpeaking?: boolean;
   dimEnabled?: boolean;
   blink?: boolean;
 }) {
-
   if (!who) return null;
 
-  let src: string | null;
-  try {
-    src = getPortrait(who);
-  } catch (e) {
-    console.error("[Portrait] getPortrait crashed:", who, e);
-    return null;
-  }
+  // ★候補配列（webp優先、png保険）
+  const candidates = useMemo(() => {
+    try {
+      return getPortraitCandidates(who);
+    } catch (e) {
+      console.error("[Portrait] getPortraitCandidates crashed:", who, e);
+      return [];
+    }
+  }, [who]);
 
+  // ★今どの候補を表示してるか
+  const [srcIndex, setSrcIndex] = useState(0);
+
+  // who が変わったら先頭候補からやり直す
+  useEffect(() => {
+    setSrcIndex(0);
+  }, [who]);
+
+  const src = candidates[srcIndex] ?? null;
   if (!src) {
     console.warn("[Portrait] portrait missing for:", who);
     return null;
@@ -69,75 +73,78 @@ function Portrait({
 
   const safeBias = Number.isFinite(centerBias) ? centerBias : 0;
   const towardCenter = 240 * safeBias;
+
   const [ready, setReady] = useState(false);
   const lastSrcRef = useRef<string | null>(null);
 
   const style: React.CSSProperties = {
-  position: "absolute",
-  bottom: 0,
+    position: "absolute",
+    bottom: 0,
+    width: `${widthPct}%`,
+    maxWidth: 800,
+    pointerEvents: "none",
+    zIndex: 2,
+    display: "flex",
+    justifyContent: side === "left" ? "flex-start" : "flex-end",
+    ...(side === "left" ? { left: towardCenter } : { right: towardCenter }),
+    transform: `translateY(${y}px) scale(${scale})`,
+    transformOrigin: side === "left" ? "bottom left" : "bottom right",
+  };
 
-  // ★ここ変更
-  width: `${widthPct}%`,
-
-  maxWidth: 800,
-  pointerEvents: "none",
-  zIndex: 2,
-  display: "flex",
-  justifyContent: side === "left" ? "flex-start" : "flex-end",
-  ...(side === "left" ? { left: towardCenter } : { right: towardCenter }),
-
-  // ★上下＋拡大縮小
-  transform: `translateY(${y}px) scale(${scale})`,
-  transformOrigin: side === "left" ? "bottom left" : "bottom right",
-};
-
-  // ★ 発話/非発話の見た目
   const baseShadow = "drop-shadow(0 12px 22px rgba(0,0,0,0.40))";
   const speakGlow = "drop-shadow(0 0 16px rgba(255,255,255,0.35))";
 
   useEffect(() => {
-  if (!src) return;
+    if (!src) return;
 
-  // src が変わったら一旦隠す
-  if (lastSrcRef.current !== src) {
-    lastSrcRef.current = src;
-    setReady(false);
-  }
+    if (lastSrcRef.current !== src) {
+      lastSrcRef.current = src;
+      setReady(false);
+    }
 
-  let cancelled = false;
+    let cancelled = false;
 
-  const img = new Image();
-  img.src = src;
+    const img = new Image();
+    img.src = src;
 
-  // decode() があれば decode 完了まで待つ（チラつき最小）
-  const p = (img as any).decode ? (img as any).decode() : Promise.resolve();
+    const p = (img as any).decode ? (img as any).decode() : Promise.resolve();
 
-  p.then(() => {
-    if (cancelled) return;
-    setReady(true);
-  }).catch(() => {
-    // decode 失敗しても表示はする
-    if (cancelled) return;
-    setReady(true);
-  });
+    p.then(() => {
+      if (cancelled) return;
+      setReady(true);
+    }).catch(() => {
+      if (cancelled) return;
+      setReady(true);
+    });
 
-  return () => { cancelled = true; };
-}, [src]);
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
 
   const filter = dimEnabled
     ? isSpeaking
-      ? `${baseShadow} ${speakGlow}` // 発話：軽いハイライト
-      : `${baseShadow} brightness(0.60) saturate(0.40)` // 非発話：暗く＋彩度落とす
-    : baseShadow; // ナレーション：誰も暗くしない（通常影のみ）
+      ? `${baseShadow} ${speakGlow}`
+      : `${baseShadow} brightness(0.60) saturate(0.40)`
+    : baseShadow;
 
   return (
     <div style={style}>
       <img
         src={src}
         alt={who}
-        onError={(e) => {
+        onError={() => {
           console.error("[Portrait] img load failed:", who, src);
-          (e.currentTarget as HTMLImageElement).style.display = "none";
+
+          // ★次候補へ（最後までダメなら消す）
+          if (srcIndex + 1 < candidates.length) {
+            setSrcIndex((v) => v + 1);
+            return;
+          }
+
+          // 最後まで失敗：この立ち絵は諦める
+          // （display:none はこの時だけ）
+          // ※ ready は触らなくてOK
         }}
         style={{
           width: "100%",
@@ -147,7 +154,6 @@ function Portrait({
           opacity: ready ? 1 : 0,
           transition: "opacity 120ms ease, filter 180ms ease",
           willChange: "opacity, filter, transform",
-          // ★追加：点滅
           animation: blink ? "blink 120ms steps(2,end) infinite" : undefined,
         }}
       />
@@ -1284,18 +1290,21 @@ useEffect(() => {
   }
 
   function pickSpecialRewardFromNode(graph: StoryGraph, nodeId: string) {
-    const n = (graph.nodes as any)[nodeId] as any | undefined;
-    const effects = (n?.effects ?? []) as any[];
+  // ✅ ":GOTO" などが付いても基底へ
+  const baseId = String(nodeId ?? "").split(":")[0];
 
-    const give = effects.find((e) => e?.type === "GIVE_SPECIAL_CARD" && e?.cardId);
-    if (!give) return null;
+  const n = (graph.nodes as any)[baseId] as any | undefined;
+  const effects = (n?.effects ?? []) as any[];
 
-    return {
-      kind: "SPECIAL_CARD" as const,
-      cardId: String(give.cardId),
-      once: !!give.once,
-    };
-  }
+  const give = effects.find((e) => e?.type === "GIVE_SPECIAL_CARD" && e?.cardId);
+  if (!give) return null;
+
+  return {
+    kind: "SPECIAL_CARD" as const,
+    cardId: String(give.cardId),
+    once: !!give.once,
+  };
+}
 
   if (currentNode.kind !== "BATTLE") return;
 
@@ -1352,9 +1361,18 @@ useEffect(() => {
       saveStoryState(afterState);
     } catch {}
 
-    // ✅ SPECIAL_CARD
-    const r = pickSpecialRewardFromNode(graph, afterState.nodeId);
-    if (r) props.onStoryReward?.(r);
+    // ✅ SPECIAL_CARD：勝敗で「遷移先ノード」から拾う（afterStateではない）
+const targetNodeId = didWin
+  ? String((currentNode as any).winGoto ?? "")
+  : String((currentNode as any).loseGoto ?? "");
+
+if (targetNodeId) {
+  const r = pickSpecialRewardFromNode(graph, targetNodeId);
+  if (r) {
+    console.log("[Story] GIVE_SPECIAL_CARD detected from", targetNodeId, r);
+    props.onStoryReward?.(r);
+  }
+}
 
     clearLog();
     lastLoggedNodeIdRef.current = null;
