@@ -87,6 +87,16 @@ export function DeckBuildScreen(props: {
     props.clearAllNew?.();
   }, []); // eslint-disable-line
 
+  // Ctrl+F: PREVIEW_RESPONSIVE
+const [isNarrow, setIsNarrow] = useState(() => {
+  try { return window.innerWidth < 820; } catch { return false; }
+});
+useEffect(() => {
+  const onResize = () => setIsNarrow(window.innerWidth < 820);
+  window.addEventListener("resize", onResize);
+  return () => window.removeEventListener("resize", onResize);
+}, []);
+
   const { owned, decks } = useMemo(() => {
     let ownedSafe: OwnedMap = {};
     let decksSafe: DeckDef[] = [];
@@ -406,10 +416,10 @@ function save(): boolean {
 };
 
   const gridStyle: React.CSSProperties = {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
-    gap: 10,
-  };
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", // ←120→110
+  gap: 10,
+};
 
   // ✅ 追加：上（ヘッダー/操作）と下（メイン）の分離
 const headerBlockStyle: React.CSSProperties = {
@@ -649,13 +659,24 @@ const mainAreaStyle: React.CSSProperties = {
         {/* ✅ バトルへ */}
         {props.onBattle ? (
   <button
-    style={{ ...bigButtonStyle, padding: "14px 18px", fontSize: 24 }}
-    onClick={() => {
-  setBattleConfirmOpen(true);
-}}
-  >
-    【バトルへ】
-  </button>
+  style={{
+    ...bigButtonStyle,
+    padding: "14px 18px",
+    fontSize: 24,
+    whiteSpace: "nowrap",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    lineHeight: 1,
+    minWidth: 170,
+  }}
+  onClick={() => {
+    setBattleConfirmOpen(true);
+  }}
+>
+  【バトルへ】
+</button>
 ) : null}
 
         {/* 右寄せブロック */}
@@ -732,53 +753,134 @@ const mainAreaStyle: React.CSSProperties = {
           }}
         >
           <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "min(720px, 96vw)",
-              borderRadius: 16,
-              border: "1px solid #333",
-              background: "#101010",
-              overflow: "hidden"
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", padding: 12, gap: 10 }}>
-              <div style={{ fontWeight: 900, flex: 1 }}>
-                {previewCard?.name ?? previewId}
-              </div>
-              <button onClick={() => setPreviewId(null)}>閉じる</button>
-            </div>
+  onClick={(e) => e.stopPropagation()}
+  style={{
+    width: "min(900px, 96vw)",
+    height: "min(760px, 92vh)",     // ★画面内に収める（スクロールなし）
+    borderRadius: 16,
+    border: "1px solid #333",
+    background: "#101010",
+    overflow: "hidden",             // ★スクロール禁止
+    boxSizing: "border-box",
+  }}
+>
+  {/* ヘッダ */}
+  <div
+    style={{
+      display: "flex",
+      alignItems: "center",
+      padding: 12,
+      gap: 10,
+      height: 56,                   // ★固定（ここを基準に残りを計算）
+      boxSizing: "border-box",
+    }}
+  >
+    <div style={{ fontWeight: 900, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+      {previewCard?.name ?? previewId}
+    </div>
+    <button onClick={() => setPreviewId(null)} style={{ whiteSpace: "nowrap" }}>
+      閉じる
+    </button>
+  </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 30, padding: 12 }}>
-              <div style={{ borderRadius: 12, overflow: "hidden", border: "1px solid #2a2a2a", background: "#0b0b0b" }}>
-                {previewImg ? (
-                  <img src={previewImg} alt={previewCard?.name ?? previewId} style={{ width: "100%", height: "min(78vh, 720px)", objectFit: "contain", display: "block" }} />
-                ) : (
-                  <div style={{ height: 420, display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.6 }}>NO IMAGE</div>
-                )}
-              </div>
+  {/* 本体：残り高さに収める */}
+  <div
+    className="deckPreviewBody"
+    style={{
+      height: "calc(100% - 56px)",   // ★ヘッダ分を引いた残り
+      padding: 12,
+      boxSizing: "border-box",
+      display: "grid",
+      gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 1fr)",
+      gap: 16,
+      alignItems: "stretch",
+    }}
+  >
+    {/* 左：画像（残り高さの中で自動縮小） */}
+    <div
+      style={{
+        borderRadius: 12,
+        overflow: "hidden",
+        border: "1px solid #2a2a2a",
+        background: "#0b0b0b",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minHeight: 0,
+      }}
+    >
+      {previewImg ? (
+        <img
+          src={previewImg}
+          alt={previewCard?.name ?? previewId}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            display: "block",
+          }}
+        />
+      ) : (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.6 }}>
+          NO IMAGE
+        </div>
+      )}
+    </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 15 }}>
-                <div style={{ fontSize: 22, opacity: 0.8, marginTop: 280  }}>
-                  デッキ <b>{previewInDeck}</b> / 上限 <b>{previewLimit}</b>
-                </div>
+    {/* 右：情報（固定margin禁止） */}
+    <div style={{ display: "flex", flexDirection: "column", gap: 12, minHeight: 0 }}>
+      <div style={{ fontSize: 20, opacity: 0.9 }}>
+        デッキ <b>{previewInDeck}</b> / 上限 <b>{previewLimit}</b>
+      </div>
 
-                <div style={{ display: "flex", gap: 30 }}>
-                  <button disabled={!previewAddable.ok} title={previewAddable.reason ?? ""} onClick={() => addOne(previewId)}style={{ fontSize: 26, fontWeight: 900 }}>＋</button>
-                  <button disabled={!previewAddable.ok} onClick={() => addToLimit(previewId)}style={{ fontSize: 24, fontWeight: 900 }}>MAX</button>
-                  <button disabled={previewInDeck <= 0} onClick={() => removeOne(previewId)}style={{ fontSize: 26, fontWeight: 900 }}>－</button>
-                </div>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <button
+          disabled={!previewAddable.ok}
+          title={previewAddable.reason ?? ""}
+          onClick={() => addOne(previewId)}
+          style={{ fontSize: 22, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
+        >
+          ＋
+        </button>
+        <button
+          disabled={!previewAddable.ok}
+          onClick={() => addToLimit(previewId)}
+          style={{ fontSize: 20, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
+        >
+          MAX
+        </button>
+        <button
+          disabled={previewInDeck <= 0}
+          onClick={() => removeOne(previewId)}
+          style={{ fontSize: 22, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
+        >
+          －
+        </button>
+      </div>
 
-                <div style={{ fontSize: 22, opacity: 0.75, lineHeight: 1.4 }}>
-                  {previewCard?.deckLimit ? <div><b>deckLimit</b>：{previewCard.deckLimit}</div> : null}
-                  {previewCard?.maxCopies ? <div><b>デッキ上限枚数</b>：{previewCard.maxCopies}</div> : null}
-                </div>
+      <div style={{ fontSize: 18, opacity: 0.8, lineHeight: 1.35 }}>
+        {previewCard?.deckLimit ? <div><b>deckLimit</b>：{previewCard.deckLimit}</div> : null}
+        {previewCard?.maxCopies ? <div><b>デッキ上限枚数</b>：{previewCard.maxCopies}</div> : null}
+      </div>
 
-                <div style={{ marginTop: "auto", fontSize: 12, opacity: 0.6 }}>
-                  ※ 画像以外もクリックで閉じます（右上の「閉じる」でもOK）
-                </div>
-              </div>
-            </div>
-          </div>
+      <div style={{ marginTop: "auto", fontSize: 12, opacity: 0.65 }}>
+        ※ 画像以外もクリックで閉じます（右上の「閉じる」でもOK）
+      </div>
+    </div>
+  </div>
+
+  {/* ★スマホ：1カラム化（スクロールなしで収める） */}
+  <style>{`
+    @media (max-width: 720px) {
+      .deckPreviewBody {
+        grid-template-columns: 1fr !important;
+      }
+      .deckPreviewBody > div:first-child {
+        min-height: 0;
+      }
+    }
+  `}</style>
+</div>
         </div>
       )}
       {/* Ctrl+F: battle_confirm_overlay */}

@@ -22,7 +22,7 @@ const WEEK2: StoryGraph = {
         // 3秒後フェードアウト＆次へ：UI側で自動NEXTしてもOK
       ],
     },
-    "w2_quote_001:GOTO": { id: "w2_quote_001:GOTO", kind: "GOTO", goto: "w2_after_b12_022" },
+    "w2_quote_001:GOTO": { id: "w2_quote_001:GOTO", kind: "GOTO", goto: "w2_quote_fadeout_001" },
 
     w2_quote_fadeout_001: {
       id: "w2_quote_fadeout_001",
@@ -479,7 +479,6 @@ w2_corridor_00865: {
     },
     "w2_opening_title:GOTO": { id: "w2_opening_title:GOTO", kind: "GOTO", goto: "w2_to_throne_001" },
 
-
     // 王の間
     w2_to_throne_001: {
       id: "w2_to_throne_001",
@@ -648,6 +647,13 @@ w2_corridor_00865: {
     },
     "w2_throne_018:GOTO": { id: "w2_throne_018:GOTO", kind: "GOTO", goto: "w2_throne_021_choice" },
 
+w2_throne_019: {
+  id: "w2_throne_019",
+  kind: "EFFECT",
+  effects: [{ type: "STOP_BGM" },{ type: "WAIT", ms: 200 },],
+  goto: "w2_throne_021_choice",
+},
+
     w2_throne_021_choice: {
       id: "w2_throne_021_choice",
       kind: "CHOICE",
@@ -669,6 +675,7 @@ w2_throne_022: {
   text: "「え？ イッチ？」",
   ui: { bg: "THRONE", left: "てべ猫驚き",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+  effects: [{ type: "PLAY_BGM", key: "BGM03" },],
 },
 "w2_throne_022:GOTO": { id: "w2_throne_022:GOTO", kind: "GOTO", goto: "w2_throne_023" },
 

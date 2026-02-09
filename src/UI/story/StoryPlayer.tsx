@@ -18,6 +18,9 @@ import { BG_IMAGE, type BgKey } from "../../logic/story/storyTypes";
 import type { StoryJumpOptions } from "../../logic/story/storyTypes";
 import { SPEAKER_LABEL } from "./storyCast";
 
+// ✅ BGMはStoryPlayerを跨いで同じ実体を使う（最重要）
+const GLOBAL_BGM_REF: { current: HTMLAudioElement | null } = { current: null };
+
 // ★中央FX（渦/手など）
 const CENTER_FX_IMAGE: Record<string, string> = {
   VORTEX: "/assets/ui/vortex_fix.webp",
@@ -47,7 +50,6 @@ function Portrait({
 }) {
   if (!who) return null;
 
-  // ★候補配列（webp優先、png保険）
   const candidates = useMemo(() => {
     try {
       return getPortraitCandidates(who);
@@ -57,70 +59,82 @@ function Portrait({
     }
   }, [who]);
 
-  // ★今どの候補を表示してるか
   const [srcIndex, setSrcIndex] = useState(0);
 
-  // who が変わったら先頭候補からやり直す
+  // 背面（今表示してる絵）を保持
+  const [shownSrc, setShownSrc] = useState<string | null>(candidates[0] ?? null);
+
+  // 前面（次の絵）
+  const [frontSrc, setFrontSrc] = useState<string | null>(null);
+  const [frontReady, setFrontReady] = useState(false);
+
+  const reqIdRef = useRef(0);
+
   useEffect(() => {
     setSrcIndex(0);
-  }, [who]);
+    setShownSrc(candidates[0] ?? null);
+    setFrontSrc(null);
+    setFrontReady(false);
+    reqIdRef.current += 1;
+  }, [who, candidates]);
 
-  const src = candidates[srcIndex] ?? null;
-  if (!src) {
+  const targetSrc = candidates[srcIndex] ?? null;
+  if (!targetSrc) {
     console.warn("[Portrait] portrait missing for:", who);
     return null;
   }
 
-  const safeBias = Number.isFinite(centerBias) ? centerBias : 0;
-  const towardCenter = 240 * safeBias;
-
-  const [ready, setReady] = useState(false);
-  const lastSrcRef = useRef<string | null>(null);
-
-  const style: React.CSSProperties = {
-    position: "absolute",
-    bottom: 0,
-    width: `${widthPct}%`,
-    maxWidth: 800,
-    pointerEvents: "none",
-    zIndex: 2,
-    display: "flex",
-    justifyContent: side === "left" ? "flex-start" : "flex-end",
-    ...(side === "left" ? { left: towardCenter } : { right: towardCenter }),
-    transform: `translateY(${y}px) scale(${scale})`,
-    transformOrigin: side === "left" ? "bottom left" : "bottom right",
-  };
-
-  const baseShadow = "drop-shadow(0 12px 22px rgba(0,0,0,0.40))";
-  const speakGlow = "drop-shadow(0 0 16px rgba(255,255,255,0.35))";
-
   useEffect(() => {
-    if (!src) return;
+    if (!targetSrc) return;
+    if (targetSrc === shownSrc) return;
 
-    if (lastSrcRef.current !== src) {
-      lastSrcRef.current = src;
-      setReady(false);
-    }
+    const reqId = ++reqIdRef.current;
+    setFrontReady(false);
 
     let cancelled = false;
-
     const img = new Image();
-    img.src = src;
+    img.decoding = "async";
+    img.src = targetSrc;
 
-    const p = (img as any).decode ? (img as any).decode() : Promise.resolve();
+    const done = async () => {
+      try {
+        if ("decode" in img) await (img as any).decode();
+      } catch {}
+      if (cancelled) return;
+      if (reqIdRef.current !== reqId) return;
 
-    p.then(() => {
+      setFrontSrc(targetSrc);
+      requestAnimationFrame(() => setFrontReady(true));
+
+      window.setTimeout(() => {
+        if (cancelled) return;
+        if (reqIdRef.current !== reqId) return;
+        setShownSrc(targetSrc);
+        setFrontSrc(null);
+        setFrontReady(false);
+      }, 140);
+    };
+
+    img.onload = () => void done();
+    img.onerror = () => {
       if (cancelled) return;
-      setReady(true);
-    }).catch(() => {
-      if (cancelled) return;
-      setReady(true);
-    });
+      if (reqIdRef.current !== reqId) return;
+
+      console.error("[Portrait] img load failed:", who, targetSrc);
+      if (srcIndex + 1 < candidates.length) setSrcIndex(v => v + 1);
+      // ✅ 最後まで失敗しても shownSrc は消さない
+    };
 
     return () => {
       cancelled = true;
     };
-  }, [src]);
+  }, [targetSrc, shownSrc, who, srcIndex, candidates.length]);
+
+  const safeBias = Number.isFinite(centerBias) ? centerBias : 0;
+  const towardCenter = 240 * safeBias;
+
+  const baseShadow = "drop-shadow(0 12px 22px rgba(0,0,0,0.40))";
+  const speakGlow = "drop-shadow(0 0 16px rgba(255,255,255,0.35))";
 
   const filter = dimEnabled
     ? isSpeaking
@@ -128,35 +142,70 @@ function Portrait({
       : `${baseShadow} brightness(0.60) saturate(0.40)`
     : baseShadow;
 
+  // ✅ ここが重要：コンテナは“位置だけ”担当。画像は bottom アンカーで揺らさない
+  const style: React.CSSProperties = {
+    position: "absolute",
+    bottom: 0,
+    width: `${widthPct}%`,
+    maxWidth: 800,
+    pointerEvents: "none",
+    zIndex: 2,
+
+    ...(side === "left" ? { left: towardCenter } : { right: towardCenter }),
+    transform: `translateY(${y}px) scale(${scale})`,
+    transformOrigin: side === "left" ? "bottom left" : "bottom right",
+  };
+
+  // ✅ “足元固定”のための内側ラッパ（relative）
+  const inner: React.CSSProperties = {
+    position: "relative",
+    width: "100%",
+    // 高さは auto（今まで通り）。ここを固定すると leftY/scale の見た目がズレる
+  };
+
+  // ✅ img は absolute bottom:0 で固定。height:auto で従来の基準を維持
+  const imgStyle: React.CSSProperties = {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+
+    width: "100%",
+    height: "auto",
+    display: "block",
+
+    userSelect: "none",
+    pointerEvents: "none",
+    willChange: "opacity, filter, transform",
+    filter,
+    animation: blink ? "blink 120ms steps(2,end) infinite" : undefined,
+    transform: "translateZ(0)",
+  };
+
   return (
     <div style={style}>
-      <img
-        src={src}
-        alt={who}
-        onError={() => {
-          console.error("[Portrait] img load failed:", who, src);
+      <div style={inner}>
+        {shownSrc && (
+          <img
+            src={shownSrc}
+            alt={who}
+            draggable={false}
+            style={{ ...imgStyle, opacity: 1 }}
+          />
+        )}
 
-          // ★次候補へ（最後までダメなら消す）
-          if (srcIndex + 1 < candidates.length) {
-            setSrcIndex((v) => v + 1);
-            return;
-          }
-
-          // 最後まで失敗：この立ち絵は諦める
-          // （display:none はこの時だけ）
-          // ※ ready は触らなくてOK
-        }}
-        style={{
-          width: "100%",
-          height: "auto",
-          objectFit: "contain",
-          filter,
-          opacity: ready ? 1 : 0,
-          transition: "opacity 120ms ease, filter 180ms ease",
-          willChange: "opacity, filter, transform",
-          animation: blink ? "blink 120ms steps(2,end) infinite" : undefined,
-        }}
-      />
+        {frontSrc && (
+          <img
+            src={frontSrc}
+            alt={who}
+            draggable={false}
+            style={{
+              ...imgStyle,
+              opacity: frontReady ? 1 : 0,
+              transition: "opacity 120ms ease",
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -397,7 +446,7 @@ export function StoryPlayer(props: {
   onJumpStory?: (to: "WEEK1" | "WEEK2", nodeId: string, opts?: StoryJumpOptions) => void;
 }) {
   const active = props.active !== false; 
-  const bgmRef = React.useRef<HTMLAudioElement | null>(null);
+  const bgmRef = GLOBAL_BGM_REF;
 
     type StoryLogItem = {
     t: number;
@@ -437,32 +486,35 @@ const runEffectsNow = (node?: StoryNode) => {
   for (const ef of effects) {
     switch (ef.type) {
       case "PLAY_BGM": {
-        const src = BGM_MAP[ef.key];
-        if (!src) { console.warn("[BGM] unknown key:", ef.key); break; }
+  const src = BGM_MAP[ef.key];
+  if (!src) { console.warn("[BGM] unknown key:", ef.key); break; }
 
-        // 既存停止
-        if (bgmRef.current) {
-          bgmRef.current.pause();
-          bgmRef.current = null;
-        }
-
-        const audio = new Audio(src);
-        audio.loop = true;
-        audio.volume = 0.6;
-
-        // iOS対策も一応（Chromeでも害なし）
-        (audio as any).playsInline = true;
-
-        audio.play().catch(err => console.warn("[BGM] play failed:", err));
-        bgmRef.current = audio;
-        break;
-      }
-
-      case "STOP_BGM": {
+  // ✅ 既存BGMを確実に殺す（currentTimeも戻す）
   if (bgmRef.current) {
     try {
       bgmRef.current.pause();
       bgmRef.current.currentTime = 0;
+      bgmRef.current.src = ""; // 任意：デコード解放保険
+    } catch {}
+    bgmRef.current = null;
+  }
+
+  const audio = new Audio(src);
+  audio.loop = true;
+  audio.volume = 0.6;
+  (audio as any).playsInline = true;
+
+  audio.play().catch(err => console.warn("[BGM] play failed:", err));
+  bgmRef.current = audio;
+  break;
+}
+
+case "STOP_BGM": {
+  if (bgmRef.current) {
+    try {
+      bgmRef.current.pause();
+      bgmRef.current.currentTime = 0;
+      bgmRef.current.src = ""; // 任意：保険
     } catch (e) {
       console.warn("[BGM] STOP_BGM failed:", e);
     }

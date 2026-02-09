@@ -59,7 +59,7 @@ const ESBL_UI_TARGET_IDS = new Set<string>([
 const ABX_SENSITIVITY_XLSX = withBase("help/abx_sensitivity.xlsx");
 const INFECTION_ORGANS_XLSX = withBase("help/infection_organs.xlsx");
 
-// ★ チュートリアル画像（例: tutorial1〜7）
+// ★ チュートリアル画像（例: tutorial1〜12）
 const TUTORIAL_IMGS = [
   withBase("help/tutorial1.webp"),
   withBase("help/tutorial2.webp"),
@@ -68,6 +68,11 @@ const TUTORIAL_IMGS = [
   withBase("help/tutorial5.webp"),
   withBase("help/tutorial6.webp"),
   withBase("help/tutorial7.webp"),
+  withBase("help/tutorial8.webp"),
+  withBase("help/tutorial9.webp"),
+  withBase("help/tutorial10.webp"),
+  withBase("help/tutorial11.webp"),
+  withBase("help/tutorial12.webp"),
 ];
 
 const BGM_BATTLE = withBase("bgm/battle.mp3");
@@ -109,7 +114,6 @@ const ModalBase: React.FC<{
   onClose: () => void;
   maxW?: string;
   children: React.ReactNode;
-  // ★ 追加
   panelClassName?: string;
   backdropClassName?: string;
 }> = ({
@@ -121,27 +125,33 @@ const ModalBase: React.FC<{
   backdropClassName,
 }) => {
   if (!open) return null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    // ✅ 外枠を「縦スクロール可」にする（見切れ救済の本丸）
+    <div className="fixed inset-0 z-50 overflow-y-auto">
       {/* 背景（デフォルトは黒半透明） */}
       <div
         className={`absolute inset-0 ${backdropClassName ?? "bg-black/40"}`}
         onClick={onClose}
       />
-      <div
-        className={
-          `relative w-[92vw] ${maxW} max-h-[90vh] overflow-auto rounded-2xl shadow-xl p-4 ` +
-          (panelClassName ?? "bg-white")
-        }
-      >
-        <button
-          onClick={onClose}
-          className="absolute right-2 top-2 rounded-full w-8 h-8 grid place-content-center bg-slate-100 hover:bg-slate-200"
-          aria-label="Close"
+
+      {/* ✅ 中央寄せをやめて、上寄せ + 余白。これで下が切れてもスクロールで到達できる */}
+      <div className="min-h-full flex items-start justify-center p-4 py-8">
+        <div
+          className={
+            `relative w-[92vw] ${maxW} max-h-[90vh] overflow-auto rounded-2xl shadow-xl p-4 ` +
+            (panelClassName ?? "bg-white")
+          }
         >
-          ×
-        </button>
-        {children}
+          <button
+            onClick={onClose}
+            className="absolute right-2 top-2 rounded-full w-8 h-8 grid place-content-center bg-slate-100 hover:bg-slate-200"
+            aria-label="Close"
+          >
+            ×
+          </button>
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -313,13 +323,43 @@ const CardZoomModal: React.FC<{
 }> = ({ open, card, canActivate = false, onActivate, onClose }) => {
   if (!open || !card) return null;
 
-  return (
-    <ModalBase open={open} onClose={onClose} maxW="max-w-xl">
-      <div className="w-full flex flex-col items-center justify-center gap-4">
-        {/* ★ 画像はただ表示するだけ（クリックで発動しない） */}
-        <CardThumb card={card} size={450} faceDown={false} />
+  const src = withBase(cardImagePathByType(card));
 
-        {/* ★ 発動ボタン（必要なときだけ表示） */}
+  return (
+    <ModalBase
+      open={open}
+      onClose={onClose}
+      maxW="max-w-xl"
+      // ✅ overflow-hidden を消す（ModalBase標準の overflow-auto を生かす）
+      panelClassName="bg-white"
+    >
+      {/* ✅ モーダル内のレイアウトを「上=画像 / 下=ボタン」で固定 */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 12,
+        }}
+      >
+        {/* ✅ ここが本命：画像は “モーダル90vh − (ボタン+余白)” に必ず収める */}
+        <img
+          src={src}
+          alt={card?.name ?? "card"}
+          style={{
+            maxHeight: "calc(90vh - 160px)", // ★ボタン領域を見込んで引く（確実に見える）
+            maxWidth: "calc(92vw - 32px)",   // ★ModalBaseの左右padding分を引く
+            width: "auto",
+            height: "auto",
+            objectFit: "contain",
+            display: "block",
+            borderRadius: 12,
+          }}
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
+          }}
+        />
+
         {onActivate && (
           <button
             type="button"
@@ -516,7 +556,11 @@ const renderOrganButtons = (
   };
 
   return (
-    <ModalBase open={open} onClose={onClose}>
+    <ModalBase
+  open={open}
+  onClose={onClose}
+  panelClassName="bg-white overflow-hidden"
+>
       <div className="grid md:grid-cols-[1fr_1.2fr] gap-4 items-start">
         <div>
           <CardThumb card={card} size={300} />
@@ -1550,12 +1594,13 @@ const organsForModal: Organ[] = useMemo(() => {
   }, [infectedRows, ghostInfection]);
 
     const activateFacedownFromModal = (index: number) => {
-    const c = uiFacedown[index];
-    if (!c) return;
+  const c = uiFacedown[index];
+  if (!c) return;
 
-    setFacedownOpen(false);
-    activateABX(index);
-  };
+  setZoomInfo(null);        // ★ 追加：拡大モーダルを閉じる
+  setFacedownOpen(false);  // 伏せ一覧も閉じる
+  activateABX(index);
+};
 
   // ===== フラッシュ用：ゲーム内の全カードプール（現/前フレーム） =====
 const collectAllCards = (g: any): Card[] => {
@@ -1761,7 +1806,7 @@ if (
     by: undefined,
     source: "log",
     key: `log:${game.log?.length ?? 0}:${latestLog}`,
-    durationMs: 2000,
+    durationMs: 1500,
   });
 }, [latestLog]);
 
@@ -1981,7 +2026,7 @@ useEffect(() => {
       by: undefined,
       source: "log",
       key: `log:abxEffect:${prevLen + idx}:${log}`,
-      durationMs: 2000,
+      durationMs: 1500,
       label: "ABX効果",
     });
   });
@@ -2512,7 +2557,7 @@ useEffect(() => {
     by: (fx.abx as any).by,
     source: "fx",
     key: `fx:abx:${abxTs}:${abxName}`,
-    durationMs: 2300,
+    durationMs: 1500,
     label: "ABX効果",
   });
 }, [fx?.abx?.ts]);

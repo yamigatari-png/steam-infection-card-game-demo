@@ -1131,6 +1131,7 @@ w1_end_title_001: {
         "「おお！ やってくれるか！」",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40},
+      effects: [{ type: "PLAY_BGM", key: "BGM03" },],
     },
     "w1_after_b1_0060:GOTO": { id: "w1_after_b1_0060:GOTO", kind: "GOTO", goto: "w1_after_b1_0065" },
 
@@ -1261,7 +1262,7 @@ w1_end_title_001: {
       id: "ww1_town_001",
       kind: "EFFECT",
       ui: { bg: "TOWN" , right: "元兵士１", centerRight: 1.0, rightScale: 2.5, rightY: -3, rightWidthPct: 17,},
-      effects: [{ type: "FADE_IN", ms: 900 }, { type: "PLAY_SE", key: "SE05_MONSTER" },{ type: "WAIT", ms: 1200 }],
+      effects: [{ type: "FADE_IN", ms: 800 }, { type: "PLAY_SE", key: "SE05_MONSTER" },{ type: "WAIT", ms: 2000 }],
       goto: "w1_town_002",
     },
     
@@ -1717,7 +1718,7 @@ w1_castle_out_monster_001: {
     left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40,
     right: "元兵士２", centerRight: 0.1, rightScale: 1.0, rightY: -15, rightWidthPct: 40,
   },
-  effects: [{ type: "PLAY_SE", key: "SE05_MONSTER" },{ type: "WAIT", ms: 1200 }], 
+  effects: [{ type: "PLAY_SE", key: "SE05_MONSTER" },{ type: "WAIT", ms: 1500 }], 
       goto: "w1_castle_out_monster_002",
     },
 
@@ -2055,7 +2056,7 @@ w1_rescue_001: {
     rightY: -10,
     rightWidthPct: 42,
   },
-      effects: [{ type: "PLAY_BGM", key: "BGM04" },{ type: "PLAY_SE", key: "SE05_MONSTER" },{ type: "WAIT", ms: 1200 }],
+      effects: [{ type: "PLAY_BGM", key: "BGM04" },{ type: "PLAY_SE", key: "SE05_MONSTER" },{ type: "WAIT", ms: 1500 }],
       goto: "w1_rescue_002",
     },
 
@@ -2292,7 +2293,7 @@ w1_forest_monster_001: {
   id: "w1_forest_monster_001",
   kind: "EFFECT",
   ui: { bg: "FOREST", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "元僧侶", centerRight: 0.1, rightY: -10, rightWidthPct: 42 },
-  effects: [{ type: "PLAY_SE", key: "SE05_MONSTER" },{ type: "WAIT", ms: 1200 }],
+  effects: [{ type: "PLAY_SE", key: "SE05_MONSTER" },{ type: "WAIT", ms: 1500 }],
   goto: "w1_forest_005",
 },
 
@@ -2464,7 +2465,7 @@ w1_cavefront_monster_001: {
       id: "w1_cavefront_monster_001",
       kind: "EFFECT",
       ui: { bg: "FOREST_CAVE", right: "元盗賊", centerRight: 0.2, rightScale: 1.0, rightY: -10, rightWidthPct: 40, left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40 },
-      effects: [{ type: "PLAY_SE", key: "SE05_MONSTER" },{ type: "WAIT", ms: 1200 }],
+      effects: [{ type: "PLAY_SE", key: "SE05_MONSTER" },{ type: "WAIT", ms: 1500 }],
       goto: "w1_cavefront_007",
     },
 
@@ -2649,7 +2650,7 @@ w1_flower_002: {
   id: "w1_flower_002",
   kind: "LINE",
   convo: "flower",
-  speaker: "女A",
+  speaker: "女A左",
   text: "「え？ 花の冠？」",
   ui: { bg: "FOREST_CAVE",left: "女A左", centerLeft: 0.1, leftScale: 1.0, leftY: -10, leftWidthPct: 42, right: "子供花", centerRight: 0.35, rightScale: 1.0, rightY: -70, rightWidthPct: 30},
 },
@@ -2679,7 +2680,7 @@ w1_flower_004: {
   id: "w1_flower_004",
   kind: "LINE",
   convo: "flower",
-  speaker: "女A",
+  speaker: "女A左",
   text: "「……もう……こんなことされたら怒れないじゃない……」",
   ui: { bg: "FOREST_CAVE",left: "女A左", centerLeft: 0.1, leftScale: 1.0, leftY: -10, leftWidthPct: 42, right: "子供花", centerRight: 0.35, rightScale: 1.0, rightY: -70, rightWidthPct: 30},
 },
@@ -2830,10 +2831,7 @@ w1_to_port_001: {
 //  橋（壊れてる）
 w1_bridge_001: {
   id: "w1_bridge_001",
-  kind: "LINE",
-  convo: "bridge",
-  speaker: "ナレーション",
-  text: "",
+  kind: "EFFECT",
   ui: {
     bg: "BRIDGE_BROKEN",
     left: "てべ猫",
@@ -2846,9 +2844,10 @@ w1_bridge_001: {
     { type: "PLAY_BGM", key: "BGM01" },
     { type: "PLAY_SE", key: "SE30_RIVER" }, 
     { type: "FADE_IN", ms: 700 },
+    { type: "WAIT", ms: 1000 },
   ],
+  goto: "w1_bridge_002",
 },
-"w1_bridge_001:GOTO": { id: "w1_bridge_001:GOTO", kind: "GOTO", goto: "w1_bridge_002" },
 
 w1_bridge_002: {
   id: "w1_bridge_002",
@@ -3646,7 +3645,7 @@ w1_bridge_monster_008: {
   convo: "bridge_monster",
   speaker: "鍛冶師",
   text: "「橋がモンスター化してんだよ。きっと魔素の淀みがひどいんだな」",
-  ui: { bg: "BRIDGE_BROKEN", left: "てべ猫慌て", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
+  ui: { bg: "BRIDGE_BROKEN", left: "鍛冶師", centerLeft: 0.1, leftScale: 1.0, leftY: -10, leftWidthPct: 36, 
     right: "橋のモンスター", centerRight: 0.3, rightY: -5, rightWidthPct: 43 },
 },
 "w1_bridge_monster_008:GOTO": { id: "w1_bridge_monster_008:GOTO", kind: "GOTO", goto: "w1_bridge_monster_009" },
@@ -4039,13 +4038,13 @@ w1_desert_worm_001: {
     right: "ワーム",
     centerRight: 0.2,
     rightScale: 1.0,
-    rightY: -5,
-    rightWidthPct: 45,
+    rightY: 0,
+    rightWidthPct: 47,
   },
   effects: [
     { type: "PLAY_SE", key: "SE09_GOGOGO" }, 
     { type: "PLAY_BGM", key: "BGM04" },
-    { type: "WAIT", ms: 1200 },
+    { type: "WAIT", ms: 1500 },
   ],
   goto: "w1_desert_worm_002",
 },
@@ -4056,7 +4055,7 @@ w1_desert_worm_002: {
   convo: "desert_worm",
   speaker: "ナレーション",
   text: "ホントに出たーーー！",
-  ui: { bg: "DESERT", left: "てべ猫驚き", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "ワーム", centerRight: 0.2, rightY: -5, rightWidthPct: 45 },
+  ui: { bg: "DESERT", left: "てべ猫驚き", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "ワーム", centerRight: 0.2, rightY: 0, rightWidthPct: 47 },
 },
 "w1_desert_worm_002:GOTO": { id: "w1_desert_worm_002:GOTO", kind: "GOTO", goto: "w1_desert_worm_003" },
 
@@ -4097,7 +4096,7 @@ w1_desert_worm_005: {
     centerRight: 0.2,
     rightScale: 1.0,
     rightY: -10,
-    rightWidthPct: 40,
+    rightWidthPct: 38,
   },
 },
 "w1_desert_worm_005:GOTO": { id: "w1_desert_worm_005:GOTO", kind: "GOTO", goto: "w1_prebattle_012" },
@@ -4148,7 +4147,7 @@ w1_after_b12_001: {
     centerRight: 0.2,
     rightScale: 1.0,
     rightY: -10,
-    rightWidthPct: 40,
+    rightWidthPct: 38,
   },
   effects: [{ type: "PLAY_BGM", key: "BGM17" }, { type: "FADE_IN", ms: 400 }],
 },
@@ -4160,7 +4159,7 @@ w1_after_b12_002: {
   convo: "after_b12",
   speaker: "商人",
   text: "「君達は冒険者？」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_002:GOTO": { id: "w1_after_b12_002:GOTO", kind: "GOTO", goto: "w1_after_b12_0025" },
 
@@ -4170,7 +4169,7 @@ w1_after_b12_0025: {
   convo: "after_b12",
   speaker: "てべ猫",
   text: "「ボクはてべ猫。こっちは勇者イッチだよ。\n魔王を倒しに行く旅の途中なんだ」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_0025:GOTO": { id: "w1_after_b12_0025:GOTO", kind: "GOTO", goto: "w1_after_b12_003" },
 
@@ -4180,7 +4179,7 @@ w1_after_b12_003: {
   convo: "after_b12",
   speaker: "商人",
   text: "「勇者か。城で召喚の儀がなされたと聞いたが、よもやこんな所で出会うとは。\nということは、港町から船に乗るのだな？」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_003:GOTO": { id: "w1_after_b12_003:GOTO", kind: "GOTO", goto: "w1_after_b12_004" },
 
@@ -4190,7 +4189,7 @@ w1_after_b12_004: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "そうみたいです",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_004:GOTO": { id: "w1_after_b12_004:GOTO", kind: "GOTO", goto: "w1_after_b12_005" },
 
@@ -4200,7 +4199,7 @@ w1_after_b12_005: {
   convo: "after_b12",
   speaker: "商人",
   text: "「最近、海にもモンスターが出たせいで船賃が上がってるらしいぞ」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_005:GOTO": { id: "w1_after_b12_005:GOTO", kind: "GOTO", goto: "w1_after_b12_006" },
 
@@ -4210,7 +4209,7 @@ w1_after_b12_006: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "え、お金、必要なんですか？",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_006:GOTO": { id: "w1_after_b12_006:GOTO", kind: "GOTO", goto: "w1_after_b12_007" },
 
@@ -4220,7 +4219,7 @@ w1_after_b12_007: {
   convo: "after_b12",
   speaker: "てべ猫",
   text: "「当たり前じゃん。タダで船乗せろって非常識でしょ」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_007:GOTO": { id: "w1_after_b12_007:GOTO", kind: "GOTO", goto: "w1_after_b12_008" },
 
@@ -4230,7 +4229,7 @@ w1_after_b12_008: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "てべ猫。お前、金持ってるんだよな？",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_008:GOTO": { id: "w1_after_b12_008:GOTO", kind: "GOTO", goto: "w1_after_b12_009" },
 
@@ -4240,7 +4239,7 @@ w1_after_b12_009: {
   convo: "after_b12",
   speaker: "てべ猫",
   text: "「ないよ？」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_009:GOTO": { id: "w1_after_b12_009:GOTO", kind: "GOTO", goto: "w1_after_b12_010" },
 
@@ -4250,7 +4249,7 @@ w1_after_b12_010: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "え、じゃあどうすんだよ！？ 船乗れないじゃん！",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_010:GOTO": { id: "w1_after_b12_010:GOTO", kind: "GOTO", goto: "w1_after_b12_011" },
 
@@ -4260,7 +4259,7 @@ w1_after_b12_011: {
   convo: "after_b12",
   speaker: "てべ猫呆れ",
   text: "「知らないよ。猫とお金は相性良くないって昔から言うじゃん」",
-  ui: { bg: "DESERT", left: "てべ猫呆れ", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫呆れ", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_after_b12_011:GOTO": { id: "w1_after_b12_011:GOTO", kind: "GOTO", goto: "w1_after_b12_012" },
 
@@ -4270,7 +4269,7 @@ w1_after_b12_012: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "このヤロ！",
-  ui: { bg: "DESERT", left: "てべ猫呆れ", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫呆れ", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_012:GOTO": { id: "w1_after_b12_012:GOTO", kind: "GOTO", goto: "w1_after_b12_013" },
 
@@ -4280,7 +4279,7 @@ w1_after_b12_013: {
   convo: "after_b12",
   speaker: "商人",
   text: "「ご両人、ちょっといいかな？」",
-  ui: { bg: "DESERT", left: "てべ猫呆れ", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫呆れ", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_013:GOTO": { id: "w1_after_b12_013:GOTO", kind: "GOTO", goto: "w1_after_b12_0135" },
 
@@ -4290,7 +4289,7 @@ w1_after_b12_0135: {
   convo: "after_b12",
   speaker: "商人",
   text: "「実は私も商いのために港町へ行くのだが、もし良ければ護衛を頼めないか？\nもちろん船賃以上の報酬を出す」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_0135:GOTO": { id: "w1_after_b12_0135:GOTO", kind: "GOTO", goto: "w1_after_b12_014" },
 
@@ -4300,7 +4299,7 @@ w1_after_b12_014: {
   convo: "after_b12",
   speaker: "てべ猫喜び",
   text: "「これは渡りに船だね、イッチ！」",
-  ui: { bg: "DESERT", left: "てべ猫喜び", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫喜び", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_after_b12_014:GOTO": { id: "w1_after_b12_014:GOTO", kind: "GOTO", goto: "w1_after_b12_015" },
 
@@ -4310,7 +4309,7 @@ w1_after_b12_015: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "確かに願ってもない。じゃあ町まで一緒に行きましょう！",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_015:GOTO": { id: "w1_after_b12_015:GOTO", kind: "GOTO", goto: "w1_after_b12_016" },
 
@@ -4320,14 +4319,14 @@ w1_after_b12_016: {
   convo: "after_b12",
   speaker: "商人",
   text: "「おお、やってくれるか。じゃあさっそくで悪いのだが……」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b12_016:GOTO": { id: "w1_after_b12_016:GOTO", kind: "GOTO", goto: "w1_after_b12_017" },
 
 w1_after_b12_017: {
   id: "w1_after_b12_017",
   kind: "EFFECT",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "元砂漠の賞金稼ぎ", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "元砂漠の賞金稼ぎ", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
   effects: [{ type: "PLAY_SE", key: "SE05_MONSTER" },{ type: "WAIT", ms: 1000 }],
   goto: "w1_after_b12_018",
 },
@@ -4338,7 +4337,7 @@ w1_after_b12_018: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "え？",
-  ui: { bg: "DESERT", left: "てべ猫呆れ3", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "元砂漠の賞金稼ぎ", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫呆れ3", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "元砂漠の賞金稼ぎ", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_after_b12_018:GOTO": { id: "w1_after_b12_018:GOTO", kind: "GOTO", goto: "w1_prebattle_013" },
 
@@ -4377,7 +4376,7 @@ w1_after_b13_001: {
   convo: "after_b13",
   speaker: "商人",
   text: "「いやー助かる助かる。砂漠のモンスターは手強くてな」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
   effects: [{ type: "PLAY_BGM", key: "BGM17" }, { type: "FADE_IN", ms: 400 }],
 },
 "w1_after_b13_001:GOTO": { id: "w1_after_b13_001:GOTO", kind: "GOTO", goto: "w1_after_b13_002" },
@@ -4388,7 +4387,7 @@ w1_after_b13_002: {
   convo: "after_b13",
   speaker: "ナレーション",
   text: "港町には何の目的で？",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b13_002:GOTO": { id: "w1_after_b13_002:GOTO", kind: "GOTO", goto: "w1_after_b13_003" },
 
@@ -4398,7 +4397,7 @@ w1_after_b13_003: {
   convo: "after_b13",
   speaker: "商人",
   text: "「決まっているだろ。商人が行くところには商売がある」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b13_003:GOTO": { id: "w1_after_b13_003:GOTO", kind: "GOTO", goto: "w1_after_b13_004" },
 
@@ -4408,7 +4407,7 @@ w1_after_b13_004: {
   convo: "after_b13",
   speaker: "ナレーション",
   text: "危ない目に遭いながら、すごいですね",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_after_b13_004:GOTO": { id: "w1_after_b13_004:GOTO", kind: "GOTO", goto: "w1_after_b13_005" },
 
@@ -4418,7 +4417,7 @@ w1_after_b13_005: {
   convo: "after_b13",
   speaker: "商人",
   text: "「そりゃそうだ。危険ってことは、儲かるってことだからな。\nファッファッファ！」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b13_005:GOTO": { id: "w1_after_b13_005:GOTO", kind: "GOTO", goto: "w1_after_b13_006" },
 
@@ -4428,7 +4427,7 @@ w1_after_b13_006: {
   convo: "after_b13",
   speaker: "ナレーション",
   text: "（そういうことか……）",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_after_b13_006:GOTO": { id: "w1_after_b13_006:GOTO", kind: "GOTO", goto: "w1_after_b13_007" },
 
@@ -4438,7 +4437,7 @@ w1_after_b13_007: {
   convo: "after_b13",
   speaker: "てべ猫",
   text: "「あ、港町が見えてきたよ」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_after_b13_007:GOTO": { id: "w1_after_b13_007:GOTO", kind: "GOTO", goto: "w1_after_b13_008" },
 
@@ -4448,7 +4447,7 @@ w1_after_b13_008: {
   convo: "after_b13",
   speaker: "ナレーション",
   text: "やっと着いた。でも、あそこのモンスターは避けて通れなそうだな",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_after_b13_008:GOTO": { id: "w1_after_b13_008:GOTO", kind: "GOTO", goto: "w1_after_b13_009" },
 
@@ -4458,7 +4457,7 @@ w1_after_b13_009: {
   convo: "after_b13",
   speaker: "ナレーション",
   text: "",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "元砂漠の民", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "元砂漠の民", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
   effects: [{ type: "PLAY_SE", key: "SE05_MONSTER" }],
 },
 "w1_after_b13_009:GOTO": { id: "w1_after_b13_009:GOTO", kind: "GOTO", goto: "w1_after_b13_010" },
@@ -4469,7 +4468,7 @@ w1_after_b13_010: {
   convo: "after_b13",
   speaker: "てべ猫",
   text: "「イッチ、不意打ちでやっつけちゃおうよ」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "元砂漠の民", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "元砂漠の民", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_after_b13_010:GOTO": { id: "w1_after_b13_010:GOTO", kind: "GOTO", goto: "w1_after_b13_011" },
 
@@ -4479,7 +4478,7 @@ w1_after_b13_011: {
   convo: "after_b13",
   speaker: "商人",
   text: "「じゃあ、足手まといのわしは、一足先に町へ行っているぞ！」",
-  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "DESERT", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_after_b13_011:GOTO": { id: "w1_after_b13_011:GOTO", kind: "GOTO", goto: "w1_after_b13_012" },
 
@@ -4539,7 +4538,7 @@ w1_porttown_street_001: {
   convo: "porttown",
   speaker: "商人",
   text: "「ファッファッファ」",
-  ui: { bg: "PORT_TOWN_STREET", right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "PORT_TOWN_STREET", right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
   effects: [{ type: "PLAY_BGM", key: "BGM01" }, { type: "FADE_IN", ms: 1000 }],
 },
 "w1_porttown_street_001:GOTO": { id: "w1_porttown_street_001:GOTO", kind: "GOTO", goto: "w1_porttown_street_002" },
@@ -4550,7 +4549,7 @@ w1_porttown_street_002: {
   convo: "porttown",
   speaker: "てべ猫怒り",
   text: "「あ、やっと見つけた！」",
-  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫怒り", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫怒り", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38 },
 },
 "w1_porttown_street_002:GOTO": { id: "w1_porttown_street_002:GOTO", kind: "GOTO", goto: "w1_porttown_street_004" },
 
@@ -4560,7 +4559,7 @@ w1_porttown_street_004: {
   convo: "porttown",
   speaker: "商人",
   text: "「おお、勇者殿とてべ猫殿。無事町へたどり着けたわ。礼を言うぞ」",
-  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫怒り", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫怒り", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_porttown_street_004:GOTO": { id: "w1_porttown_street_004:GOTO", kind: "GOTO", goto: "w1_porttown_street_005" },
 
@@ -4570,7 +4569,7 @@ w1_porttown_street_005: {
   convo: "porttown",
   speaker: "てべ猫怒り",
   text: "「先に自分だけ行っちゃうなんてヒドイよ」",
-  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫怒り", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫怒り", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_porttown_street_005:GOTO": { id: "w1_porttown_street_005:GOTO", kind: "GOTO", goto: "w1_porttown_street_006" },
 
@@ -4580,7 +4579,7 @@ w1_porttown_street_006: {
   convo: "porttown",
   speaker: "商人",
   text: "「すまんすまん。その分、報酬に色つけといたぞ」",
-  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫怒り", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫怒り", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_porttown_street_006:GOTO": { id: "w1_porttown_street_006:GOTO", kind: "GOTO", goto: "w1_money_shot_001" },
 
@@ -4589,7 +4588,7 @@ w1_money_shot_001: {
   kind: "LINE",
   convo: "money",
   speaker: "ナレーション",
-  text: "",
+  text: "－報酬を受け取った－",
   ui: { bg: "MONEY_IN_PALM" },
   effects: [{ type: "PLAY_SE", key: "SE25_COINS" }], 
 },
@@ -4601,7 +4600,7 @@ w1_porttown_street_007: {
   convo: "porttown",
   speaker: "てべ猫呆れ",
   text: "「んー……じゃあまぁいっか」",
-  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫呆れ", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫呆れ", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_porttown_street_007:GOTO": { id: "w1_porttown_street_007:GOTO", kind: "GOTO", goto: "w1_porttown_street_008" },
 
@@ -4611,7 +4610,7 @@ w1_porttown_street_008: {
   convo: "porttown",
   speaker: "ナレーション",
   text: "お前も現金なヤツだな",
-  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫呆れ", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫呆れ", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_porttown_street_008:GOTO": { id: "w1_porttown_street_008:GOTO", kind: "GOTO", goto: "w1_porttown_street_009" },
 
@@ -4621,7 +4620,7 @@ w1_porttown_street_009: {
   convo: "porttown",
   speaker: "商人",
   text: "「また縁があったらよろしくな、勇者殿。ファッファッファ」",
-  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 40 },
+  ui: { bg: "PORT_TOWN_STREET", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "商人", centerRight: 0.2, rightY: -10, rightWidthPct: 38},
 },
 "w1_porttown_street_009:GOTO": { id: "w1_porttown_street_009:GOTO", kind: "GOTO", goto: "w1_porttown_street_010" },
 
