@@ -329,6 +329,41 @@ const CardThumb: React.FC<{
   );
 };
 
+// ==============================
+// ✅ スマホ横でも「実表示サイズ」を取る（100vhズレ対策）
+// ==============================
+function useVisualViewportSize() {
+  const [size, setSize] = React.useState(() => {
+    const vv = window.visualViewport;
+    return {
+      vw: vv?.width ?? window.innerWidth,
+      vh: vv?.height ?? window.innerHeight,
+    };
+  });
+
+  React.useEffect(() => {
+    const vv = window.visualViewport;
+
+    const onResize = () => {
+      setSize({
+        vw: vv?.width ?? window.innerWidth,
+        vh: vv?.height ?? window.innerHeight,
+      });
+    };
+
+    onResize();
+    vv?.addEventListener("resize", onResize);
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      vv?.removeEventListener("resize", onResize);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  return size;
+}
+
 const CardZoomModal: React.FC<{
   open: boolean;
   card: Card | null;
@@ -340,8 +375,25 @@ const CardZoomModal: React.FC<{
 
   const src = withBase(cardImagePathByType(card));
 
-  // 🔥 フラッシュと同じサイズ基準
-  const BASE_SIZE = 400;
+  // ✅ “実表示”の幅・高さ（スマホ横のvhズレ対策）
+  const { vw, vh } = useVisualViewportSize();
+
+  // ✅ 上下の安全マージン（×ボタン＋下ボタン分）
+  //   ここは「絶対に見切れない」ために余裕を取る
+  const TOP_PAD = 56; // ×ボタン周り
+  const BOTTOM_PAD = canActivate ? 120 : 56; // 発動ボタンがある時は多め
+  const SIDE_PAD = 12;
+
+  // ✅ カード画像の最大高さ（これを超えない）
+  const maxImgH = Math.max(120, Math.floor(vh - TOP_PAD - BOTTOM_PAD));
+  // ✅ カードは縦長（1 : 1.45）なので、高さ基準で幅を算出
+  const maxImgWByH = Math.floor(maxImgH / 1.45);
+
+  // ✅ 横幅にも上限（左右セーフ）
+  const maxImgW = Math.max(
+    120,
+    Math.min(Math.floor(vw - SIDE_PAD * 2), maxImgWByH)
+  );
 
   return (
     <div
@@ -350,22 +402,32 @@ const CardZoomModal: React.FC<{
         position: "fixed",
         inset: 0,
         zIndex: 999999,
-        background: "rgba(0,0,0,0.8)",
+        background: "rgba(0,0,0,0.86)",
+        // ✅ 100vh ではなく “dvh相当” で中央に寄せる
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 0,
+        // ✅ セーフエリア（iPhoneノッチ等）
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
+        paddingLeft: "env(safe-area-inset-left)",
+        paddingRight: "env(safe-area-inset-right)",
+        // ✅ 端末によってはタップでスクロールが発生するので抑止
+        overscrollBehavior: "none",
+        touchAction: "manipulation",
       }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: "100vw",
-          height: "100vh",
+          width: "100%",
+          height: "100%",
+          // ✅ “中身はスクロールさせない”。常に中央で完結
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
+          position: "relative",
         }}
       >
         {/* × */}
@@ -380,15 +442,16 @@ const CardZoomModal: React.FC<{
             height: 44,
             borderRadius: 12,
             border: "none",
-            background: "rgba(0,0,0,0.6)",
+            background: "rgba(0,0,0,0.55)",
             color: "#fff",
             fontSize: 22,
           }}
+          aria-label="Close"
         >
           ×
         </button>
 
-        {/* 🔥 画像 */}
+        {/* ✅ 画像：高さ基準で最大化（上下は絶対に切れない） */}
         <img
           src={src}
           alt={card.name}
@@ -396,21 +459,21 @@ const CardZoomModal: React.FC<{
             (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
           }}
           style={{
-            width: BASE_SIZE,
-            maxWidth: "95vw",
-            maxHeight: "85vh", // ← ここが超重要（上下絶対に切れない）
-            height: "auto",
+            width: maxImgW,
+            height: maxImgH,
             objectFit: "contain",
             borderRadius: 16,
+            // 余計なズレ防止
+            display: "block",
           }}
         />
 
-        {/* 下ボタン */}
+        {/* 下ボタン（ある時だけ） */}
         {canActivate && onActivate && (
           <button
             onClick={onActivate}
             style={{
-              marginTop: 20,
+              marginTop: 16,
               padding: "14px 20px",
               borderRadius: 12,
               fontWeight: 800,

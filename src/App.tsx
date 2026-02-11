@@ -2503,80 +2503,55 @@ function stopOpeningBgm() {
 }
 
 // ==============================
-// ★ BACKGROUND_STOP_BGM (HARDENED)
+// Ctrl+F: BACKGROUND_STOP_BGM
 // スマホで「他アプリへ移動 / 画面OFF / タブ裏 / PWAバックグラウンド」になったらBGM停止
 // ==============================
 useEffect(() => {
-  const stopAllBgm = (reason: string) => {
-    // デバッグしたいなら一旦これを見ろ（邪魔なら消してOK）
-    console.log("[Audio] stopAllBgm:", reason, {
-      hidden: document.hidden,
-      vis: document.visibilityState,
-    });
-
-    // あなたの既存関数だけ使う（重要）
+  const stopAllBgm = () => {
+    // ✅ 既存関数だけ使う（ここ以外は触らない）
     stopOpeningBgm();
     stopBgm();
   };
 
-  // ✅ 1) 標準：タブ裏 / 画面OFF
+  // 1) 標準：タブ裏 / 画面OFF
   const onVisibilityChange = () => {
     if (document.hidden || document.visibilityState !== "visible") {
-      stopAllBgm("visibilitychange");
+      stopAllBgm();
     }
   };
 
-  // ✅ 2) iOS系：webkit
+  // 2) iOS系：webkit（保険）
   const onWebkitVisibilityChange = () => {
-    // @ts-ignore
     const hidden = (document as any).webkitHidden;
-    // @ts-ignore
     const vis = (document as any).webkitVisibilityState;
     if (hidden || (vis && vis !== "visible")) {
-      stopAllBgm("webkitvisibilitychange");
+      stopAllBgm();
     }
   };
 
-  // ✅ 3) Page Lifecycle：PWA/Chrome系で効くことがある
-  const onFreeze = () => stopAllBgm("freeze"); // 背景に回る直前に飛ぶことがある
-  const onPageHide = () => stopAllBgm("pagehide"); // iOS保険
-  const onBeforeUnload = () => stopAllBgm("beforeunload"); // 念のため
+  // 3) iOS Safari / BFCache / PWA保険：裏へ回る時に来る
+  const onPageHide = () => stopAllBgm();
 
-  // ✅ 4) 音声系：OSが割り込んだ時
-  const onWindowBlur = () => stopAllBgm("blur");
+  // 4) 端末操作で別アプリへ：blur が入ることがある（保険）
+  const onWindowBlur = () => stopAllBgm();
 
-  // ✅ 5) iOS Safari：バックグラウンド/ロックで飛ぶことがある
-  // （window ではなく document の 'pause' が効く場合あり）
-  const onPause = () => stopAllBgm("pause");
+  // 5) Chrome系Page Lifecycle（効く環境だけ）
+  const onFreeze = () => stopAllBgm();
 
   document.addEventListener("visibilitychange", onVisibilityChange);
-  // @ts-ignore
-  document.addEventListener("webkitvisibilitychange", onWebkitVisibilityChange);
+  document.addEventListener("webkitvisibilitychange", onWebkitVisibilityChange as any);
 
   window.addEventListener("pagehide", onPageHide);
-  window.addEventListener("beforeunload", onBeforeUnload);
   window.addEventListener("blur", onWindowBlur);
-
-  // Page Lifecycle
-  // @ts-ignore
-  window.addEventListener("freeze", onFreeze);
-
-  // iOS系
-  document.addEventListener("pause", onPause as any);
+  window.addEventListener("freeze", onFreeze as any);
 
   return () => {
     document.removeEventListener("visibilitychange", onVisibilityChange);
-    // @ts-ignore
-    document.removeEventListener("webkitvisibilitychange", onWebkitVisibilityChange);
+    document.removeEventListener("webkitvisibilitychange", onWebkitVisibilityChange as any);
 
     window.removeEventListener("pagehide", onPageHide);
-    window.removeEventListener("beforeunload", onBeforeUnload);
     window.removeEventListener("blur", onWindowBlur);
-
-    // @ts-ignore
-    window.removeEventListener("freeze", onFreeze);
-
-    document.removeEventListener("pause", onPause as any);
+    window.removeEventListener("freeze", onFreeze as any);
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, []);
