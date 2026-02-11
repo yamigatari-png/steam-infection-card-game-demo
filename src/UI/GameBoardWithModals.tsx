@@ -340,12 +340,15 @@ const CardZoomModal: React.FC<{
 
   const src = withBase(cardImagePathByType(card));
 
-  // ✅ あなたの要求に合わせて「横を締める」(=背景が横にデカいのを潰す)
-  //    ここを 420→380 などにするとさらに横が締まる
-  const MAX_W_PX = 420;
+  // ✅ 「全画面にしない」上限（ここで“フラッシュ時くらい”まで大きくできる）
+  const PANEL_MAX_W = 560; // 420→560（拡大が小さい問題の本丸）
+  const PANEL_MAX_H = "92dvh"; // 100dvh は使わない（全画面化しない）
 
-  // ✅ 縦がデカすぎるのを潰す（ボタン + 余白分を引く）
-  const IMG_MAX_H = "calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom))";
+  // ✅ 上：×ボタン領域 / 下：発動ボタン領域 を引いた“画像の最大高さ”
+  //    ここを詰めすぎると見切れ、引きすぎると小さくなる
+  const IMG_MAX_H =
+    "calc(92dvh - 56px - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom))";
+  // 56px: ×周辺 / 72px: 下ボタン枠（padding含む）…だいたいでOK、見切れないのが最優先
 
   return (
     <div
@@ -360,7 +363,7 @@ const CardZoomModal: React.FC<{
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 8,
+        padding: 10,
         boxSizing: "border-box",
       }}
     >
@@ -368,11 +371,11 @@ const CardZoomModal: React.FC<{
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%",
-          height: "100%",
-          maxWidth: `min(${MAX_W_PX}px, 96vw)`, // ✅ 横を締める
+          maxWidth: `min(${PANEL_MAX_W}px, 96vw)`,
+          maxHeight: PANEL_MAX_H,
           display: "flex",
           flexDirection: "column",
-          gap: 8,
+          gap: 10,
           position: "relative",
         }}
       >
@@ -406,9 +409,9 @@ const CardZoomModal: React.FC<{
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            paddingTop: `calc(52px + env(safe-area-inset-top))`, // ×の分だけ下げる
-            paddingLeft: 4,
-            paddingRight: 4,
+            paddingTop: `calc(50px + env(safe-area-inset-top))`, // ×の分
+            paddingLeft: 6,
+            paddingRight: 6,
             boxSizing: "border-box",
           }}
         >
@@ -421,7 +424,7 @@ const CardZoomModal: React.FC<{
             style={{
               display: "block",
               maxWidth: "100%",
-              maxHeight: IMG_MAX_H, // ✅ 縦を締める
+              maxHeight: IMG_MAX_H,
               width: "auto",
               height: "auto",
               objectFit: "contain",
@@ -433,9 +436,9 @@ const CardZoomModal: React.FC<{
         {/* 下ボタン */}
         <div
           style={{
-            paddingLeft: 4,
-            paddingRight: 4,
-            paddingBottom: `calc(8px + env(safe-area-inset-bottom))`,
+            paddingLeft: 6,
+            paddingRight: 6,
+            paddingBottom: `calc(10px + env(safe-area-inset-bottom))`,
             boxSizing: "border-box",
           }}
         >

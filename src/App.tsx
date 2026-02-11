@@ -2496,6 +2496,45 @@ function stopOpeningBgm() {
   try { a.currentTime = 0; } catch {}
 }
 
+// ==============================
+// ★ BACKGROUND_STOP_BGM
+// スマホで「他アプリへ移動 / 画面OFF / タブ裏」になったらBGM停止
+// ==============================
+useEffect(() => {
+  const stopAllBgm = () => {
+    // あなたの既存関数だけ使う（これが重要）
+    stopOpeningBgm();
+    stopBgm();
+  };
+
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      stopAllBgm();
+    }
+  };
+
+  const onPageHide = () => {
+    // iOS Safari 保険
+    stopAllBgm();
+  };
+
+  const onBlur = () => {
+    // 一部ブラウザ保険
+    stopAllBgm();
+  };
+
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("blur", onBlur);
+
+  return () => {
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("pagehide", onPageHide);
+    window.removeEventListener("blur", onBlur);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
+
 // ✅ “ユーザー操作”として呼ばれる想定：音を解禁する
 // ✅ “ユーザー操作”として呼ばれる：音を解禁して、その場でTITLE BGMを鳴らす
 async function unlockAudioByUserGesture() {
