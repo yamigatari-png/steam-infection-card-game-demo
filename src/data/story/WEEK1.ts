@@ -722,7 +722,7 @@ w1_opening_title: {
       kind: "LINE",
       convo: "throne",
       speaker: "ナレーション",
-      text: "このくだり飽きたみたいなのやめろよ\n俺にとっては初めてなんだよ",
+      text: "このくだり飽きた、みたいなのやめろよ\n俺にとっては初めてなんだよ",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40},
     },
@@ -928,7 +928,7 @@ w1_opening_title: {
       kind: "LINE",
       convo: "tutorial",
       speaker: "ナレーション",
-      text: "勝利条件は、①相手のIS（ｲﾝﾌｪｸｼｮﾝｽｺｱ）15以上\n　　　　　　②自分に感染したカードを全て除去する\n　　　　　　③相手の山札を0にする",
+      text: "勝利条件は、①相手のIS（ｲﾝﾌｪｸｼｮﾝｽｺｱ）15以上\n　　　　　　②自分に感染したカードを全て除去する\n　　　　　　③相手の山札を0にする　　　のいずれかを達成",
       ui: { bg: "TUTORIAL3" },
     },
     "w1_tutorial_003:GOTO": { id: "w1_tutorial_003:GOTO", kind: "GOTO", goto: "w1_tutorial_004" },
@@ -938,7 +938,7 @@ w1_opening_title: {
       kind: "LINE",
       convo: "tutorial",
       speaker: "ナレーション",
-      text: "感染カードを相手に感染させてISを蓄積させましょう\n中枢神経、心臓への感染、4臓器に渡る感染でそれぞれIS+1できます",
+      text: "感染カードを相手に感染させてISを蓄積させましょう\n中枢神経、心臓への感染、4臓器以上の感染時にそれぞれIS+1します",
       ui: {bg: "BLACK",
   video: {
     src: "/help/tutorial4.mp4",
@@ -986,7 +986,7 @@ w1_opening_title: {
       kind: "LINE",
       convo: "tutorial8",
       speaker: "ナレーション",
-      text: "発動ボタンを押すと、コストを払って抗菌薬を発動できます\nただし、発動させた抗菌薬の効果は次の相手ターン終了時に発揮され、\nそれまでに耐性化したら効果がなくなります",
+      text: "発動ボタンを押すと、コストを払って抗菌薬を発動できます\nただし、発動した抗菌薬の効果は次の相手ターン終了時に発揮されるため、\nその間に感染させたり、耐性化させると抗菌薬の効果に影響を及ぼします",
       ui: {bg: "BLACK",
   video: {
     src: "/help/tutorial8.mp4",
@@ -1035,7 +1035,7 @@ w1_opening_title: {
       kind: "LINE",
       convo: "tutorial12",
       speaker: "ナレーション",
-      text: "さっそくバトルしてみよう！",
+      text: "ここまできたら、後はバトルあるのみ！\n実際にやってみよう",
       ui: {bg: "BLACK",
   video: {
     src: "/help/tutorial12.mp4",
@@ -1047,14 +1047,7 @@ w1_opening_title: {
   },
 }
     },
-    "w1_tutorial_012:GOTO": { id: "w1_tutorial_012:GOTO", kind: "GOTO", goto: "w1_tutorial_013" },
-
-    w1_tutorial_013: {
-      id: "w1_tutorial_013",
-      kind: "EFFECT",
-      effects: [{ type: "PLAY_SE", key: "SE12_PREBATTLE" },{ type: "WAIT", ms: 500 }],
-      goto: "w1_tutorial_battle_001",
-    },
+    "w1_tutorial_012:GOTO": { id: "w1_tutorial_012:GOTO", kind: "GOTO", goto: "w1_tutorial_battle_001" },
 
     // チュートリアル（バトル１）
     w1_tutorial_battle_001: {

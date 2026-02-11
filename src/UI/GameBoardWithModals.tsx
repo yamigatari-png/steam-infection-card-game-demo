@@ -340,127 +340,89 @@ const CardZoomModal: React.FC<{
 
   const src = withBase(cardImagePathByType(card));
 
-  // ✅ 「全画面にしない」上限（ここで“フラッシュ時くらい”まで大きくできる）
-  const PANEL_MAX_W = 560; // 420→560（拡大が小さい問題の本丸）
-  const PANEL_MAX_H = "92dvh"; // 100dvh は使わない（全画面化しない）
-
-  // ✅ 上：×ボタン領域 / 下：発動ボタン領域 を引いた“画像の最大高さ”
-  //    ここを詰めすぎると見切れ、引きすぎると小さくなる
-  const IMG_MAX_H =
-    "calc(92dvh - 56px - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom))";
-  // 56px: ×周辺 / 72px: 下ボタン枠（padding含む）…だいたいでOK、見切れないのが最優先
+  // 🔥 フラッシュと同じサイズ基準
+  const BASE_SIZE = 400;
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
       onClick={onClose}
       style={{
         position: "fixed",
         inset: 0,
         zIndex: 999999,
-        background: "rgba(0,0,0,0.72)",
+        background: "rgba(0,0,0,0.8)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 10,
-        boxSizing: "border-box",
+        padding: 0,
       }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: "100%",
-          maxWidth: `min(${PANEL_MAX_W}px, 96vw)`,
-          maxHeight: PANEL_MAX_H,
+          width: "100vw",
+          height: "100vh",
           display: "flex",
           flexDirection: "column",
-          gap: 10,
-          position: "relative",
+          alignItems: "center",
+          justifyContent: "center",
         }}
       >
         {/* × */}
         <button
-          type="button"
           onClick={onClose}
           style={{
             position: "absolute",
-            top: `calc(6px + env(safe-area-inset-top))`,
-            right: 6,
+            top: 10,
+            right: 10,
             zIndex: 2,
             width: 44,
             height: 44,
             borderRadius: 12,
             border: "none",
-            background: "rgba(0,0,0,0.55)",
+            background: "rgba(0,0,0,0.6)",
             color: "#fff",
             fontSize: 22,
-            cursor: "pointer",
           }}
         >
           ×
         </button>
 
-        {/* 画像 */}
-        <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            paddingTop: `calc(50px + env(safe-area-inset-top))`, // ×の分
-            paddingLeft: 6,
-            paddingRight: 6,
-            boxSizing: "border-box",
+        {/* 🔥 画像 */}
+        <img
+          src={src}
+          alt={card.name}
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
           }}
-        >
-          <img
-            src={src}
-            alt={card?.name ?? "card"}
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
-            }}
-            style={{
-              display: "block",
-              maxWidth: "100%",
-              maxHeight: IMG_MAX_H,
-              width: "auto",
-              height: "auto",
-              objectFit: "contain",
-              borderRadius: 12,
-            }}
-          />
-        </div>
+          style={{
+            width: BASE_SIZE,
+            maxWidth: "95vw",
+            maxHeight: "85vh", // ← ここが超重要（上下絶対に切れない）
+            height: "auto",
+            objectFit: "contain",
+            borderRadius: 16,
+          }}
+        />
 
         {/* 下ボタン */}
-        <div
-          style={{
-            paddingLeft: 6,
-            paddingRight: 6,
-            paddingBottom: `calc(10px + env(safe-area-inset-bottom))`,
-            boxSizing: "border-box",
-          }}
-        >
+        {canActivate && onActivate && (
           <button
-            type="button"
-            onClick={canActivate && onActivate ? onActivate : undefined}
-            disabled={!canActivate || !onActivate}
+            onClick={onActivate}
             style={{
-              width: "100%",
-              padding: "14px 16px",
+              marginTop: 20,
+              padding: "14px 20px",
               borderRadius: 12,
               fontWeight: 800,
               fontSize: 16,
               border: "none",
-              cursor: canActivate && onActivate ? "pointer" : "not-allowed",
-              background: canActivate && onActivate ? "#4f46e5" : "rgba(100,116,139,0.35)",
+              background: "#4f46e5",
               color: "#fff",
             }}
           >
-            {canActivate && onActivate ? "このカードを発動" : "このカードは発動できません"}
+            このカードを発動
           </button>
-        </div>
+        )}
       </div>
     </div>
   );

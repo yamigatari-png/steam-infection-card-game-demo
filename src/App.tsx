@@ -2059,7 +2059,6 @@ useEffect(() => {
 useEffect(() => {
   if (mode !== "TITLE") {
     stopOpeningBgm();
-    setBgmUnlocked(false);
     return;
   }
 
