@@ -756,6 +756,64 @@ const stopAllAudio = () => {
   pendingAudioNodeRef.current = null;
 };
 
+// ==============================
+// Ctrl+F: BACKGROUND_STOP_BGM_STORY
+// ストーリー中に「裏へ回ったら」BGM/SEを止める（StoryPlayer側）
+// ※既存の進行/セーブ/active設計は壊さない。音だけ止める。
+// ==============================
+useEffect(() => {
+  const stopOnlyAudio = () => {
+    // StoryPlayer内で鳴らしてる音だけ止める
+    stopAllAudio();
+
+    // 念のため：App側BGMが鳴ってた場合も止めたいなら（既存propsを利用）
+    // ※これを入れても「元の設計」を壊さない（止めるだけ）
+    try { props.onStopBgm?.(); } catch {}
+  };
+
+  // 1) 標準：タブ裏 / 画面OFF / PWAバックグラウンド
+  const onVisibilityChange = () => {
+    if (document.hidden || document.visibilityState !== "visible") {
+      stopOnlyAudio();
+    }
+  };
+
+  // 2) iOS保険
+  const onWebkitVisibilityChange = () => {
+    const hidden = (document as any).webkitHidden;
+    const vis = (document as any).webkitVisibilityState;
+    if (hidden || (vis && vis !== "visible")) {
+      stopOnlyAudio();
+    }
+  };
+
+  // 3) iOS Safari / BFCache / PWA保険
+  const onPageHide = () => stopOnlyAudio();
+
+  // 4) 端末操作で別アプリへ：blur が入ることがある（保険）
+  const onWindowBlur = () => stopOnlyAudio();
+
+  // 5) Chrome系 Page Lifecycle（効く環境だけ）
+  const onFreeze = () => stopOnlyAudio();
+
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  document.addEventListener("webkitvisibilitychange", onWebkitVisibilityChange as any);
+
+  window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("blur", onWindowBlur);
+  window.addEventListener("freeze", onFreeze as any);
+
+  return () => {
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    document.removeEventListener("webkitvisibilitychange", onWebkitVisibilityChange as any);
+
+    window.removeEventListener("pagehide", onPageHide);
+    window.removeEventListener("blur", onWindowBlur);
+    window.removeEventListener("freeze", onFreeze as any);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
+
 // =========================
 // Ctrl+F: STORY_ACTIVE_GUARD_EFFECT
 // 裏に回った瞬間に「完全停止」

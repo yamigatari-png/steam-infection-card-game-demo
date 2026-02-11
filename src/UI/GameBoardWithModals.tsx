@@ -418,18 +418,21 @@ const CardZoomModal: React.FC<{
       }}
     >
       <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: "100%",
-          height: "100%",
-          // ✅ “中身はスクロールさせない”。常に中央で完結
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          position: "relative",
-        }}
-      >
+  onClick={(e) => e.stopPropagation()}
+  style={{
+    width: "100%",
+    height: "100%",
+    overflowY: "auto",      // ← 追加：縦スクロール可
+    overflowX: "hidden",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "flex-start",  // ← 中央やめる
+    paddingTop: 80,         // ← ★ 上余白（ここ調整）
+    paddingBottom: 140,     // ← ★ 下余白（ここ調整）
+    position: "relative",
+  }}
+>
         {/* × */}
         <button
           onClick={onClose}
@@ -459,8 +462,8 @@ const CardZoomModal: React.FC<{
             (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
           }}
           style={{
-            width: maxImgW,
-            height: maxImgH,
+            width: "min(92vw, 480px)",
+            height: "auto",
             objectFit: "contain",
             borderRadius: 16,
             // 余計なズレ防止
@@ -1282,6 +1285,39 @@ const bgmStartedRef = useRef(false);
 
 const [bgmSrc, setBgmSrc] = useState<string>(BGM_BATTLE);
 
+// ★ 追加：裏に回ったとき用（直前まで鳴ってたか）
+const bgmWasPlayingRef = useRef(false);
+
+const stopBGM = () => {
+  const a = bgmRef.current;
+  if (!a) return;
+  try {
+    // 「直前まで鳴ってたか」を覚える（再開用）
+    bgmWasPlayingRef.current = !a.paused && !a.ended;
+    a.pause();
+  } catch {}
+};
+
+const resumeBGMIfNeeded = () => {
+  const a = bgmRef.current;
+  if (!a) return;
+
+  // ユーザー操作で一度でも開始していないなら再開しない（自動再生規制対策）
+  if (!bgmStartedRef.current) return;
+
+  // 裏に回る直前に鳴ってなかったなら再開しない
+  if (!bgmWasPlayingRef.current) return;
+
+  // 勝敗確定後に「勝利/敗北BGM」を鳴らすのは好みだが、
+  // ここは “裏→表復帰で勝手に鳴るのが嫌” なら return してOK。
+  // if (game.winner) return;
+
+  try {
+    const p = a.play();
+    if (p && typeof (p as any).catch === "function") (p as any).catch(() => {});
+  } catch {}
+};
+
 const startBGM = () => {
   const a = bgmRef.current;
   if (!a) return;
@@ -1306,6 +1342,31 @@ const startBGM = () => {
     bgmStartedRef.current = false;
   }
 };
+
+// ★ 追加：アプリが裏（非表示）になったらBGMを止める
+useEffect(() => {
+  const onVis = () => {
+    if (document.hidden) {
+      stopBGM();
+    } else {
+      // 表に戻ったら「直前まで鳴ってた場合のみ」再開
+      resumeBGMIfNeeded();
+    }
+  };
+
+  const onPageHide = () => stopBGM(); // iOS Safari 対策
+  const onBlur = () => stopBGM();     // 念のため（タブ切替など）
+
+  document.addEventListener("visibilitychange", onVis);
+  window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("blur", onBlur);
+
+  return () => {
+    document.removeEventListener("visibilitychange", onVis);
+    window.removeEventListener("pagehide", onPageHide);
+    window.removeEventListener("blur", onBlur);
+  };
+}, []);
 
   const [handOpen, setHandOpen] = useState(false);
   const [facedownOpen, setFacedownOpen] = useState(false);
