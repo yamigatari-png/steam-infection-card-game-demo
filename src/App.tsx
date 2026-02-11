@@ -2072,6 +2072,9 @@ useEffect(() => {
   }
 }, [mode, audioUnlocked]);
 
+// Ctrl+F: TITLE_BGM_AUTOFIRE_REF
+const titleBgmAutofiredRef = useRef<boolean>(false);
+
 // ✅ 音量変更を即反映（TITLE滞在中）
 useEffect(() => {
   if (mode !== "TITLE") return;
