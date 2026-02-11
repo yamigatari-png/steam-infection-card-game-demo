@@ -327,6 +327,53 @@ return (
       }}
     />
 
+    {/* ★ 背景動画（ui.video があるときだけ） */}
+    {(() => {
+      const v = (ui as any)?.video as
+        | {
+            src: string;
+            opacity?: number;
+            fit?: "cover" | "contain";
+            loop?: boolean;
+            muted?: boolean;
+            playbackRate?: number;
+          }
+        | undefined;
+
+      if (!v?.src) return null;
+
+      return (
+        <video
+          src={v.src}
+          autoPlay
+          loop={v.loop !== false}
+          muted={v.muted !== false}
+          playsInline
+          preload="auto"
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 1, // 背景(0)と立ち絵(2)の間
+            width: "100%",
+            height: "100%",
+            objectFit: v.fit ?? "cover",
+            opacity: typeof v.opacity === "number" ? v.opacity : 1,
+            pointerEvents: "none",
+
+            // twist を背景と同じように適用（必要なら）
+            filter: props.twistOn ? "url(#twistFilter)" : undefined,
+            transform: props.twistOn ? "scale(1.03)" : undefined,
+          }}
+          onLoadedMetadata={(e) => {
+            if (typeof v.playbackRate === "number") {
+              e.currentTarget.playbackRate = v.playbackRate;
+            }
+            e.currentTarget.play().catch(() => {});
+          }}
+        />
+      );
+    })()}
+
     {/* ★ 中央FX（渦/手） ←★ここが正しい場所（returnの中！） */}
     {((ui as any)?.centerFx && CENTER_FX_IMAGE[(ui as any).centerFx]) ? (
       <div
@@ -357,28 +404,30 @@ return (
 
     {/* 立ち絵 */}
     <Portrait
-      who={leftWho}
-      side="left"
-      centerBias={centerLeft}
-      y={(ui?.leftY ?? ui?.offsetLeftY ?? 0) as number}
-      scale={(ui?.leftScale ?? ui?.scaleLeft ?? 1) as number}
-      widthPct={(ui?.leftWidthPct ?? 62) as number}
-      dimEnabled={dimEnabled}
-      isSpeaking={dimEnabled && leftWho === activeSpeaker}
-      blink={!!props.blinkLeft}
-    />
+  key={`L:${leftWho ?? "none"}`}   // ✅ 追加
+  who={leftWho}
+  side="left"
+  centerBias={centerLeft}
+  y={(ui?.leftY ?? ui?.offsetLeftY ?? 0) as number}
+  scale={(ui?.leftScale ?? ui?.scaleLeft ?? 1) as number}
+  widthPct={(ui?.leftWidthPct ?? 62) as number}
+  dimEnabled={dimEnabled}
+  isSpeaking={dimEnabled && leftWho === activeSpeaker}
+  blink={!!props.blinkLeft}
+/>
 
-    <Portrait
-      who={rightWho}
-      side="right"
-      centerBias={centerRight}
-      y={(ui?.rightY ?? ui?.offsetRightY ?? 0) as number}
-      scale={(ui?.rightScale ?? ui?.scaleRight ?? 1) as number}
-      widthPct={(ui?.rightWidthPct ?? 62) as number}
-      dimEnabled={dimEnabled}
-      isSpeaking={dimEnabled && rightWho === activeSpeaker}
-      blink={!!props.blinkRight}
-    />
+<Portrait
+  key={`R:${rightWho ?? "none"}`}  // ✅ 追加
+  who={rightWho}
+  side="right"
+  centerBias={centerRight}
+  y={(ui?.rightY ?? ui?.offsetRightY ?? 0) as number}
+  scale={(ui?.rightScale ?? ui?.scaleRight ?? 1) as number}
+  widthPct={(ui?.rightWidthPct ?? 62) as number}
+  dimEnabled={dimEnabled}
+  isSpeaking={dimEnabled && rightWho === activeSpeaker}
+  blink={!!props.blinkRight}
+/>
 
     {/* 前景（ログ等） */}
     <div style={{ position: "absolute", inset: 0, zIndex: 10 }}>
@@ -643,6 +692,9 @@ case "WAIT": {
     }
   }
 };
+
+  // ✅ 「このnodeのeffectsは既に実行した」ガード
+const effectsRanForNodeIdRef = useRef<string | null>(null);
 
 const pendingAudioNodeRef = useRef<StoryNode | null>(null);
 
@@ -1038,10 +1090,11 @@ const goNext = async () => {
   tapLockRef.current = true;
   window.setTimeout(() => (tapLockRef.current = false), 180);
 
-  playTapSE();
+  // ✅ 先にunlock（ここが重要：弾かれて遅延するのを防ぐ）
   await unlockAudio();
+  playTapSE();
 
-    // ★追加：テキスト途中なら「進まずに全文表示」
+  // テキスト途中なら全文表示
   if (
     currentNode?.kind === "LINE" &&
     currentNode.convo !== "quote" &&
@@ -1052,7 +1105,7 @@ const goNext = async () => {
     return;
   }
 
-  // ★ opening_title は「タップでフェードアウト→次へ」
+  // opening_title は従来通り
   if (currentNode?.kind === "LINE" && currentNode.convo === "opening_title") {
     const uiAny = (currentNode as any).ui as any | undefined;
     const ms = typeof uiAny?.titleTapFadeOutMs === "number" ? uiAny.titleTapFadeOutMs : 900;
@@ -1071,46 +1124,54 @@ const goNext = async () => {
     return;
   }
 
-  // 通常LINE
+  // ✅ 通常：次ノードを計算し、その場でeffectsを鳴らす（useEffect待ちをやめる）
   setState(prev => {
-    try {
-      const res = advance(graph, prev, { type: "NEXT" });
-      return res.state;
-    } catch (e) {
-      console.error("[Story] advance crashed:", e,{
-      storyId: prev.storyId,
-      nodeId: prev.nodeId,
-      loopCount: prev.loopCount,
-      // あるなら：会話ID/フラグなど
-      // convoId: (prev as any).convoId,
-    });
+    const res = advance(graph, prev, { type: "NEXT" });
 
-    // ついでに「今のノードが存在したか」も出すと強い
-    const existed = !!(graph.nodes as any)[prev.nodeId];
-    console.error("[Story] node existed?", existed, "nodeId=", prev.nodeId);
+    const nextNode = (graph.nodes as any)[res.state.nodeId] as StoryNode | undefined;
 
-      clearStoryState(props.storyId);
-      return createInitialState(props.storyId, graph.start, props.loopCount);
+    // 次ノードのeffectsを即時実行（ただし解禁済みのみ）
+    if (audioUnlocked && nextNode) {
+      runEffectsNow(nextNode);
+      effectsRanForNodeIdRef.current = nextNode.id; // ✅ 後段useEffectで二重実行させない
+    } else if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
+      pendingAudioNodeRef.current = nextNode;
     }
+
+    return res.state;
   });
 };
 
+// =========================
+// Ctrl+F: SKIP_CONVO
+// =========================
 const skipConvo = async () => {
-  if (!active) return; 
-  playTapSE();  
+  if (!active) return;
+  if (tapLockRef.current) return;
+  tapLockRef.current = true;
+  window.setTimeout(() => (tapLockRef.current = false), 180);
+
+  playTapSE();
   await unlockAudio();
 
   setState(prev => {
-    const res = advance(graph, prev, { type: "SKIP_CONVO" });
+    // ★ TypeScript の推論が壊れるので、ここは「確実に動く」方へ倒す
+    const resAny = advance(graph, prev, { type: "SKIP_CONVO" } as any) as any;
 
-    const nextNode =
-      res.type === "RENDER" || res.type === "BATTLE" || res.type === "END"
-        ? (graph.nodes as any)[res.state.nodeId]
-        : undefined;
+    const nextState = (resAny?.state ?? prev) as StoryState;
+    const nextNode = (graph.nodes as any)[nextState.nodeId] as StoryNode | undefined;
 
-    runEffectsNow(nextNode);
+    // ✅ 次ノードの音を先に鳴らす（解禁済みなら即／未解禁なら保留）
+    if (nextNode) {
+      if (audioUnlocked) {
+        runEffectsNow(nextNode);
+        effectsRanForNodeIdRef.current = nextNode.id; // ←「このrefをセット」の正しい場所
+      } else if (hasAnyAudioEffect(nextNode)) {
+        pendingAudioNodeRef.current = nextNode;
+      }
+    }
 
-    return res.state;
+    return nextState;
   });
 };
 
@@ -1209,17 +1270,18 @@ useEffect(() => {
   if (!currentNode) return;
   if (!active) return;
 
-  // 見た目は常にOK
   applyTextFade((currentNode as any).effects as StoryEffect[] | undefined);
 
-  // 音：未解禁なら「保留」しておく
+  // ✅ 既にこのノードは「先に鳴らした」ならスキップ
+  if (effectsRanForNodeIdRef.current === currentNode.id) return;
+
   if (!audioUnlocked) {
     if (hasAnyAudioEffect(currentNode)) pendingAudioNodeRef.current = currentNode;
     return;
   }
 
-  // 解禁済みなら即実行
   runEffectsNow(currentNode);
+  effectsRanForNodeIdRef.current = currentNode.id;
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [currentNode?.id, audioUnlocked, active]);
 
@@ -1342,20 +1404,53 @@ useEffect(() => {
   }
 
   function pickSpecialRewardFromNode(graph: StoryGraph, nodeId: string) {
-  // ✅ ":GOTO" などが付いても基底へ
-  const baseId = String(nodeId ?? "").split(":")[0];
+  // 例: "w1_xxx:GOTO" / "WEEK1:w1_xxx" など混在対策
+  const raw = String(nodeId ?? "");
+  const baseId = raw.split(":")[0]; // ":GOTO" 等の基底
 
-  const n = (graph.nodes as any)[baseId] as any | undefined;
-  const effects = (n?.effects ?? []) as any[];
+  const tryIds = Array.from(
+    new Set([
+      raw,
+      baseId,
+      raw.includes(":") ? raw.split(":").pop() ?? raw : raw, // "WEEK1:w1_xxx" → "w1_xxx"
+    ])
+  ).filter(Boolean);
 
-  const give = effects.find((e) => e?.type === "GIVE_SPECIAL_CARD" && e?.cardId);
-  if (!give) return null;
-
-  return {
-    kind: "SPECIAL_CARD" as const,
-    cardId: String(give.cardId),
-    once: !!give.once,
+  const findGive = (n: any) => {
+    const effects = (n?.effects ?? []) as any[];
+    const give = effects.find((e) => e?.type === "GIVE_SPECIAL_CARD" && e?.cardId);
+    if (!give) return null;
+    return {
+      kind: "SPECIAL_CARD" as const,
+      cardId: String(give.cardId),
+      once: !!give.once,
+    };
   };
+
+  // ✅ 重要：GOTO を最大8回まで辿る（無限ループ防止）
+  const walk = (startId: string) => {
+    let cur = startId;
+    for (let i = 0; i < 8; i++) {
+      const n = (graph.nodes as any)[cur] as any | undefined;
+      if (!n) return null;
+
+      const r = findGive(n);
+      if (r) return r;
+
+      if (n.kind === "GOTO" && typeof n.goto === "string" && n.goto) {
+        cur = n.goto;
+        continue;
+      }
+      return null;
+    }
+    return null;
+  };
+
+  for (const id of tryIds) {
+    const r = walk(id);
+    if (r) return r;
+  }
+  return null;
 }
 
   if (currentNode.kind !== "BATTLE") return;
@@ -1549,8 +1644,8 @@ if (currentNode.kind === "CHOICE") {
             onClick={async (e) => {
               e.stopPropagation();
 
-              playTapSE();
               await unlockAudio();
+              playTapSE();
 
               const opt = currentNode.options[idx];
 
@@ -1805,6 +1900,10 @@ if (currentNode.kind === "LINE") {
             canSkip={canSkip}
             onTapSE={playTapSE}
             typeMs={40}
+            revealSignal={revealSignal}
+            onAllShownChange={(all) => {
+            lineAllShownRef.current = all;
+            }}
             topRightSlot={
               <div style={{ display: "flex", gap: 8 }}>
                 <button

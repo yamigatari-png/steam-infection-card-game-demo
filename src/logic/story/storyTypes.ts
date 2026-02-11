@@ -213,4 +213,15 @@ export type StoryUI = {
   titleY?: number;            // -20
   titleFadeInMs?: number;     // 1200
   titleTapFadeOutMs?: number; // 1000（タップで消える速さ）
+
+  video?: {
+    src: string;              // "/assets/video/loop.mp4" など
+    loop?: boolean;           // default true
+    muted?: boolean;          // default true（自動再生のため）
+    opacity?: number;         // default 1
+    fit?: "cover" | "contain";// default "cover"
+    zIndex?: number;          // default 0（背景扱い）
+    playbackRate?: number;    // default 1
+    poster?: string;          // 任意：読込中の静止画
+  };
 };

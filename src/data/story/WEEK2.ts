@@ -497,7 +497,7 @@ w2_corridor_00865: {
       speaker: "王",
       text: "「おお！ やったぞ、てべ猫！ 成功だ！」",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
     "w2_throne_001:GOTO": { id: "w2_throne_001:GOTO", kind: "GOTO", goto: "w2_throne_002" },
 
@@ -508,7 +508,7 @@ w2_corridor_00865: {
       speaker: "ナレーション",
       text: "え……！？",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
     "w2_throne_002:GOTO": { id: "w2_throne_002:GOTO", kind: "GOTO", goto: "w2_throne_003" },
 
@@ -519,7 +519,7 @@ w2_corridor_00865: {
       speaker: "ナレーション",
       text: "何？ どこだ、ここ？",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
     "w2_throne_003:GOTO": { id: "w2_throne_003:GOTO", kind: "GOTO", goto: "w2_throne_005" },
 
@@ -530,7 +530,7 @@ w2_corridor_00865: {
       speaker: "てべ猫喜び2",
       text: "「よかったよかった。ここまでは上手くいってるね」",
       ui: { bg: "THRONE", left: "てべ猫喜び2",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
     "w2_throne_005:GOTO": { id: "w2_throne_005:GOTO", kind: "GOTO", goto: "w2_throne_006" },
 
@@ -541,7 +541,7 @@ w2_corridor_00865: {
       speaker: "ナレーション",
       text: "ネコがしゃべってる！？",
       ui: { bg: "THRONE", left: "てべ猫喜び2",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
     "w2_throne_006:GOTO": { id: "w2_throne_006:GOTO", kind: "GOTO", goto: "w2_throne_007" },
 
@@ -552,7 +552,7 @@ w2_corridor_00865: {
       speaker: "てべ猫",
       text: "「ボクはてべ猫だよ。そして、ここはレギュレア王国」",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
     "w2_throne_007:GOTO": { id: "w2_throne_007:GOTO", kind: "GOTO", goto: "w2_throne_008" },
 
@@ -563,7 +563,7 @@ w2_corridor_00865: {
       speaker: "てべ猫",
       text: "「君は、魔王を倒す勇者として召喚されたんだ」",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
     "w2_throne_008:GOTO": { id: "w2_throne_008:GOTO", kind: "GOTO", goto: "w2_throne_009" },
 
@@ -574,7 +574,7 @@ w2_corridor_00865: {
       speaker: "ナレーション",
       text: "召喚？ 別世界ってこと？",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
     "w2_throne_009:GOTO": { id: "w2_throne_009:GOTO", kind: "GOTO", goto: "w2_throne_010" },
 
@@ -585,7 +585,7 @@ w2_corridor_00865: {
       speaker: "てべ猫",
       text: "「そうだよ、勇者イッチ。異世界転生ってやつだね」",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
     "w2_throne_010:GOTO": { id: "w2_throne_010:GOTO", kind: "GOTO", goto: "w2_throne_014" },
 
@@ -598,7 +598,7 @@ w2_corridor_00865: {
         "「私はこの国、レギュレア王国の王である。\n" +
         "勇者よ、我が召喚の儀に応えてくれたこと深く感謝する」",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
     "w2_throne_014:GOTO": { id: "w2_throne_014:GOTO", kind: "GOTO", goto: "w2_throne_015" },
 
@@ -609,7 +609,7 @@ w2_corridor_00865: {
       speaker: "ナレーション",
       text: "別に応えてないけど……",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
     "w2_throne_015:GOTO": { id: "w2_throne_015:GOTO", kind: "GOTO", goto: "w2_throne_016" },
 
@@ -674,7 +674,7 @@ w2_throne_022: {
   speaker: "てべ猫驚き",
   text: "「え？ イッチ？」",
   ui: { bg: "THRONE", left: "てべ猫驚き",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
   effects: [{ type: "PLAY_BGM", key: "BGM03" },],
 },
 "w2_throne_022:GOTO": { id: "w2_throne_022:GOTO", kind: "GOTO", goto: "w2_throne_023" },
@@ -687,7 +687,7 @@ w2_throne_023: {
   text:
     "「なに？ 聞き違いか。まさか勇者が行きたくないと言う訳が……」",
   ui: { bg: "THRONE", left: "てべ猫驚き",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_023:GOTO": { id: "w2_throne_023:GOTO", kind: "GOTO", goto: "w2_throne_0235" },
 
@@ -699,7 +699,7 @@ w2_throne_0235: {
   text:
     "「もう一度聞くぞ。勇者として魔王討伐へ旅立つな？」",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_0235:GOTO": { id: "w2_throne_0235:GOTO", kind: "GOTO", goto: "w2_throne_024" },
 
@@ -710,7 +710,7 @@ w2_throne_024: {
   speaker: "ナレーション",
   text: "いや、モンスターとか普通に無理",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_024:GOTO": { id: "w2_throne_024:GOTO", kind: "GOTO", goto: "w2_throne_025" },
 
@@ -721,7 +721,7 @@ w2_throne_025: {
   speaker: "てべ猫慌て",
   text: "「え？ え？ これ、どうなってんの！？」",
   ui: { bg: "THRONE", left: "てべ猫慌て",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_025:GOTO": { id: "w2_throne_025:GOTO", kind: "GOTO", goto: "w2_throne_026" },
 
@@ -733,7 +733,7 @@ w2_throne_026: {
   text:
     "「貴様……！ もしや、勇者の偽物だな！？」",
   ui: { bg: "THRONE", left: "てべ猫慌て",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_026:GOTO": { id: "w2_throne_026:GOTO", kind: "GOTO", goto: "w2_throne_0265" },
 
@@ -745,7 +745,7 @@ w2_throne_0265: {
   text:
     "「おい、てべ猫。もう一度儀式だ！」",
   ui: { bg: "THRONE", left: "てべ猫慌て",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_0265:GOTO": { id: "w2_throne_0265:GOTO", kind: "GOTO", goto: "w2_throne_027" },
 
@@ -757,7 +757,7 @@ w2_throne_027: {
   text:
     "「勇者がいるのに、次の儀式なんてできないよ？\n勇者が二人いたら世界がバグっちゃうって！」",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_027:GOTO": { id: "w2_throne_027:GOTO", kind: "GOTO", goto: "w2_throne_028" },
 
@@ -768,7 +768,7 @@ w2_throne_028: {
   speaker: "王",
   text: "「なに？ ……ふむ……」",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_028:GOTO": { id: "w2_throne_028:GOTO", kind: "GOTO", goto: "w2_throne_0285" },
 
@@ -779,7 +779,7 @@ w2_throne_0285: {
   speaker: "王",
   text: "「では、偽物の勇者を倒せば良いのだな？」",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_0285:GOTO": { id: "w2_throne_0285:GOTO", kind: "GOTO", goto: "w2_throne_029" },
 
@@ -790,7 +790,7 @@ w2_throne_029: {
   speaker: "ナレーション",
   text: "ちょっと、そんな一方的に！",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_029:GOTO": { id: "w2_throne_029:GOTO", kind: "GOTO", goto: "w2_throne_030" },
 
@@ -801,7 +801,7 @@ w2_throne_030: {
   speaker: "てべ猫慌て",
   text: "「ちょ、ちょっと待ってよ。こんなこと初めてで分からないよ！」",
   ui: { bg: "THRONE", left: "てべ猫慌て",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_030:GOTO": { id: "w2_throne_030:GOTO", kind: "GOTO", goto: "w2_throne_031" },
 
@@ -812,7 +812,7 @@ w2_throne_031: {
   speaker: "王",
   text: "「仕方あるまい。この世界には勇者が必要なのだ！」",
   ui: { bg: "THRONE", left: "てべ猫慌て",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
-            right: "王", centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40 },
+            right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
 "w2_throne_031:GOTO": { id: "w2_throne_031:GOTO", kind: "GOTO", goto: "w2_prebattle_001" },
 
@@ -5692,7 +5692,7 @@ w2_maou_throne_019: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
   effects: [
     { type: "STOP_BGM" },
@@ -5716,7 +5716,7 @@ w2_king_reappear_002: {
     leftY: -5,
     leftWidthPct: 35,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_king_reappear_002:GOTO": { id: "w2_king_reappear_002:GOTO", kind: "GOTO", goto: "w2_king_reappear_003" },
@@ -5735,7 +5735,7 @@ w2_king_reappear_003: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_king_reappear_003:GOTO": { id: "w2_king_reappear_003:GOTO", kind: "GOTO", goto: "w2_king_reappear_004" },
@@ -5755,7 +5755,7 @@ w2_king_reappear_004: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_king_reappear_004:GOTO": { id: "w2_king_reappear_004:GOTO", kind: "GOTO", goto: "w2_king_reappear_0045" },
@@ -5775,7 +5775,7 @@ w2_king_reappear_0045: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_king_reappear_0045:GOTO": { id: "w2_king_reappear_0045:GOTO", kind: "GOTO", goto: "w2_king_reappear_005" },
@@ -5794,7 +5794,7 @@ w2_king_reappear_005: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_king_reappear_005:GOTO": { id: "w2_king_reappear_005:GOTO", kind: "GOTO", goto: "w2_king_reappear_006" },
@@ -5813,7 +5813,7 @@ w2_king_reappear_006: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_king_reappear_006:GOTO": { id: "w2_king_reappear_006:GOTO", kind: "GOTO", goto: "w2_king_reappear_007" },
@@ -5832,7 +5832,7 @@ w2_king_reappear_007: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_king_reappear_007:GOTO": { id: "w2_king_reappear_007:GOTO", kind: "GOTO", goto: "w2_king_reappear_008" },
@@ -5851,7 +5851,7 @@ w2_king_reappear_008: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_king_reappear_008:GOTO": { id: "w2_king_reappear_008:GOTO", kind: "GOTO", goto: "w2_after_b11_001" },
@@ -5870,7 +5870,7 @@ w2_after_b11_001: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_after_b11_001:GOTO": { id: "w2_after_b11_001:GOTO", kind: "GOTO", goto: "w2_after_b11_002" },
@@ -5889,7 +5889,7 @@ w2_after_b11_002: {
     leftY: -5,
     leftWidthPct: 35,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_after_b11_002:GOTO": { id: "w2_after_b11_002:GOTO", kind: "GOTO", goto: "w2_after_b11_003" },
@@ -5908,7 +5908,7 @@ w2_after_b11_003: {
     leftY: -5,
     leftWidthPct: 35,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_after_b11_003:GOTO": { id: "w2_after_b11_003:GOTO", kind: "GOTO", goto: "w2_after_b11_004" },
@@ -5927,7 +5927,7 @@ w2_after_b11_004: {
     leftY: -5,
     leftWidthPct: 35,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_after_b11_004:GOTO": { id: "w2_after_b11_004:GOTO", kind: "GOTO", goto: "w2_after_b11_005" },
@@ -5946,7 +5946,7 @@ w2_after_b11_005: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_after_b11_005:GOTO": { id: "w2_after_b11_005:GOTO", kind: "GOTO", goto: "w2_after_b11_006" },
@@ -5965,7 +5965,7 @@ w2_after_b11_006: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_after_b11_006:GOTO": { id: "w2_after_b11_006:GOTO", kind: "GOTO", goto: "w2_after_b11_007" },
@@ -5984,7 +5984,7 @@ w2_after_b11_007: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_after_b11_007:GOTO": { id: "w2_after_b11_007:GOTO", kind: "GOTO", goto: "w2_after_b11_0075" },
@@ -6003,7 +6003,7 @@ w2_after_b11_0075: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
 },
 "w2_after_b11_0075:GOTO": { id: "w2_after_b11_0075:GOTO", kind: "GOTO", goto: "w2_after_b11_transform_001" },
@@ -6020,7 +6020,7 @@ w2_after_b11_transform_001: {
     leftY: -250,
     leftWidthPct: 40,
     right: "王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:40
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40
   },
   effects: [
     { type: "WAIT", ms: 2000 },
@@ -6046,7 +6046,7 @@ w2_after_b11_008: {
     leftY: -250,
     leftWidthPct: 40,
     right: "元王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:44,
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:44,
   },
   effects: [{ type: "STOP_SE" }],
 },
@@ -6066,7 +6066,7 @@ w2_after_b11_009: {
     leftY: -250,
     leftWidthPct: 40,
     right: "元王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:44,
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:44,
   },
 },
 "w2_after_b11_009:GOTO": { id: "w2_after_b11_009:GOTO", kind: "GOTO", goto: "w2_after_b11_0095" },
@@ -6085,7 +6085,7 @@ w2_after_b11_0095: {
     leftY: -250,
     leftWidthPct: 40,
     right: "元王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:44,
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:44,
   },
 },
 "w2_after_b11_0095:GOTO": { id: "w2_after_b11_0095:GOTO", kind: "GOTO", goto: "w2_after_b11_0097" },
@@ -6104,7 +6104,7 @@ w2_after_b11_0097: {
     leftY: -250,
     leftWidthPct: 40,
     right: "元王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:44,
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:44,
   },
 },
 "w2_after_b11_0097:GOTO": { id: "w2_after_b11_0097:GOTO", kind: "GOTO", goto: "w2_prebattle_011" },
@@ -6163,7 +6163,7 @@ w2_after_b11_win_002: {
     leftY: -250,
     leftWidthPct: 40,
     right: "元王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:44,
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:44,
   },
 },
 "w2_after_b11_win_002:GOTO": { id: "w2_after_b11_win_002:GOTO", kind: "GOTO", goto: "w2_after_b11_0015" },
@@ -6182,7 +6182,7 @@ w2_after_b11_0015: {
     leftY: -250,
     leftWidthPct: 40,
     right: "元王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:44,
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:44,
   },
 },
 "w2_after_b11_0015:GOTO": { id: "w2_after_b11_0015:GOTO", kind: "GOTO", goto: "w2_after_b115_002" },
@@ -6198,7 +6198,7 @@ w2_after_b115_002: {
     leftY: -250,
     leftWidthPct: 40,
     right: "元王",
-    centerRight:0, rightScale:1, rightY:-10, rightWidthPct:44,
+    centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:44,
   },
   effects: [
     { type: "BLINK_RIGHT", ms: 1000 },

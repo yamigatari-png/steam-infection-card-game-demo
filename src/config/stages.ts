@@ -445,7 +445,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/soldierB.webp", //兵士B
     oppName: "１階",
     aiLevel: 99,
-    enemyDeckId: "soldierB",
+    enemyDeckId: "soldierB",//STDデッキ
   },
   {
     id: 2002,
@@ -455,7 +455,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/ex-soldier1_fix.webp", //元兵士B
     oppName: "２階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_SOLDIER_1",
+    enemyDeckId: "FORMER_MERCENARY_1",
   },
 {
     id: 2003,
@@ -465,7 +465,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/soldierC.webp", //兵士C
     oppName: "３階",
     aiLevel: 99,
-    enemyDeckId: "tebeneko",
+    enemyDeckId: "soldierC",// 生食デッキ
   },
 {
     id: 2004,
@@ -475,7 +475,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/ex-soldier2.webp", //元兵士C
     oppName: "４階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_SOLDIER_2",
+    enemyDeckId: "FORMER_PRIEST",
   },
 {
     id: 2005,
@@ -485,7 +485,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/BANDIT.webp", //盗賊
     oppName: "５階",
     aiLevel: 99,
-    enemyDeckId: "BANDIT",
+    enemyDeckId: "FORMER_SOLDIER_2",
   },
 {
     id: 2006,
@@ -495,7 +495,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/FORMER_BANDIT.webp", //元盗賊
     oppName: "６階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_BANDIT",
+    enemyDeckId: "FORMER_BANDIT",//NTMデッキ
   },
 {
     id: 2007,
@@ -505,7 +505,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/BRIDGE.webp", //橋
     oppName: "７階",
     aiLevel: 99,
-    enemyDeckId: "BRIDGE",
+    enemyDeckId: "BRIDGE",//抗菌薬カウンターデッキ
   },
   {
     id: 2008,
@@ -515,7 +515,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/BRIDGE_MONSTER.webp", //橋のモンスター
     oppName: "８階",
     aiLevel: 99,
-    enemyDeckId: "BRIDGE_MONSTER",
+    enemyDeckId: "FORMER_WARRIOR",// 外科手術劣化デッキ
   },
 {
     id: 2009,
@@ -525,7 +525,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/BOUNTY_HUNTERS.webp", //賞金稼ぎ
     oppName: "９階",
     aiLevel: 99,
-    enemyDeckId: "BOUNTY_HUNTERS",
+    enemyDeckId: "WORM",// TB劣化デッキ
   },
 {
     id: 2010,
@@ -535,7 +535,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/FORMER_DESERT_BOUNTY_HUNTER.webp", //元賞金稼ぎ
     oppName: "１０階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_DESERT_BOUNTY_HUNTER",
+    enemyDeckId: "FORMER_DESERT_BOUNTY_HUNTER",//クレブデッキ
   },
   {
     id: 2011,
@@ -545,7 +545,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/PIRATE.webp", //海賊
     oppName: "１１階",
     aiLevel: 99,
-    enemyDeckId: "PIRATE",
+    enemyDeckId: "PIRATE",//邪魔デッキ
   },
 {
     id: 2012,
@@ -555,7 +555,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/FORMER_PIRATE.webp", //元海賊
     oppName: "１２階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_PIRATE",
+    enemyDeckId: "FORMER_MONK_1",// 動物接触劣化デッキ
   },
 {
     id: 2013,
@@ -565,7 +565,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/冒険者A.webp", //冒険者A
     oppName: "１３階",
     aiLevel: 99,
-    enemyDeckId: "EX_ADVENTURER_2",
+    enemyDeckId: "EX_ADVENTURER_2",// フゾバクデッキ
   },
 {
     id: 2014,
@@ -575,7 +575,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/EX_ADVENTURER_2.webp", //元冒険者A
     oppName: "１４階",
     aiLevel: 99,
-    enemyDeckId: "EX_ADVENTURER_2",
+    enemyDeckId: "FORMER_SOLDIER_4",// HIV劣化デッキ
   },
   {
     id: 2015,
@@ -585,7 +585,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/冒険者B.webp", //冒険者B
     oppName: "１５階",
     aiLevel: 99,
-    enemyDeckId: "EX_ADVENTURER_1",
+    enemyDeckId: "EX_ADVENTURER_1",// 血流感染/CVデッキ
   },
 {
     id: 2016,
@@ -595,7 +595,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/EX_ADVENTURER_1.webp", //元冒険者B
     oppName: "１６階",
     aiLevel: 99,
-    enemyDeckId: "EX_ADVENTURER_1",
+    enemyDeckId: "FORMER_DESERT_ADVENTURER",// 海外渡航デッキ
   },
   {
     id: 2017,
@@ -605,7 +605,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/冒険者C.webp", //冒険者C
     oppName: "１７階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_ADVENTURER_4",
+    enemyDeckId: "FORMER_ADVENTURER_4",// 免疫不全デッキ
   },
 {
     id: 2018,
@@ -615,7 +615,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/FORMER_ADVENTURER_4.webp", //元冒険者C
     oppName: "１８階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_ADVENTURER_4",
+    enemyDeckId: "FORMER_DESERT_TRIBESMAN",// 対抗菌薬デッキ
   },
   {
     id: 2019,
@@ -625,7 +625,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/冒険者D.webp", //冒険者D
     oppName: "１９階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_ADVENTURER_3",
+    enemyDeckId: "FORMER_ADVENTURER_3",// サルモネラデッキ
   },
 {
     id: 2020,
@@ -635,7 +635,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/FORMER_ADVENTURER_3.webp", //元冒険者D
     oppName: "２０階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_ADVENTURER_3",
+    enemyDeckId: "EX_ADVENTURER_1",// 血流感染/CVデッキ
   },
   {
     id: 2021,
@@ -645,7 +645,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/HERO.webp", //勇者
     oppName: "２１階",
     aiLevel: 99,
-    enemyDeckId: "HERO",
+    enemyDeckId: "HERO",// 重ね置きデッキ
   },
 {
     id: 2022,
@@ -655,7 +655,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/FORMER_HERO.webp", //元勇者
     oppName: "２２階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_HERO",
+    enemyDeckId: "FORMER_TROPICAL_SOLDIER",// ウイルスデッキ
   },
 {
     id: 2023,
@@ -665,7 +665,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/執事.webp", //執事
     oppName: "２３階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_BUTLER",
+    enemyDeckId: "FORMER_BUTLER",// 外科手術デッキ
   },
 {
     id: 2024,
@@ -675,7 +675,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/FORMER_BUTLER.webp", //元執事
     oppName: "２４階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_BUTLER",
+    enemyDeckId: "FORMER_MAGE",//先輩デッキ劣化
   },
   {
     id: 2025,
@@ -685,7 +685,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/メイド.webp", //メイド
     oppName: "２５階",
     aiLevel: 99,
-    enemyDeckId: "CARD_SPIRIT",
+    enemyDeckId: "CARD_SPIRIT",// HIVデッキ
   },
 {
     id: 2026,
@@ -695,7 +695,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/FORMER_MAID.webp", //元メイド
     oppName: "２６階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_MAID",
+    enemyDeckId: "FORMER_MAID",// 動物接触デッキ
   },
   {
     id: 2027,
@@ -705,7 +705,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/king.webp", //王
     oppName: "２７階",
     aiLevel: 99,
-    enemyDeckId: "king",
+    enemyDeckId: "king",// レジオネラデッキ
   },
 {
     id: 2028,
@@ -715,7 +715,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/FORMER_KING.webp", //元王
     oppName: "２８階",
     aiLevel: 99,
-    enemyDeckId: "FORMER_KING",
+    enemyDeckId: "FORMER_KING2",// 医療崩壊デッキ
   },
   {
     id: 2029,
@@ -725,7 +725,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/ROSHI.webp", //老師
     oppName: "２９階",
     aiLevel: 99,
-    enemyDeckId: "tebeneko",
+    enemyDeckId: "tebeneko",// TBデッキ
   },
 {
     id: 2030,
@@ -735,7 +735,7 @@ export const STAGES: Stage[] = [
     oppAvatar: "/avatars/元老師.webp", //元老師
     oppName: "３０階",
     aiLevel: 99,
-    enemyDeckId: "ROSHI",
+    enemyDeckId: "ROSHI",//老師デッキ
   },
   {
     id: 2031,

@@ -397,10 +397,10 @@ type AIProfileDelta = Partial<Omit<AIProfile, "rollout_depth">> & {
 };
 
 const EASY_DELTA: AIProfileDelta = {
-  greed_infect: -0.20,
-  use_severity: -0.20,
-  abx_aggression: -0.20,
-  denial_weight: -0.10,
+  greed_infect: -0.25,
+  use_severity: -0.25,
+  abx_aggression: -0.30,
+  denial_weight: -0.15,
   randomness: +0.10,
 
   // ✅ 体感を「素直に弱い」に寄せたいなら入れる（不要なら消してOK）
@@ -486,34 +486,34 @@ function getAIProfile(level: number): AIProfile {
   case 9:  return { ...base, greed_infect: 0.55, use_severity: 0.20, abx_aggression: 0.40, denial_weight: 0.05, randomness: 0.15 };
   case 10: return { ...base, greed_infect: 0.55, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.10, randomness: 0.10, rollout_depth: 1 };
   case 11: return { ...base, greed_infect: 0.55, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
-  case 12: return { ...base, greed_infect: 0.60, use_severity: 0.30, abx_aggression: 0.55, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
+  case 12: return { ...base, greed_infect: 0.60, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
   case 13: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.20, randomness: 0.08, rollout_depth: 1 };
   case 14: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
-  case 15: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.60, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
-  case 16: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 15: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
+  case 16: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
   case 17: return { ...base, greed_infect: 0.60, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
   case 18: return { ...base, greed_infect: 0.65, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
-  case 19: return { ...base, greed_infect: 0.65, use_severity: 0.40, abx_aggression: 0.65, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
-  case 20: return { ...base, greed_infect: 0.65, use_severity: 0.40, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 19: return { ...base, greed_infect: 0.65, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
+  case 20: return { ...base, greed_infect: 0.65, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
   case 21: return { ...base, greed_infect: 0.65, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
   case 22: return { ...base, greed_infect: 0.65, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
-  case 23: return { ...base, greed_infect: 0.70, use_severity: 0.45, abx_aggression: 0.70, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
-  case 24: return { ...base, greed_infect: 0.70, use_severity: 0.45, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
-  case 25: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
+  case 23: return { ...base, greed_infect: 0.70, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 24: return { ...base, greed_infect: 0.70, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
+  case 25: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.65, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
   case 26: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
-  case 27: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.75, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
-  case 28: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.75, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
-  case 29: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 30: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 31: return { ...base, greed_infect: 0.75, use_severity: 0.55, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 32: return { ...base, greed_infect: 0.75, use_severity: 0.55, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 33: return { ...base, greed_infect: 0.75, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 34: return { ...base, greed_infect: 0.75, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 35: return { ...base, greed_infect: 0.80, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.05, rollout_depth: 2 };
-  case 36: return { ...base, greed_infect: 0.80, use_severity: 0.60, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
-  case 37: return { ...base, greed_infect: 0.80, use_severity: 0.65, abx_aggression: 0.80, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
-  case 38: return { ...base, greed_infect: 0.80, use_severity: 0.65, abx_aggression: 0.85, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
-  case 39: return { ...base, greed_infect: 0.80, use_severity: 0.70, abx_aggression: 0.85, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
+  case 27: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
+  case 28: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
+  case 29: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.70, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 30: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.70, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 31: return { ...base, greed_infect: 0.75, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 32: return { ...base, greed_infect: 0.75, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 33: return { ...base, greed_infect: 0.75, use_severity: 0.60, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 34: return { ...base, greed_infect: 0.75, use_severity: 0.60, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
+  case 35: return { ...base, greed_infect: 0.80, use_severity: 0.60, abx_aggression: 0.75, denial_weight: 0.50, randomness: 0.05, rollout_depth: 2 };
+  case 36: return { ...base, greed_infect: 0.80, use_severity: 0.60, abx_aggression: 0.75, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
+  case 37: return { ...base, greed_infect: 0.80, use_severity: 0.65, abx_aggression: 0.75, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
+  case 38: return { ...base, greed_infect: 0.80, use_severity: 0.65, abx_aggression: 0.75, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
+  case 39: return { ...base, greed_infect: 0.80, use_severity: 0.70, abx_aggression: 0.75, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
 
   case 99: return { ...base, greed_infect: 0.95, use_severity: 0.85, abx_aggression: 0.90, denial_weight: 0.60, randomness: 0.00, rollout_depth: 2 };
   default: return base;
@@ -1865,16 +1865,14 @@ const setBabelCutsceneTrace = (v: BabelCutsceneKind, reason?: string) => {
   setBabelCutscene(v);
 };
 
-function getBabelCutsceneBg(kind: BabelCutsceneKind): string {
+function getBabelCutsceneBg(kind: BabelCutsceneKind) {
   switch (kind) {
-    case "ENTER":
-      return IMG_BABEL_BG_ENTER;
     case "PRE_30":
-      return IMG_BABEL_BG_30;
+      return "assets/ui/stage-B2.webp";
     case "PRE_31":
-      return IMG_BABEL_BG_31;
+      return "assets/ui/stage-B3.webp";
     default:
-      return IMG_BABEL_BG; // 保険（通常バベル背景）
+      return IMG_BABEL_BG;
   }
 }
 
@@ -2559,7 +2557,6 @@ function makeFixedReward(cardId: string): RewardCard[] {
 // （StoryPlayer から呼ばれる）
 // ==============================
 const onStoryReward = (r: { kind: "SPECIAL_CARD"; cardId: string; once?: boolean }) => {
-  // デバッグ：発火してるか確認
   console.log("[App] onStoryReward", r);
 
   // once: 既に持ってるなら今回は出さない
@@ -2571,14 +2568,20 @@ const onStoryReward = (r: { kind: "SPECIAL_CARD"; cardId: string; once?: boolean
     }
   }
 
+  // ✅ ここが重要：先に Owned を確実に加算して永続化
+  try {
+    const owned = loadOwned();
+    owned[r.cardId] = (owned[r.cardId] ?? 0) + 1;
+    saveOwned(owned); // ※あなたの既存実装に合わせて必ず存在させる
+  } catch (e) {
+    console.warn("[App] onStoryReward: owned save failed", e);
+  }
+
   // REWARD 画面に載せる
   const cards = makeFixedReward(r.cardId);
   setRewardCards(cards);
 
-  // REWARD 終了後は STORY に戻す
   rewardReturnRef.current = "STORY";
-
-  // REWARD へ
   setMode("REWARD");
 };
 
@@ -2688,37 +2691,42 @@ if (rewardReturnRef.current === "BABEL") {
   const floor = babelSelectedFloorRef.current;
   const didWin = lastDidWinRef.current === true;
 
-  // ✅ 戦闘帰りで cutscene/dialog 残骸があると ENTER 等が出るので、先に必ず掃除
+  // いったん掃除
+  setBabelDialog(null);
   setBabelCutscene(null);
   setBabelCutsceneStep(0);
-  setBabelDialog(null);
 
   if (didWin) {
-    // ✅ maxCleared 更新
+    // 進捗更新
     setBabelProgress(prev => {
       const nextMax = Math.max(prev.maxCleared ?? 0, floor);
       return { ...prev, maxCleared: nextMax };
     });
 
-    // ✅ 31F勝利でOUTRO（まだ見てない場合）
-    // ※ babelProgress は stale になり得るので、ここは prev を見て判定するのが安全
-    setBabelProgress(prev => {
-      if (floor >= MAX_BABEL_FLOORS && !prev.seenOutro) {
-        // OUTRO を出す（dialog state）
-        setBabelDialog("OUTRO");
-      }
-      return prev;
-    });
+    // ===============================
+    // ★ 特別報酬カットシーン発火
+    // ===============================
+    if (floor === 39 && !babelProgress.gotSpecial30) {
+      setBabelCutscene("PRE_30");
+      setBabelCutsceneStep(0);
+      babelCutsceneNextFloorRef.current = 30;
+    }
+
+    if (floor === 40 && !babelProgress.gotSpecial31) {
+      setBabelCutscene("PRE_31");
+      setBabelCutsceneStep(0);
+      babelCutsceneNextFloorRef.current = 31;
+    }
+
+    // OUTRO
+    if (floor >= MAX_BABEL_FLOORS && !babelProgress.seenOutro) {
+      setBabelDialog("OUTRO");
+    }
   }
 
-  // ✅ REWARD→BABEL は「ENTERを絶対出さない」復帰なので、残骸を全消し
-babelEnterFromTitleRef.current = false;
-setBabelCutscene(null);
-setBabelCutsceneStep(0);
-setBabelDialog(null);
-
-setMode("BABEL");
-return;
+  babelEnterFromTitleRef.current = false;
+  setMode("BABEL");
+  return;
 }
 
   // ✅ 後始末（ここはあなたの既存方針を維持）
@@ -3242,7 +3250,7 @@ useEffect(() => {
     if (!acted) {
       endTurn();
     }
-  }, 1300);
+  }, 1800);
 
   return () => clearTimeout(t);
 }, [
@@ -6844,14 +6852,15 @@ if (rewardReturnRef.current === "BABEL") {
   // 特別報酬（勝利時・1回だけ）
   let special: RewardCard[] = [];
   if (didWin) {
-    if (floor === 39 && !babelProgress.gotSpecial30) {
-      special = makeFixedReward(BABEL_SPECIAL_30);
-      setBabelProgress(p => ({ ...p, gotSpecial39: true }));
-    }
-    if (floor === 40 && !babelProgress.gotSpecial31) {
-      special = makeFixedReward(BABEL_SPECIAL_31);
-      setBabelProgress(p => ({ ...p, gotSpecial31: true }));
-    }
+    if (floor === 30 && !babelProgress.gotSpecial30) {
+  special = makeFixedReward(BABEL_SPECIAL_30);
+  setBabelProgress(p => ({ ...p, gotSpecial30: true }));
+}
+
+if (floor === 31 && !babelProgress.gotSpecial31) {
+  special = makeFixedReward(BABEL_SPECIAL_31);
+  setBabelProgress(p => ({ ...p, gotSpecial31: true }));
+}
   }
 
   setRewardCards([...normal, ...special]);

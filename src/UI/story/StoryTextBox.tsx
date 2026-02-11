@@ -38,6 +38,7 @@ export function StoryTextBox(props: {
   const hideSpeakerLabel = props.hideSpeakerLabel ?? false;
   const scrollBody = props.scrollBody ?? true;
   const [isMultiLine, setIsMultiLine] = useState(false);
+  const lastRevealSignalRef = useRef<number | undefined>(undefined);
 
   const wrapByCols = (t: string, cols: number) => {
     if (!cols || cols <= 0) return t;
@@ -229,21 +230,26 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
 
   // 親からの「全文表示せよ」
   useEffect(() => {
-    if (!props.revealSignal) return;
-    if (isAllShown) return;
+  // ★ 初回 or 同じ値なら何もしない（ここが最重要）
+  if (props.revealSignal === lastRevealSignalRef.current) return;
+  lastRevealSignalRef.current = props.revealSignal;
 
-    typingRunIdRef.current += 1; 
-    const lines = fullLinesRef.current;
-    const last = Math.max(0, lines.length - 1);
-    const lastLen = (lines[last] ?? "").length;
+  if (!props.revealSignal) return;
+  if (isAllShown) return;
 
-    setProg({ line: last, ch: lastLen });
+  typingRunIdRef.current += 1;
 
-    if (typingTimerRef.current) {
-      window.clearTimeout(typingTimerRef.current);
-      typingTimerRef.current = null;
-    }
-  }, [props.revealSignal, isAllShown]);
+  const lines = fullLinesRef.current;
+  const last = Math.max(0, lines.length - 1);
+  const lastLen = (lines[last] ?? "").length;
+
+  setProg({ line: last, ch: lastLen });
+
+  if (typingTimerRef.current) {
+    window.clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = null;
+  }
+}, [props.revealSignal, isAllShown]);
 
   // 表示文字列
   const visibleText = useMemo(() => {
@@ -289,7 +295,7 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
   const BOX_H = 280;
   const PAD = 18;
   const LABEL_H = 30;
-  const BTN_H = 50;
+  const BTN_H = 44;
 
   return (
     <div
@@ -351,7 +357,7 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
             minHeight: LABEL_H,
             fontWeight: 800,
             fontSize: 28,
-            marginBottom: 12,
+            marginBottom: 6,
             opacity: hideSpeakerLabel ? 0 : 1,
             pointerEvents: "none",
             display: "flex",

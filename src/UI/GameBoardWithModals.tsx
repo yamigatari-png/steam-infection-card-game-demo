@@ -116,6 +116,9 @@ const ModalBase: React.FC<{
   children: React.ReactNode;
   panelClassName?: string;
   backdropClassName?: string;
+
+  // ★追加：スマホはフルスクリーンにする
+  fullscreenOnMobile?: boolean;
 }> = ({
   open,
   onClose,
@@ -123,33 +126,45 @@ const ModalBase: React.FC<{
   maxW = "max-w-3xl",
   panelClassName,
   backdropClassName,
+  fullscreenOnMobile = false,
 }) => {
   if (!open) return null;
 
   return (
-    // ✅ 外枠を「縦スクロール可」にする（見切れ救済の本丸）
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      {/* 背景（デフォルトは黒半透明） */}
+    <div className="fixed inset-0 z-50">
       <div
         className={`absolute inset-0 ${backdropClassName ?? "bg-black/40"}`}
         onClick={onClose}
       />
 
-      {/* ✅ 中央寄せをやめて、上寄せ + 余白。これで下が切れてもスクロールで到達できる */}
-      <div className="min-h-full flex items-start justify-center p-4 py-8">
+      {/* ★ ここを“常に上寄せ”から変更。フルスクリーン時は中央寄せ不要 */}
+      <div className="absolute inset-0 flex items-center justify-center">
         <div
-          className={
-            `relative w-[92vw] ${maxW} max-h-[90vh] overflow-auto rounded-2xl shadow-xl p-4 ` +
-            (panelClassName ?? "bg-white")
-          }
+          className={[
+            "relative bg-white shadow-xl",
+            // ★ フルスクリーン（スマホ優先）
+            fullscreenOnMobile
+  ? "w-[100vw] h-[100dvh] md:w-[92vw] md:h-[90dvh] md:rounded-2xl"
+  : `w-[92vw] ${maxW} max-h-[90dvh] rounded-2xl`,
+            // ★フルスクリーン時は padding を中で制御する（ここでは入れない）
+            fullscreenOnMobile ? "" : "p-4 overflow-auto",
+            panelClassName ?? "",
+          ].join(" ")}
+          style={{
+            // ★ iPhoneのセーフエリア対策（効く環境だけ）
+            paddingTop: fullscreenOnMobile ? "env(safe-area-inset-top)" : undefined,
+            paddingBottom: fullscreenOnMobile ? "env(safe-area-inset-bottom)" : undefined,
+          }}
+          onClick={(e) => e.stopPropagation()} // 背景クリックで閉じるのを中で止める
         >
           <button
             onClick={onClose}
-            className="absolute right-2 top-2 rounded-full w-8 h-8 grid place-content-center bg-slate-100 hover:bg-slate-200"
+            className="absolute right-2 top-2 z-10 rounded-full w-9 h-9 grid place-content-center bg-slate-100 hover:bg-slate-200"
             aria-label="Close"
           >
             ×
           </button>
+
           {children}
         </div>
       </div>
@@ -325,58 +340,126 @@ const CardZoomModal: React.FC<{
 
   const src = withBase(cardImagePathByType(card));
 
+  // ✅ あなたの要求に合わせて「横を締める」(=背景が横にデカいのを潰す)
+  //    ここを 420→380 などにするとさらに横が締まる
+  const MAX_W_PX = 420;
+
+  // ✅ 縦がデカすぎるのを潰す（ボタン + 余白分を引く）
+  const IMG_MAX_H = "calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom))";
+
   return (
-    <ModalBase
-      open={open}
-      onClose={onClose}
-      maxW="max-w-xl"
-      // ✅ overflow-hidden を消す（ModalBase標準の overflow-auto を生かす）
-      panelClassName="bg-white"
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 999999,
+        background: "rgba(0,0,0,0.72)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 8,
+        boxSizing: "border-box",
+      }}
     >
-      {/* ✅ モーダル内のレイアウトを「上=画像 / 下=ボタン」で固定 */}
       <div
+        onClick={(e) => e.stopPropagation()}
         style={{
+          width: "100%",
+          height: "100%",
+          maxWidth: `min(${MAX_W_PX}px, 96vw)`, // ✅ 横を締める
           display: "flex",
           flexDirection: "column",
-          alignItems: "center",
-          gap: 12,
+          gap: 8,
+          position: "relative",
         }}
       >
-        {/* ✅ ここが本命：画像は “モーダル90vh − (ボタン+余白)” に必ず収める */}
-        <img
-          src={src}
-          alt={card?.name ?? "card"}
+        {/* × */}
+        <button
+          type="button"
+          onClick={onClose}
           style={{
-            maxHeight: "calc(90vh - 160px)", // ★ボタン領域を見込んで引く（確実に見える）
-            maxWidth: "calc(92vw - 32px)",   // ★ModalBaseの左右padding分を引く
-            width: "auto",
-            height: "auto",
-            objectFit: "contain",
-            display: "block",
+            position: "absolute",
+            top: `calc(6px + env(safe-area-inset-top))`,
+            right: 6,
+            zIndex: 2,
+            width: 44,
+            height: 44,
             borderRadius: 12,
+            border: "none",
+            background: "rgba(0,0,0,0.55)",
+            color: "#fff",
+            fontSize: 22,
+            cursor: "pointer",
           }}
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
-          }}
-        />
+        >
+          ×
+        </button>
 
-        {onActivate && (
+        {/* 画像 */}
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingTop: `calc(52px + env(safe-area-inset-top))`, // ×の分だけ下げる
+            paddingLeft: 4,
+            paddingRight: 4,
+            boxSizing: "border-box",
+          }}
+        >
+          <img
+            src={src}
+            alt={card?.name ?? "card"}
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
+            }}
+            style={{
+              display: "block",
+              maxWidth: "100%",
+              maxHeight: IMG_MAX_H, // ✅ 縦を締める
+              width: "auto",
+              height: "auto",
+              objectFit: "contain",
+              borderRadius: 12,
+            }}
+          />
+        </div>
+
+        {/* 下ボタン */}
+        <div
+          style={{
+            paddingLeft: 4,
+            paddingRight: 4,
+            paddingBottom: `calc(8px + env(safe-area-inset-bottom))`,
+            boxSizing: "border-box",
+          }}
+        >
           <button
             type="button"
-            onClick={canActivate ? onActivate : undefined}
-            disabled={!canActivate}
-            className={
-              "px-4 py-2 rounded text-sm font-semibold " +
-              (canActivate
-                ? "bg-indigo-600 text-white hover:shadow"
-                : "bg-slate-200 text-slate-500 cursor-not-allowed")
-            }
+            onClick={canActivate && onActivate ? onActivate : undefined}
+            disabled={!canActivate || !onActivate}
+            style={{
+              width: "100%",
+              padding: "14px 16px",
+              borderRadius: 12,
+              fontWeight: 800,
+              fontSize: 16,
+              border: "none",
+              cursor: canActivate && onActivate ? "pointer" : "not-allowed",
+              background: canActivate && onActivate ? "#4f46e5" : "rgba(100,116,139,0.35)",
+              color: "#fff",
+            }}
           >
-            {canActivate ? "このカードを発動" : "発動できないカード"}
+            {canActivate && onActivate ? "このカードを発動" : "このカードは発動できません"}
           </button>
-        )}
+        </div>
       </div>
-    </ModalBase>
+    </div>
   );
 };
 
@@ -1949,7 +2032,7 @@ const startNextFlash = () => {
     label: job.label,
   });
 
-  const duration = job.durationMs ?? 2300;
+  const duration = job.durationMs ?? 1500;
 
   flashTimerRef.current = window.setTimeout(() => {
     setFlashCard(null);
@@ -2402,13 +2485,13 @@ const [discardMessage, setDiscardMessage] = useState<string | null>(null);
     setPendingTurnOwner(null);
   }, [pendingTurnOwner, fxActive]);
 
-  // ==== D-2. turnBanner が出たら、必ず 1秒後に消す ====
+  // ==== D-2. turnBanner が出たら、必ず 1.5秒後に消す ====
   useEffect(() => {
     if (!turnBanner) return;
 
     const timer = setTimeout(() => {
       setTurnBanner(null);
-    }, 1500); // ★ ここが「約1秒」
+    }, 1500); 
 
     return () => clearTimeout(timer);
   }, [turnBanner]);
@@ -2485,7 +2568,7 @@ if (by === HUMAN_INDEX) {
     by,
     source: "fx",
     key: `fx:flash:${(fx.flashCard as any).ts ?? JSON.stringify(fx.flashCard)}`,
-    durationMs: 2300,
+    durationMs: 1500,
   });
   // ★依存は「オブジェクト自体」。これで ts が無くても発火する
 }, [fx?.flashCard]);
@@ -3319,10 +3402,6 @@ useEffect(() => {
                 "※ デッキアウト判定の引き分けです"}
               <br />
             </div>
-            <div className="text-[10px] opacity-60 mt-2">
-  DEBUG: winner.type={game.winner?.type} winner.by={(game.winner as any)?.by}
-  HUMAN_INDEX={HUMAN_INDEX} humanWin={String(humanWin)} isDraw={String(isDraw)}
-</div>
           </div>
         </div>
       )}
