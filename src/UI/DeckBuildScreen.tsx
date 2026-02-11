@@ -425,7 +425,6 @@ function save(): boolean {
 const headerBlockStyle: React.CSSProperties = {
   flex: "0 0 auto",
   position: "relative", // ★追加：右上にボタン固定するため
-  paddingRight: 220,    // ★追加：右上ボタン分の逃げ（必要なら数値調整）
 };
 
 const mainAreaStyle: React.CSSProperties = {
@@ -461,12 +460,13 @@ const mainAreaStyle: React.CSSProperties = {
   };
 
   const bigInputStyle: React.CSSProperties = {
-    fontSize: uiFont,
-    fontWeight: 800,
-    padding: "10px 12px",
-    borderRadius: 12,
-    minWidth: 220,
-  };
+  fontSize: uiFont,
+  fontWeight: 800,
+  padding: "10px 12px",
+  borderRadius: 12,
+  minWidth: 140,     // ✅ 220→140（スマホで折れにくく）
+  flex: "1 1 220px", // ✅ 追加：空きがあれば伸びる
+};
 
   const bigCheckboxLabelStyle: React.CSSProperties = {
     fontSize: uiFont,
@@ -658,50 +658,61 @@ const mainAreaStyle: React.CSSProperties = {
           onChange={(e) => setDeckName(e.target.value)}
         />
 
-        {/* ✅ バトルへ */}
-        {props.onBattle ? (
-  <button
+        {/* 右側ブロック（左詰め） + 右端にバトルへ */}
+<div
+  style={{
+    marginLeft: "auto",
+    display: "flex",
+    gap: 18,
+    alignItems: "center",
+    flexWrap: "wrap",
+    justifyContent: "flex-start",   // ✅ 左詰め
+    textAlign: "left",              // ✅ 左詰め
+  }}
+>
+  <label
     style={{
-      position: "absolute",
-      top: 0,
-      right: 0,
-      ...bigButtonStyle,
-      padding: "14px 18px",
-      fontSize: 24,
-      whiteSpace: "nowrap",     // ★改行禁止
-      display: "inline-flex",
+      display: "flex",
       alignItems: "center",
-      justifyContent: "center",
-      lineHeight: 1,
-      minWidth: 190,
-      zIndex: 5,
+      ...bigCheckboxLabelStyle,
+      whiteSpace: "nowrap",         // ✅ ここは折り返さない
     }}
-    onClick={() => setBattleConfirmOpen(true)}
   >
-    【バトルへ】
-  </button>
-) : null}
+    <input
+      type="checkbox"
+      style={{ width: 20, height: 20 }}
+      checked={showOnlyInDeck}
+      onChange={(e) => setShowOnlyInDeck(e.target.checked)}
+    />
+    デッキに入っているカードだけ表示
+  </label>
 
-        {/* 右寄せブロック */}
-        <div style={{ marginLeft: "auto", display: "flex", gap: 30, alignItems: "center", flexWrap: "wrap" }}>
-          <label style={{ display: "flex", alignItems: "center", ...bigCheckboxLabelStyle }}>
-            <input
-              type="checkbox"
-              style={{ width: 20, height: 20 }}
-              checked={showOnlyInDeck}
-              onChange={(e) => setShowOnlyInDeck(e.target.checked)}
-            />
-            デッキに入っているカードだけ表示
-          </label>
-          <div style={{ fontSize: 22, fontWeight: 900 }}>
-            デッキ枚数: <b>{deckLen}</b> / 40
-          </div>
-          
-<div style={{ fontSize: 22, fontWeight: 900 }}>
-  カード種類: <b>{ownedCardTypes}</b> / {totalCardTypes}
+  <div style={{ fontSize: 22, fontWeight: 900, whiteSpace: "nowrap" }}>
+    デッキ枚数: <b>{deckLen}</b> / 40
+  </div>
+
+  <div style={{ fontSize: 22, fontWeight: 900, whiteSpace: "nowrap" }}>
+    カード種類: <b>{ownedCardTypes}</b> / {totalCardTypes}
+  </div>
+
+  {/* ✅ 右端：バトルへ（この行の一番右に来る） */}
+  {props.onBattle ? (
+    <button
+      style={{
+        ...bigButtonStyle,
+        padding: "14px 18px",
+        fontSize: 24,
+        whiteSpace: "nowrap",
+        marginLeft: "auto",          // ✅ この行の右端へ
+        minWidth: 190,
+      }}
+      onClick={() => setBattleConfirmOpen(true)}
+    >
+      【バトルへ】
+    </button>
+  ) : null}
 </div>
 
-        </div>
       </div>
       </div> 
 

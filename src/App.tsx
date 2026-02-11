@@ -993,8 +993,12 @@ function isSeverityStateForCollapse(s: any): boolean {
 function computeIS(p: Player): number {
   let sum = 0;
 
-  // ✅ 医療崩壊：重症化カード1枚ごとに +1（両プレイヤー共通の永続効果）
-  const hcBonusPerSeverity = (p.flags?.healthcareCollapseGlobal ? 1 : 0);
+  /// ✅ 医療崩壊：重症化ゾーン(severityZone)のカード枚数ぶん +1（resistance除外）
+// ※臓器slot.statesは今後いっさい含めない
+const hcCountFromSeverityZone =
+  (p.flags?.healthcareCollapseGlobal && Array.isArray(p.severityZone))
+    ? p.severityZone.filter((sev: any) => (sev?.subtype !== "resistance")).length
+    : 0;
 
   // ① 各臓器スロットの感染 + 重症化（耐性は0）
   for (const o of ORGANS) {
@@ -1025,11 +1029,8 @@ function computeIS(p: Player): number {
 
       let add = Number.isFinite(any.is) ? (any.is ?? 0) : 0;
 
-      // ステロイドパルス中：重症化の加点を -1（下限0）
-      if (p.flags?.steroidPulseActive) add = Math.max(0, add - 1);
-
       // ✅ 医療崩壊：重症化カード1枚ごとに +1（ステロイド補正後に上乗せ）
-      sum += add + hcBonusPerSeverity;
+      sum += add;
     }
   }
 
@@ -1048,11 +1049,8 @@ function computeIS(p: Player): number {
 
       let add = Number.isFinite(any.is) ? (any.is ?? 0) : 0;
 
-      // ステロイドパルス中：重症化の加点を -1（下限0）
-      if (p.flags?.steroidPulseActive) add = Math.max(0, add - 1);
-
       // ✅ 医療崩壊：重症化カード1枚ごとに +1（ステロイド補正後に上乗せ）
-      sum += add + hcBonusPerSeverity;
+      sum += add;
     }
 
     // ③ シナジー（元のロジック踏襲）
@@ -1117,6 +1115,12 @@ function computeIS(p: Player): number {
 {
   const offset = Math.max(0, p.flags?.steroidISOffset ?? 0);
   if (offset > 0) sum -= offset;
+}
+
+// ✅ ステロイドパルス：最終的に IS を -1（下限0）
+// 重症化が無くても下がる。感染限定にも依存しない。
+if (p.flags?.steroidPulseActive) {
+  sum -= 1;
 }
 
 // ✅ 追加：ドレナージによる永続 IS デバフ（スタック可）
@@ -5698,6 +5702,7 @@ function applyAssistTarget(
   (opp.discard ??= []).push(...removedInf, ...removedSev);
 
   recomputeIS(actor);
+  recomputeIS(opp);
   maybeCheckIS15(next);
 
   next.log.push(
@@ -5938,17 +5943,299 @@ pl.hand.push(card);
 // - 人間: needTarget のやつは setPendingAssist でUIに渡す
 // - AI: 自動ターゲットで即解決
 // ==============================
+// ==============================
+// ✅ Assist効果本体（人間/AI 共通）
+// - 人間: UIに渡す必要があるものは setPendingAssist（React）
+// - AI  : next.pendingAssist を立てて resolvePendingAssistForAI で即解決
+// ==============================
 function applyAssistEffectCore(
   next: Game,
   actorIndex: PlayerIndex,
   c: Card,
-  opts: { isAI: boolean }
+  opts: { isAI: boolean; setPendingAssist?: (pa: any) => void }
 ) {
   const p = next.players[actorIndex];
   const oppIdx = otherPlayer(actorIndex);
   const opp = next.players[oppIdx];
 
-  applyAssistEffectCore(next, actorIndex, c, { isAI: false });
+  const setPA = (pa: any) => {
+    if (opts.isAI) {
+      (next as any).pendingAssist = pa;
+    } else {
+      // 人間UI用（呼び出し側から渡す）
+      opts.setPendingAssist?.(pa);
+    }
+  };
+
+  switch (c.id) {
+    case "ASSIST_ALCOHOL": {
+      const candidates = (opp.hand ?? []).filter(
+        (x: any) => x?.type === "infection" && !hasTag(x, "not_removed_by_alcohol")
+      );
+      if (candidates.length === 0) {
+        next.log.push("🍶 アルコール消毒：相手手札に除去可能な感染カードがありません（不発）");
+        break;
+      }
+      setPA({ id: "ASSIST_ALCOHOL", actor: actorIndex, kind: "opp_hand_reveal_infection" });
+      next.log.push("🍶 アルコール消毒：相手の手札から除去する感染カードを1枚選んでください");
+      break;
+    }
+
+    case "ASSIST_KILLED_GERM": {
+      const anyInfected = ORGANS.some(o => (opp.field[o]?.infections?.length ?? 0) > 0);
+      if (!anyInfected) {
+        next.log.push("ℹ️ 死菌：相手の場に感染が無く効果なし");
+        break;
+      }
+      setPA({ id: "ASSIST_KILLED_GERM", actor: actorIndex, kind: "infection" });
+      next.log.push("🧫 死菌：相手の場の感染カードを1枚選択してください");
+      break;
+    }
+
+    case "ASSIST_ICU": {
+      // ⚠️ あなたの貼りコードは self=opp になってたが、説明文は「自分の感染臓器を治癒」なので self=p が正
+      const self = p;
+
+      const hasAnyTarget = ORGANS.some(o => (self.field[o]?.infections?.length ?? 0) > 0);
+      if (!hasAnyTarget) {
+        next.log.push("ℹ️ ICU入室：自分の感染している臓器がありません（効果なし）");
+        break;
+      }
+
+      setPA({ id: "ASSIST_ICU", actor: actorIndex, kind: "organ_infected" });
+      next.log.push("🏥 ICU入室：治癒したい自分の感染臓器を1つ選んでください");
+      break;
+    }
+
+    // ✅ ターゲット不要（その場で完結するやつ）
+    case "ASSIST_PROLONGED_HOSP": {
+      const n1 = opp.deck.shift(); if (n1) opp.discard.push(n1);
+      const n2 = opp.deck.shift(); if (n2) opp.discard.push(n2);
+      next.log.push("🕒 入院延長：相手の山上2枚を捨て札へ");
+      break;
+    }
+
+    case "ASSIST_INFECTION_CONTROL_MONTH": {
+      opp.flags = opp.flags ?? ({} as any);
+      opp.flags.forbidInfectionThisTurn = true;
+      next.log.push("📅 感染制御強化月間：相手は次のターンのみ感染不可");
+      break;
+    }
+
+    case "ASSIST_MASTER_CORE": {
+      const clearZone = (pl: Player): number => {
+        const zone = pl.severityZone ?? [];
+        if (zone.length === 0) return 0;
+        pl.discard.push(...zone);
+        pl.severityZone = [];
+        return zone.length;
+      };
+      const selfCount = clearZone(p);
+      const oppCount  = clearZone(opp);
+      if (selfCount === 0 && oppCount === 0) {
+        next.log.push("💥 老師の魔素核：互いの重症化ゾーンにカードがなく、リセット対象はありませんでした");
+      } else {
+        next.log.push(`💥 老師の魔素核：あなた側${selfCount}枚 / 相手側${oppCount}枚をリセットしメディカルペールへ`);
+      }
+      break;
+    }
+
+    case "ASSIST_HOSPITAL_INFECTION_CONTROL": {
+      const toss = (pl: Player) => {
+        const keep: Card[] = [];
+        for (const card of pl.hand ?? []) {
+          if (card.id === "SAUR" || card.id === "CDI") pl.discard.push(card);
+          else keep.push(card);
+        }
+        pl.hand = keep;
+      };
+      toss(p); toss(opp);
+      next.log.push("🚫 院内感染対策：互いの手札にあるブドウ球菌/ＣＤＩカードをメディカルペールへ（場は変化なし）");
+      break;
+    }
+
+    case "ASSIST_HAND_WASHING": {
+      const len = opp.facedown?.length ?? 0;
+      if (len === 0) {
+        next.log.push("ℹ️ 手洗い：相手の伏せカードが無く、効果なし");
+        break;
+      }
+      const rndFunc = (next.rand ?? Math.random) as () => number;
+      const r0 = rndFunc();
+      const r = Math.max(0, Math.min(0.999999999, r0));
+      const idx = Math.floor(r * len);
+      const removed = opp.facedown.splice(idx, 1)[0];
+      if (!removed) {
+        next.log.push(`⚠️ 手洗い：除去に失敗（r0=${r0} idx=${idx} len=${len}）`);
+        break;
+      }
+      opp.discard.push(removed);
+      next.log.push(`🧼 手洗い：相手の伏せカード『${removed.name ?? removed.id ?? "不明"}』を1枚メディカルペールへ`);
+      break;
+    }
+
+    case "ASSIST_CONFERENCE": {
+      const drawn: Card[] = [];
+      for (let i = 0; i < 2; i++) {
+        const x = p.deck.shift();
+        if (x) drawn.push(x);
+      }
+      if (p.deck.length === 0) next.roundDeckout = true;
+      addToHandWithLimit(p, drawn, next, "カンファレンス2ドロー");
+
+      p.flags = p.flags ?? ({} as any);
+      p.flags.forbidInfectionThisTurn = true;
+      next.log.push("🗒️ カンファレンス：2ドロー。このターンは感染を出せない");
+      break;
+    }
+
+    case "ASSIST_NEEDLE_STICK": {
+      const n = p.hand.length;
+      p.discard.push(...p.hand.splice(0));
+      for (let i = 0; i < n; i++) if (p.deck.length > 0) p.hand.push(p.deck.shift()!);
+      if (p.deck.length === 0) next.roundDeckout = true;
+      next.log.push(`💉 針刺し事故：手札${n}枚を捨てて${n}枚ドロー`);
+      break;
+    }
+
+    case "ASSIST_CULTURE": {
+      const peek: Card[] = [];
+      for (let i = 0; i < 3; i++) if (p.deck.length > 0) peek.push(p.deck.shift()!);
+
+      const pickIdx = peek.findIndex(x => x.type === "infection");
+      if (pickIdx >= 0) {
+        const pick = peek.splice(pickIdx, 1)[0];
+        addToHandWithLimit(p, [pick], next, "培養検査");
+        next.log.push(`🧪 培養検査：『${pick.name}』を獲得`);
+      } else {
+        next.log.push("🧪 培養検査：感染なし→不発");
+      }
+      p.deck.unshift(...peek);
+      shuffleInPlace(p.deck, next.rand ?? (() => Math.random()));
+      break;
+    }
+
+    case "ASSIST_ANTIBIOGRAM": {
+      const drawn: Card[] = [];
+      for (let i = 0; i < 5; i++) if (p.deck.length > 0) drawn.push(p.deck.shift()!);
+
+      const keeps = drawn.filter(
+        d => d.type === "infection" && ((d as any).category === "細菌" || (d as any).category === "ウイルス")
+      );
+      const rest = drawn.filter(d => !keeps.includes(d));
+
+      addToHandWithLimit(p, keeps, next, "アンチバイオグラム");
+      p.deck.unshift(...rest);
+      shuffleInPlace(p.deck, next.rand ?? (() => Math.random()));
+
+      if (keeps.length === 0) next.log.push("🧫 アンチバイオグラム：細菌/ウイルスがなく不発");
+      else next.log.push(`🧫 アンチバイオグラム：細菌/ウイルス候補 ${keeps.length}枚（最大5枚確認）`);
+      break;
+    }
+
+    case "ASSIST_ABX_STEWARDSHIP": {
+      const rnd = (next.rand ?? Math.random) as () => number;
+
+      const drawOneAbxFromDeck = (pl: Player): { ok: boolean; drawn?: Card } => {
+        const deck = (pl.deck ?? []) as Card[];
+        if (!Array.isArray(deck) || deck.length === 0) return { ok: false };
+
+        const abxIdxs: number[] = [];
+        for (let i = 0; i < deck.length; i++) if ((deck[i] as any)?.type === "antibiotic") abxIdxs.push(i);
+        if (abxIdxs.length === 0) return { ok: false };
+
+        const pickIdx = abxIdxs[Math.floor(rnd() * abxIdxs.length)];
+        const [drawn] = deck.splice(pickIdx, 1);
+        return { ok: true, drawn };
+      };
+
+      const selfRes = drawOneAbxFromDeck(p);
+      const oppRes  = drawOneAbxFromDeck(opp);
+
+      if (!selfRes.ok && !oppRes.ok) {
+        next.log.push("ℹ️ 抗菌薬適正使用：互いの山札に抗菌薬カードが無く、効果なし");
+      } else {
+        if (selfRes.ok) {
+          addToHandWithLimit(p, [selfRes.drawn!], next, "抗菌薬適正使用");
+          next.log.push(`📚 抗菌薬適正使用：${p.name} は山札から『${selfRes.drawn?.name ?? "抗菌薬"}』を獲得`);
+        } else {
+          next.log.push(`ℹ️ 抗菌薬適正使用：${p.name} の山札に抗菌薬カードがありません`);
+        }
+        if (oppRes.ok) addToHandWithLimit(opp, [oppRes.drawn!], next, "抗菌薬適正使用");
+      }
+      break;
+    }
+
+    case "ASSIST_HEALTHCARE_COLLAPSE": {
+      if (!(next as any).usedOncePerGameGlobal) (next as any).usedOncePerGameGlobal = {};
+      if ((next as any).usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"]) {
+        next.log.push("🏥 Assist『医療崩壊』は1ゲームに1回のみ（既に使用済み）");
+        break;
+      }
+      (next as any).usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"] = true;
+
+      (next as any).globalEffects = (next as any).globalEffects ?? {};
+      (next as any).globalEffects.healthcareCollapse = true;
+
+      next.players[0].flags = next.players[0].flags ?? ({} as any);
+      next.players[1].flags = next.players[1].flags ?? ({} as any);
+      (next.players[0].flags as any).healthcareCollapseGlobal = true;
+      (next.players[1].flags as any).healthcareCollapseGlobal = true;
+
+      next.log.push("🏥 Assist『医療崩壊』発動：全プレイヤーの重症化カードは1枚につきIS+1");
+      recomputeIS(next.players[0]);
+      recomputeIS(next.players[1]);
+      break;
+    }
+
+    case "ASSIST_HOSPITAL_CLUSTER": {
+      const removeFaceDownAbx = (pl: Player): number => {
+        const keep: Card[] = [];
+        let removed = 0;
+        for (const fd of pl.facedown ?? []) {
+          if (fd.type === "antibiotic") { pl.discard.push(fd); removed++; }
+          else keep.push(fd);
+        }
+        pl.facedown = keep;
+        return removed;
+      };
+      const selfRemoved = removeFaceDownAbx(p);
+      const oppRemoved  = removeFaceDownAbx(opp);
+
+      if (selfRemoved === 0 && oppRemoved === 0) next.log.push("🏨 院内クラスター：伏せられた抗菌薬カードがなかったため、効果なし");
+      else next.log.push(`🏨 院内クラスター：あなたの伏せABX${selfRemoved}枚 / 相手の伏せABX${oppRemoved}枚をメディカルペールへ`);
+      break;
+    }
+
+    case "ASSIST_REVIVE": {
+      next.log.push("💀 死者蘇生：何も起きなかった……");
+      break;
+    }
+
+    case "ASSIST_DR": {
+      const realWinner: 0 | 1 = 1;
+      next.winner = { type: "ASSIST_DR", by: realWinner };
+      next.log.push("👨‍⚕️『遊んでないで仕事しなさい！』発動：決着しました。");
+      recomputeIS(next.players[0]);
+      recomputeIS(next.players[1]);
+      break;
+    }
+
+    case "ASSIST_TBCAT": {
+      next.log.push("😺 てべ猫：観賞用です（発動できません）");
+      break;
+    }
+
+    default: {
+      next.log.push(`⚠️ 未実装アシストID: ${String((c as any).id)}（name=${(c as any).name ?? "?"}）`);
+      break;
+    }
+  }
+
+  // ✅ AIならここで pendingAssist を即時解決
+  if (opts.isAI && (next as any).pendingAssist) {
+    resolvePendingAssistForAI(next);
+  }
 }
 
 function debugVerifyAssistCoverage() {
@@ -6020,7 +6307,7 @@ function useAssistByHandIndex(handIndex: number, isAI: boolean) {
     p.hand.splice(handIndex, 1);
     p.discard.push(c);
 
-    applyAssistEffectCore(next, actorIndex, c, { isAI });
+    applyAssistEffectCore(next, actorIndex, c, { isAI, setPendingAssist });
 
     // ✅★★ ここが「AIがassistを使った直後に呼ぶ」場所 ★★
     if (isAI && (next as any).pendingAssist) {
@@ -6557,28 +6844,26 @@ function activateABX(index?: number) {
     const useIdx = (typeof index === "number" ? index : selectedFacedownIndex);
 
     if (p.facedown.length === 0) {
-      next.log.push("⚠️ 起動できる伏せカードがありません");
-      return next;
-    }
+  // ✅ AI(= index指定) からの呼び出しは黙って終了（手番ズレ等のノイズ除去）
+  if (typeof index === "number") return next;
 
-    if (
-      useIdx === null ||
-      useIdx === undefined ||
-      useIdx < 0 ||
-      useIdx >= p.facedown.length
-    ) {
-      next.log.push("⚠️ 発動する伏せカードを選んでください");
-      return next;
-    }
+  next.log.push("⚠️ 起動できる伏せカードがありません");
+  return next;
+}
+
+    if (useIdx === null || useIdx === undefined || useIdx < 0 || useIdx >= p.facedown.length) {
+  if (typeof index === "number") return next; // ✅ AIは黙って終了
+  next.log.push("⚠️ 発動する伏せカードを選んでください");
+  return next;
+}
 
     // 対象の伏せカード
     const card = p.facedown[useIdx];
 
 // ★ ABXボタンで起動できるのは「抗菌薬カード」だけ
 if (card.type !== "antibiotic") {
-  next.log.push(
-    "ℹ️ この伏せカードは抗菌薬ではありません（ワクチン/アレルギー/トラップは自動発動専用です）"
-  );
+  if (typeof index === "number") return next; // ✅ AIは黙って終了
+  next.log.push("ℹ️ この伏せカードは抗菌薬ではありません（ワクチン/アレルギー/トラップは自動発動専用です）");
   return next;
 }
 
@@ -7009,97 +7294,6 @@ function isAssistCard(c: any) {
   return c?.type === "assist";
 }
 
-// ==============================
-// ✅ AI: 手札index指定でアシストを発動（効果本体を実行）
-// ==============================
-function aiPlayAssistFromHandIndex(handIndex: number) {
-  if (game.winner) return;
-
-  setGame(prev => {
-    const next = cloneGame(prev) as Game;
-
-    if (next.winner || next.phase !== "main") return next;
-
-    const actorIndex = next.current as PlayerIndex;
-    const me = next.players[actorIndex];
-    const oppIdx = otherPlayer(actorIndex);
-    const opp = next.players[oppIdx];
-
-    const card = me.hand?.[handIndex];
-    if (!card || card.type !== "assist" || card.face_down) return next;
-
-    const need = card.cost ?? 0;
-    if ((me.cost ?? 0) < need) return next;
-
-    // コスト支払い＆捨て札へ
-    me.cost -= need;
-    const used = me.hand.splice(handIndex, 1)[0];
-    me.discard.push(used);
-
-    next.log.push(`🤖 ${me.name}: アシスト『${used.name ?? used.id}』を使用`);
-
-    // ✅ ここで “効果本体” を発火する（人間useAssistのswitchと同じ内容）
-    switch (used.id) {
-      case "ASSIST_HAND_WASHING": {
-        const len = (opp.facedown?.length ?? 0);
-        next.log.push(`🧼 手洗い：判定開始（AI / 相手伏せ=${len}）`);
-        if (len === 0) {
-          next.log.push("ℹ️ 手洗い：相手の伏せカードが無く、効果なし");
-          break;
-        }
-        const rndFunc = (next.rand ?? Math.random) as () => number;
-        const r0 = rndFunc();
-        const r = Math.max(0, Math.min(0.999999999, r0));
-        const idx = Math.floor(r * len);
-
-        const removed = opp.facedown.splice(idx, 1)[0];
-        if (!removed) break;
-
-        opp.discard.push(removed);
-        next.log.push(`🧼 手洗い：相手の伏せ『${removed.name ?? removed.id ?? "不明"}』をメディカルペールへ`);
-        break;
-      }
-
-      case "ASSIST_ALCOHOL": {
-        const candidates = (opp.hand ?? []).filter(
-          (x: any) => x?.type === "infection" && !hasTag(x, "not_removed_by_alcohol")
-        );
-        if (candidates.length === 0) {
-          next.log.push("🍶 アルコール消毒：相手手札に除去可能な感染がなく不発");
-          break;
-        }
-
-        // ✅ Gameに pending を立てる（setPendingAssistはUI用なので使わない）
-        (next as any).pendingAssist = {
-          id: "ASSIST_ALCOHOL",
-          actor: actorIndex,
-          kind: "opp_hand_reveal_infection",
-        };
-
-        // ✅ AIは即解決
-        resolvePendingAssistForAI(next);
-        break;
-      }
-
-      default: {
-        // ここに「あなたのuseAssistのcase群」を必要に応じて増やす
-        next.log.push(`⚠️ AI: assist効果未移植 id=${used.id}`);
-        break;
-      }
-    }
-
-    // 既存仕様：フラッシュ
-    triggerFlashCard(used, 1, false);
-
-    // IS更新（あなたの流儀）
-    me.IS = computeIS(me);
-    opp.IS = computeIS(opp);
-    maybeCheckIS15(next);
-
-    return next;
-  });
-}
-
 // === AI ===
 function aiDoOneAction_profiled(g: Game): boolean {
   // ✅ 重要：busy中は「false」を返すと endTurn() されるので true を返す
@@ -7111,6 +7305,9 @@ function aiDoOneAction_profiled(g: Game): boolean {
 
   // ✅ 追加：AIがABXを発動する予約（setGame外でactivateABXを呼ぶ）
   let pendingAbxActivate: { facedownIndex: number; target?: any } | null = null;
+
+  // ✅ setGame内で「ターン終了したい」を立て、setGame外で endTurn する
+  let wantsEndTurn = false;
 
   try {
     const level = Number((g as any)?.aiLevel ?? 10);
@@ -7165,20 +7362,18 @@ function aiDoOneAction_profiled(g: Game): boolean {
 
     function pickAbxActivationForAI(next: Game, me: any) {
   const facedown = Array.isArray(me.facedown) ? me.facedown : [];
-  if (facedown.length === 0) return null;
+  const idx = facedown.findIndex((c: any) => c && c.type === "antibiotic");
+  if (idx < 0) return null; // ✅ 無ければnull（ここ重要）
 
   const meIdx = next.current as PlayerIndex;
 
-  // --- ABXを撃たない場合の評価 ---
   const baseSim = cloneGame(next);
   simulateOpponentWorstReply(baseSim);
   const baseScore = evaluateGameForAI(baseSim, meIdx);
 
-  // --- ABXを撃った場合の評価 ---
   const sim = cloneGame(next);
   const opp = sim.players[(meIdx === 0 ? 1 : 0) as PlayerIndex];
 
-  // 相手の感染を1臓器ぶん消したことにする（超簡易）
   for (const o of ORGANS) {
     const inf = opp.field?.[o]?.infections ?? [];
     if (inf.length > 0) {
@@ -7191,25 +7386,46 @@ function aiDoOneAction_profiled(g: Game): boolean {
   simulateOpponentWorstReply(sim);
   const abxScore = evaluateGameForAI(sim, meIdx);
 
-  // ABXを撃った方がマシなら撃つ
-  if (abxScore > baseScore) {
-    return { facedownIndex: 0 };
-  }
+  // ✅ 良いなら「見つけたidx」を返す（0固定は禁止）
+  if (abxScore > baseScore) return { facedownIndex: idx };
 
+  // ✅ 悪いなら撃たない
   return null;
 }
 
+function getAbxActivateCostFromFacedown(me: any, facedownIndex: number): number {
+  const fd = Array.isArray(me.facedown) ? me.facedown[facedownIndex] : null;
+  // ✅ 発動コストは card.activateCost を優先、無ければ 1（あなたのゲームで一般的な想定）
+  const need = Number((fd as any)?.activateCost ?? 1);
+  return Number.isFinite(need) ? Math.max(0, Math.floor(need)) : 1;
+}
+
 function canActivateAbx(me: any, facedownIndex: number): boolean {
-  // 発動可否は「伏せカードがあるか」だけ見る
-  // コスト判定は activateABX 側に任せる
-  return Array.isArray(me.facedown) && !!me.facedown[facedownIndex];
+  // ✅ 伏せカードが存在すること
+  if (!Array.isArray(me.facedown) || !me.facedown[facedownIndex]) return false;
+
+  // ✅ 発動に必要なコストがあること（ここが本丸）
+  const need = getAbxActivateCostFromFacedown(me, facedownIndex);
+  return (me.cost ?? 0) >= need;
+}
+
+function hasAbxFacedown(me: any): boolean {
+  const fd = Array.isArray(me?.facedown) ? me.facedown : [];
+  // ✅ 伏せの中に「抗菌薬」が1枚でもあるか
+  return fd.some((c: any) => c && c.type === "antibiotic");
+}
+
+function firstAbxFacedownIndex(me: any): number {
+  const fd = Array.isArray(me?.facedown) ? me.facedown : [];
+  return fd.findIndex((c: any) => c && c.type === "antibiotic");
 }
 
 function shouldActivateAbx2Ply(g: Game, meIdx: PlayerIndex): boolean {
   const me = g.players[meIdx];
-  if (!me || !Array.isArray(me.facedown) || me.facedown.length === 0) {
-    return false;
-  }
+  if (!me) return false;
+
+  const idx = firstAbxFacedownIndex(me);
+  if (idx < 0) return false; // ✅ 抗菌薬が無いなら検討しない
 
   // --- 撃たない ---
   const scoreNo = evaluate2Ply(g, meIdx);
@@ -7218,11 +7434,9 @@ function shouldActivateAbx2Ply(g: Game, meIdx: PlayerIndex): boolean {
   const sim = cloneGame(g);
   const oppIdx = meIdx === 0 ? 1 : 0;
   const opp = sim.players[oppIdx];
-
   opp.IS = Math.max(0, effectiveIS(opp) - 2);
 
   const scoreYes = evaluate2Ply(sim, meIdx);
-
   return scoreYes > scoreNo;
 }
 
@@ -7266,8 +7480,6 @@ function scheduleAssistEffect(next: Game, me: any, card: any) {
   // ✅ setGame内では何もしない（カードを消さない / コストも払わない）
   // ✅ 外で useAssistByHandIndex(idx, true) が “本体” をやる
   pendingAssistHandIndex = idx;
-
-  next.log.push(`🤖 ${me.name}: アシスト『${card.name ?? card.id}』を使用（予約）`);
   acted = true;
   return true;
 }
@@ -7392,11 +7604,22 @@ function scheduleAssistEffect(next: Game, me: any, card: any) {
     // setGame 本体（ここはこの1つだけ）
     // ==============================
     setGame(prev => {
-      const next = cloneGame(prev);
-      if (next.winner || next.phase !== "main") return next;
+  const next = cloneGame(prev);
+
+  // ✅ 毎回リセット（重要）
+  wantsEndTurn = false;
+
+  if (next.winner || next.phase !== "main") return next;
 
       const me = next.players[next.current];
       if (!me?.isAI) return next;
+
+      // ✅ 変更5：コスト0なら行動不能 → acted=false のまま戻して endTurn に流す
+// ※ 抗菌薬は「伏せたあと後で発動できる」ので、無理に撃たない（撃てない）
+if ((me.cost ?? 0) <= 0) {
+  wantsEndTurn = true; // ✅ ログ不要ならこれだけ
+  return next;
+}
 
       const rnd = next.rand ?? Math.random;
 
@@ -7441,45 +7664,37 @@ if (!acted && willHaveSpareCost(me)) {
 }
 
 // ===== 0.75) ABX 2手読み発動判断 =====
-if (!acted && me.facedown.length > 0) {
+if (!acted && hasAbxFacedown(me)) {
   const meIdx = next.current as PlayerIndex;
 
   if (shouldActivateAbx2Ply(next, meIdx)) {
-    if (canActivateAbx(me, 0)) {
-      pendingAbxActivate = { facedownIndex: 0 };
-      next.log.push(`🤖 ${me.name}: 2手読みで抗菌薬を発動`);
+    const idx0 = firstAbxFacedownIndex(me);
+    if (idx0 >= 0 && canActivateAbx(me, idx0)) {
+      pendingAbxActivate = { facedownIndex: idx0 };
       acted = true;
       return next;
     }
+    // ✅ 伏せが無い/撃てないなら「ログ出して詰まる」原因になるので何もしない
   }
 }
 
 // ✅ 追加：ABX発動（伏せてあるだけ問題の解決）
-// BLOCK時（相手IS高い）ほど優先。RACEでも感染があるなら時々撃つ。
-if (!acted) {
-  const oppNow = next.players[(next.current === 0 ? 1 : 0) as PlayerIndex];
-  const oppISNow = effectiveIS(oppNow);
-
-  const shouldActivate =
-    (oppISNow >= 10) || (rnd() < Math.min(0.25, profile.abx_aggression)); // 雑に弱めの確率
-
-  if (!acted) {
+if (!acted && hasAbxFacedown(me)) {
   const pick = pickAbxActivationForAI(next, me);
 
-  // ❌ 撃てないなら「何もしなかった」扱いにする
-  if (!pick) {
-    // 何もしない、次の行動候補へ
-  } else if (!canActivateAbx(me, pick.facedownIndex)) {
-    // ✅ コスト不足：撃てない → acted を立てない
-    next.log.push(`🤖 ${me.name}: 抗菌薬を撃ちたいがコスト不足`);
-  } else {
-    // ✅ 撃てるときだけ発動
-    pendingAbxActivate = pick;
-    next.log.push(`🤖 ${me.name}: 抗菌薬を発動`);
-    acted = true;
-    return next;
+  if (pick) {
+    // ✅ 念のため「そのindexに抗菌薬がいる」ことも確認
+    const fd = Array.isArray(me.facedown) ? me.facedown : [];
+    const card = fd[pick.facedownIndex];
+    const is伏せ抗菌薬 = !!card && card.type === "antibiotic";
+
+    if (is伏せ抗菌薬 && canActivateAbx(me, pick.facedownIndex)) {
+      pendingAbxActivate = pick;
+      acted = true;
+      return next;
+    }
+    // ✅ 無い/撃てないなら黙ってスルー（ログ流れ防止）
   }
-}
 }
 
 // ===== 事前2手読み：置くと死ぬなら我慢 =====
@@ -7597,6 +7812,13 @@ if (!acted && mode === "RACE") {
       return next;
     });
 
+    // ✅ setGameの結果、「何もできない」ならここでターン終了
+// （予約がある時は endTurn しない：予約処理が先）
+if (!acted && wantsEndTurn && pendingAssistHandIndex === null && !pendingAbxActivate) {
+  endTurn();
+  return true; // ✅ busy契約：falseにすると外側endTurnが走る作りなら安全側でtrue
+}
+
     // ==============================
     // ✅ 効果発火（setGameの外！）
     // ==============================
@@ -7610,35 +7832,20 @@ if (!acted && mode === "RACE") {
   }, 0);
 }
 
-    // --- ABX Activate（追加：ここが本丸） ---
     if (pendingAbxActivate) {
-      const { facedownIndex, target } = pendingAbxActivate;
+  const { facedownIndex } = pendingAbxActivate;
 
-      setTimeout(() => {
-        // activateABX のシグネチャが不明でも動くように保険付き
-        try {
-          // パターンA: activateABX(facedownIndex)
-          (activateABX as any)(facedownIndex);
-          return;
-        } catch {}
-
-        try {
-          // パターンB: activateABX(facedownIndex, target)
-          (activateABX as any)(facedownIndex, target);
-          return;
-        } catch {}
-
-        try {
-          // パターンC: activateABX({ facedownIndex, target })
-          (activateABX as any)({ facedownIndex, target });
-          return;
-        } catch {}
-
-        console.warn("[AI] activateABX failed for all signatures", { facedownIndex, target });
-      }, 0);
+  // ✅ “今のstate” は activateABX 内の setGame が取る。外で game を参照しない。
+  setTimeout(() => {
+    try {
+      activateABX(facedownIndex);
+    } catch (e) {
+      // 失敗してもここで endTurn しない（ズレたときだけ黙って終わる）
+      console.warn("[AI] activateABX failed", e);
     }
-
-    return acted;
+  }, 0);
+}
+    return acted || pendingAssistHandIndex !== null || pendingAbxActivate !== null || wantsEndTurn;
 
     // ==============================
 // AI: 盤面評価（超簡易）

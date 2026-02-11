@@ -29,6 +29,7 @@ const CENTER_FX_IMAGE: Record<string, string> = {
 
 function Portrait({
   who,
+  groupKey, 
   side,
   centerBias = 0,
   y = 0,
@@ -39,6 +40,7 @@ function Portrait({
   blink = false,
 }: {
   who?: Speaker;
+  groupKey?: string;
   side: "left" | "right";
   centerBias?: number;
   y?: number;
@@ -70,13 +72,27 @@ function Portrait({
 
   const reqIdRef = useRef(0);
 
+    // ✅ “同一キャラ内の表情変化”では消さないためのキー
+  const stableKey = groupKey ?? String(who ?? "");
+
+  // ★ グループが変わった時だけ「完全リセット」（別キャラになった時）
   useEffect(() => {
     setSrcIndex(0);
     setShownSrc(candidates[0] ?? null);
     setFrontSrc(null);
     setFrontReady(false);
     reqIdRef.current += 1;
-  }, [who, candidates]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stableKey]);
+
+  // ★ 同一グループ内で who が変わったら「狙う絵だけ更新」する（消さない）
+  useEffect(() => {
+    // ここで shownSrc を null にしないのが肝
+    setSrcIndex(0);
+    setFrontSrc(null);
+    setFrontReady(false);
+    reqIdRef.current += 1;
+  }, [who]);
 
   const targetSrc = candidates[srcIndex] ?? null;
   if (!targetSrc) {
@@ -242,6 +258,17 @@ function StoryStage(props: {
   const leftWho = ui?.left;
   const rightWho = ui?.right;
 
+    const portraitGroup = (w?: Speaker) => {
+    const s = String(w ?? "");
+    // ✅ てべ猫 / てべ猫喜び / てべ猫呆れ2 ... を全部まとめる
+    if (s.startsWith("てべ猫")) return "TEBENEKO";
+    // その他は個別（＝今まで通り）
+    return s;
+  };
+
+  const leftGroup = portraitGroup(leftWho);
+  const rightGroup = portraitGroup(rightWho);
+
   const activeSpeaker = props.speaker;
 
   // ✅ speaker が無い（EFFECT等） or ナレーションなら「暗くする処理自体」を無効化
@@ -403,8 +430,9 @@ return (
     ) : null}
 
     {/* 立ち絵 */}
-    <Portrait
-  key={`L:${leftWho ?? "none"}`}   // ✅ 追加
+ <Portrait
+  key={`L:${leftGroup ?? "none"}`}   // ✅ 変更
+  groupKey={leftGroup}              // ✅ 追加
   who={leftWho}
   side="left"
   centerBias={centerLeft}
@@ -417,7 +445,8 @@ return (
 />
 
 <Portrait
-  key={`R:${rightWho ?? "none"}`}  // ✅ 追加
+  key={`R:${rightGroup ?? "none"}`}  // ✅ 変更
+  groupKey={rightGroup}             // ✅ 追加
   who={rightWho}
   side="right"
   centerBias={centerRight}

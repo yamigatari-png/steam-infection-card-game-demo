@@ -145,7 +145,7 @@ const ModalBase: React.FC<{
             // ★ フルスクリーン（スマホ優先）
             fullscreenOnMobile
   ? "w-[100vw] h-[100dvh] md:w-[92vw] md:h-[90dvh] md:rounded-2xl"
-  : `w-[90vw] ${maxW} max-h-[117dvh] rounded-2xl`, //手札クリック縦幅
+  : `w-[96vw] ${maxW} max-h-[117dvh] rounded-2xl`, //手札クリック縦幅
             // ★フルスクリーン時は padding を中で制御する（ここでは入れない）
             fullscreenOnMobile ? "" : "p-4 overflow-auto",
             panelClassName ?? "",
@@ -1326,6 +1326,12 @@ const bgmStartedRef = useRef(false);
 
 const [bgmSrc, setBgmSrc] = useState<string>(BGM_BATTLE);
 
+const winnerRef = useRef(false);
+
+useEffect(() => {
+  winnerRef.current = !!game.winner;
+}, [game.winner]);
+
 // ★ 追加：裏に回ったとき用（直前まで鳴ってたか）
 const bgmWasPlayingRef = useRef(false);
 
@@ -1343,15 +1349,11 @@ const resumeBGMIfNeeded = () => {
   const a = bgmRef.current;
   if (!a) return;
 
-  // ユーザー操作で一度でも開始していないなら再開しない（自動再生規制対策）
+  // ✅ 勝敗確定後は、表復帰で勝手に鳴らさない（勝利/敗北BGMを維持）
+  if (winnerRef.current) return;
+
   if (!bgmStartedRef.current) return;
-
-  // 裏に回る直前に鳴ってなかったなら再開しない
   if (!bgmWasPlayingRef.current) return;
-
-  // 勝敗確定後に「勝利/敗北BGM」を鳴らすのは好みだが、
-  // ここは “裏→表復帰で勝手に鳴るのが嫌” なら return してOK。
-  // if (game.winner) return;
 
   try {
     const p = a.play();
