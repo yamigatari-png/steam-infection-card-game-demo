@@ -145,7 +145,7 @@ const ModalBase: React.FC<{
             // ★ フルスクリーン（スマホ優先）
             fullscreenOnMobile
   ? "w-[100vw] h-[100dvh] md:w-[92vw] md:h-[90dvh] md:rounded-2xl"
-  : `w-[96vw] ${maxW} max-h-[96dvh] rounded-2xl`, //手札クリック縦幅
+  : `w-[100vw] ${maxW} max-h-[100dvh] rounded-2xl`, //手札クリック縦幅
             // ★フルスクリーン時は padding を中で制御する（ここでは入れない）
             fullscreenOnMobile ? "" : "p-4 overflow-auto",
             panelClassName ?? "",
@@ -391,8 +391,15 @@ const CardZoomModal: React.FC<{
   const maxWByVW = Math.max(120, Math.floor(vw - SIDE_PAD * 2));
 
   // 次に「縦に収めたい上限（縦画面だけ厳守）」を作る
-  const maxHByVH = Math.max(120, Math.floor(vh - TOP_PAD - BOTTOM_PAD));
-  const maxWByVH = Math.max(120, Math.floor(maxHByVH / ASPECT));
+  // 次に「縦に収めたい上限（縦画面だけ厳守）」を作る
+// ★ 追加：縦を少し短くするための安全マージン
+const EXTRA_SAFE_MARGIN = 40; // 40→短くなる。もっと短くしたければ 60/80 に。
+
+const maxHByVH = Math.max(
+  120,
+  Math.floor(vh - TOP_PAD - BOTTOM_PAD - EXTRA_SAFE_MARGIN)
+);
+const maxWByVH = Math.max(120, Math.floor(maxHByVH / ASPECT));
 
   // 横画面は “vw優先”。縦画面は “vh優先”。
   const maxImgW = isLandscape ? maxWByVW : Math.min(maxWByVW, maxWByVH);
