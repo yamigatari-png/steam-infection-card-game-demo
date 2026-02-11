@@ -2345,9 +2345,16 @@ function onSubmitName() {
   const nm = (playerNameDraft ?? "").trim();
 
   if (!nm) {
-    setNameError("名前を入力してください。");
+    setNameError("名前を入力してください（15文字以内）");
     return;
   }
+
+  // ✅ 文字数制限（15文字）
+  if (nm.length > 15) {
+    setNameError("名前は15文字以内で入力してください。");
+    return;
+  }
+
   if (nm === "イッチ") {
     setNameError("「イッチ」は使用できません。別の名前にしてください。");
     return;
@@ -2355,10 +2362,10 @@ function onSubmitName() {
 
   setNameError("");
 
-  // ✅ ここで保存（setPlayerNameが無くてもOK）
-localStorage.setItem(LS_PLAYER_NAME, nm);
-setPlayerName(nm);
-setMode("EASY_PROMPT");
+  // ✅ 保存
+  localStorage.setItem(LS_PLAYER_NAME, nm);
+  setPlayerName(nm);
+  setMode("EASY_PROMPT");
 }
 
 function setEasyModeOnly(v: boolean) {
