@@ -145,7 +145,7 @@ const ModalBase: React.FC<{
             // ★ フルスクリーン（スマホ優先）
             fullscreenOnMobile
   ? "w-[100vw] h-[100dvh] md:w-[92vw] md:h-[90dvh] md:rounded-2xl"
-  : `w-[117vw] ${maxW} max-h-[117dvh] rounded-2xl`, //手札クリック縦幅
+  : `w-[90vw] ${maxW} max-h-[117dvh] rounded-2xl`, //手札クリック縦幅
             // ★フルスクリーン時は padding を中で制御する（ここでは入れない）
             fullscreenOnMobile ? "" : "p-4 overflow-auto",
             panelClassName ?? "",

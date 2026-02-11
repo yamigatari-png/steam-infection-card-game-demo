@@ -8193,7 +8193,7 @@ return (
         }}
       >
         <div style={{ width: 1500 }}>
-          <div style={{ fontSize: 60, fontWeight: 600, marginBottom: 30 }}>プレイヤー名を入力</div>
+          <div style={{ fontSize: 60, fontWeight: 600, marginBottom: 30 }}>プレイヤー名を入力（15文字以内）</div>
 
           <input
             value={playerNameDraft}
