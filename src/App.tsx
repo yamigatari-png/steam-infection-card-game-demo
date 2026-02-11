@@ -2004,6 +2004,13 @@ const [seVolume, setSeVolume] = useState<number>(() => {
   return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.8;
 });
 
+// Ctrl+F: TITLE_ANY_TAP_UNLOCK
+function handleAnyTitleTapUnlock() {
+  if (modeRef.current !== "TITLE") return;
+  if (audioUnlocked) return; // もう解禁済みなら何もしない
+  unlockAudioByUserGesture(); // これが「ユーザー操作の中」で呼ばれるのが重要
+}
+
 // Ctrl+F: BATTLE_BGM_GUARD
 useEffect(() => {
   const inBattleAudioZone = (mode === "BATTLE" || mode === "REWARD");
@@ -2497,40 +2504,80 @@ function stopOpeningBgm() {
 }
 
 // ==============================
-// ★ BACKGROUND_STOP_BGM
-// スマホで「他アプリへ移動 / 画面OFF / タブ裏」になったらBGM停止
+// ★ BACKGROUND_STOP_BGM (HARDENED)
+// スマホで「他アプリへ移動 / 画面OFF / タブ裏 / PWAバックグラウンド」になったらBGM停止
 // ==============================
 useEffect(() => {
-  const stopAllBgm = () => {
-    // あなたの既存関数だけ使う（これが重要）
+  const stopAllBgm = (reason: string) => {
+    // デバッグしたいなら一旦これを見ろ（邪魔なら消してOK）
+    console.log("[Audio] stopAllBgm:", reason, {
+      hidden: document.hidden,
+      vis: document.visibilityState,
+    });
+
+    // あなたの既存関数だけ使う（重要）
     stopOpeningBgm();
     stopBgm();
   };
 
+  // ✅ 1) 標準：タブ裏 / 画面OFF
   const onVisibilityChange = () => {
-    if (document.hidden) {
-      stopAllBgm();
+    if (document.hidden || document.visibilityState !== "visible") {
+      stopAllBgm("visibilitychange");
     }
   };
 
-  const onPageHide = () => {
-    // iOS Safari 保険
-    stopAllBgm();
+  // ✅ 2) iOS系：webkit
+  const onWebkitVisibilityChange = () => {
+    // @ts-ignore
+    const hidden = (document as any).webkitHidden;
+    // @ts-ignore
+    const vis = (document as any).webkitVisibilityState;
+    if (hidden || (vis && vis !== "visible")) {
+      stopAllBgm("webkitvisibilitychange");
+    }
   };
 
-  const onBlur = () => {
-    // 一部ブラウザ保険
-    stopAllBgm();
-  };
+  // ✅ 3) Page Lifecycle：PWA/Chrome系で効くことがある
+  const onFreeze = () => stopAllBgm("freeze"); // 背景に回る直前に飛ぶことがある
+  const onPageHide = () => stopAllBgm("pagehide"); // iOS保険
+  const onBeforeUnload = () => stopAllBgm("beforeunload"); // 念のため
+
+  // ✅ 4) 音声系：OSが割り込んだ時
+  const onWindowBlur = () => stopAllBgm("blur");
+
+  // ✅ 5) iOS Safari：バックグラウンド/ロックで飛ぶことがある
+  // （window ではなく document の 'pause' が効く場合あり）
+  const onPause = () => stopAllBgm("pause");
 
   document.addEventListener("visibilitychange", onVisibilityChange);
+  // @ts-ignore
+  document.addEventListener("webkitvisibilitychange", onWebkitVisibilityChange);
+
   window.addEventListener("pagehide", onPageHide);
-  window.addEventListener("blur", onBlur);
+  window.addEventListener("beforeunload", onBeforeUnload);
+  window.addEventListener("blur", onWindowBlur);
+
+  // Page Lifecycle
+  // @ts-ignore
+  window.addEventListener("freeze", onFreeze);
+
+  // iOS系
+  document.addEventListener("pause", onPause as any);
 
   return () => {
     document.removeEventListener("visibilitychange", onVisibilityChange);
+    // @ts-ignore
+    document.removeEventListener("webkitvisibilitychange", onWebkitVisibilityChange);
+
     window.removeEventListener("pagehide", onPageHide);
-    window.removeEventListener("blur", onBlur);
+    window.removeEventListener("beforeunload", onBeforeUnload);
+    window.removeEventListener("blur", onWindowBlur);
+
+    // @ts-ignore
+    window.removeEventListener("freeze", onFreeze);
+
+    document.removeEventListener("pause", onPause as any);
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, []);
@@ -7820,6 +7867,7 @@ return (
 
     {mode === "TITLE" && (
       <div
+      onClickCapture={handleAnyTitleTapUnlock}
         style={{
           position: "absolute",
           inset: 0,
