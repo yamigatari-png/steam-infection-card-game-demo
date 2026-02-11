@@ -381,8 +381,8 @@ const CardZoomModal: React.FC<{
   // ✅ 上下の安全マージン（×ボタン＋下ボタン分）
   //   ここは「絶対に見切れない」ために余裕を取る
   const TOP_PAD = 56; // ×ボタン周り
-  const BOTTOM_PAD = canActivate ? 120 : 56; // 発動ボタンがある時は多め
-  const SIDE_PAD = 12;
+  const BOTTOM_PAD = canActivate ? 104 : 44; // 発動ボタンがある時は多め
+  const SIDE_PAD = 6;
 
   // ✅ カード画像の最大高さ（これを超えない）
   const maxImgH = Math.max(120, Math.floor(vh - TOP_PAD - BOTTOM_PAD));
@@ -395,7 +395,7 @@ const CardZoomModal: React.FC<{
     Math.min(Math.floor(vw - SIDE_PAD * 2), maxImgWByH)
   );
 
-  return (
+    return (
     <div
       onClick={onClose}
       style={{
@@ -403,36 +403,30 @@ const CardZoomModal: React.FC<{
         inset: 0,
         zIndex: 999999,
         background: "rgba(0,0,0,0.86)",
-        // ✅ 100vh ではなく “dvh相当” で中央に寄せる
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        // ✅ セーフエリア（iPhoneノッチ等）
         paddingTop: "env(safe-area-inset-top)",
         paddingBottom: "env(safe-area-inset-bottom)",
         paddingLeft: "env(safe-area-inset-left)",
         paddingRight: "env(safe-area-inset-right)",
-        // ✅ 端末によってはタップでスクロールが発生するので抑止
         overscrollBehavior: "none",
         touchAction: "manipulation",
       }}
     >
       <div
-  onClick={(e) => e.stopPropagation()}
-  style={{
-    width: "100%",
-    height: "100%",
-    overflowY: "auto",      // ← 追加：縦スクロール可
-    overflowX: "hidden",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",   // ★ ここを center に
-    paddingTop: 0,              // ★ 中央寄せするなら余白は基本0でOK
-    paddingBottom: 0,           // ★ 同上
-    position: "relative",
-  }}
->
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: "100%",
+          height: "100%",
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden", // ★ 画面全体はスクロールさせない（ボタンを固定する）
+        }}
+      >
         {/* × */}
         <button
           onClick={onClose}
@@ -440,7 +434,7 @@ const CardZoomModal: React.FC<{
             position: "absolute",
             top: 10,
             right: 10,
-            zIndex: 2,
+            zIndex: 3,
             width: 44,
             height: 44,
             borderRadius: 12,
@@ -454,42 +448,70 @@ const CardZoomModal: React.FC<{
           ×
         </button>
 
-        {/* ✅ 画像：高さ基準で最大化（上下は絶対に切れない） */}
-        <img
-          src={src}
-          alt={card.name}
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
-          }}
+        {/* 画像エリア（ここだけスクロールOK） */}
+        <div
           style={{
-            width: "min(92vw, 500px)",
-            height: "auto",
-            objectFit: "contain",
-            borderRadius: 16,
-            // 余計なズレ防止
-            display: "block",
-            maxHeight: maxImgH,
-            maxWidth: maxImgW,
+            flex: 1,
+            width: "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            overflowY: "auto",
+            overflowX: "hidden",
+            paddingTop: 6,
+            paddingBottom: canActivate ? 72 : 6, // ★ 下固定ボタンの分
           }}
-        />
-
-        {/* 下ボタン（ある時だけ） */}
-        {canActivate && onActivate && (
-          <button
-            onClick={onActivate}
+        >
+          <img
+            src={src}
+            alt={card.name}
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
+            }}
             style={{
-              marginTop: 16,
-              padding: "14px 20px",
-              borderRadius: 12,
-              fontWeight: 800,
-              fontSize: 16,
-              border: "none",
-              background: "#4f46e5",
-              color: "#fff",
+              display: "block",
+              height: "auto",
+              width: "auto",
+              maxHeight: maxImgH,
+              maxWidth: maxImgW,
+              objectFit: "contain",
+              borderRadius: 16,
+            }}
+          />
+        </div>
+
+        {/* 下ボタン（下固定。絶対に見える） */}
+        {canActivate && onActivate && (
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              zIndex: 2,
+              padding: "12px 12px calc(12px + env(safe-area-inset-bottom))",
+              display: "flex",
+              justifyContent: "center",
+              background: "linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0))",
+              pointerEvents: "auto",
             }}
           >
-            このカードを発動
-          </button>
+            <button
+              onClick={onActivate}
+              style={{
+                width: "min(520px, 92vw)",
+                padding: "14px 18px",
+                borderRadius: 14,
+                fontWeight: 900,
+                fontSize: 16,
+                border: "none",
+                background: "#4f46e5",
+                color: "#fff",
+              }}
+            >
+              このカードを発動
+            </button>
+          </div>
         )}
       </div>
     </div>
@@ -675,7 +697,7 @@ const renderOrganButtons = (
     <ModalBase
   open={open}
   onClose={onClose}
-  panelClassName="bg-white overflow-hidden"
+  panelClassName="bg-white"
 >
       <div className="grid md:grid-cols-[1fr_1.2fr] gap-4 items-start">
         <div>
@@ -807,7 +829,7 @@ const FacedownModal: React.FC<{
         <div className="text-sm opacity-70">伏せはありません。</div>
       ) : (
         <div
-  className="flex flex-nowrap gap-3 overflow-x-auto overflow-y-hidden pb-2"
+  className="flex flex-nowrap gap-3 overflow-x-auto overflow-y-auto pb-2"
   onWheelCapture={(e) => {
     // PCホイールでも横スクロールさせる（縦に逃がさない）
     e.preventDefault();
