@@ -405,8 +405,8 @@ const CardZoomModal: React.FC<{
         background: "rgba(0,0,0,0.86)",
         // ✅ 100vh ではなく “dvh相当” で中央に寄せる
         display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
+        alignItems: "stretch",
+        justifyContent: "stretch",
         // ✅ セーフエリア（iPhoneノッチ等）
         paddingTop: "env(safe-area-inset-top)",
         paddingBottom: "env(safe-area-inset-bottom)",
@@ -420,7 +420,7 @@ const CardZoomModal: React.FC<{
       <div
   onClick={(e) => e.stopPropagation()}
   style={{
-    width: "100%",
+    width: "70%",
     height: "100%",
     overflowY: "auto",      // ← 追加：縦スクロール可
     overflowX: "hidden",
@@ -429,7 +429,7 @@ const CardZoomModal: React.FC<{
     alignItems: "center",
     justifyContent: "flex-start",  // ← 中央やめる
     paddingTop: 80,         // ← ★ 上余白（ここ調整）
-    paddingBottom: 140,     // ← ★ 下余白（ここ調整）
+    paddingBottom: 120,     // ← ★ 下余白（ここ調整）
     position: "relative",
   }}
 >
@@ -468,6 +468,8 @@ const CardZoomModal: React.FC<{
             borderRadius: 16,
             // 余計なズレ防止
             display: "block",
+            maxHeight: maxImgH,
+            maxWidth: maxImgW,
           }}
         />
 
