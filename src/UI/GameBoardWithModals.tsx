@@ -145,7 +145,7 @@ const ModalBase: React.FC<{
             // ★ フルスクリーン（スマホ優先）
             fullscreenOnMobile
   ? "w-[100vw] h-[100dvh] md:w-[92vw] md:h-[90dvh] md:rounded-2xl"
-  : `w-[115vw] ${maxW} max-h-[115dvh] rounded-2xl`, //手札クリック縦幅
+  : `w-[117vw] ${maxW} max-h-[117dvh] rounded-2xl`, //手札クリック縦幅
             // ★フルスクリーン時は padding を中で制御する（ここでは入れない）
             fullscreenOnMobile ? "" : "p-4 overflow-auto",
             panelClassName ?? "",
@@ -460,36 +460,41 @@ const maxImgW = Math.floor(
         </button>
 
         {/* 画像エリア（ここだけスクロールOK） */}
-        <div
-          style={{
-            flex: 1,
-            width: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            overflowY: "auto",
-            overflowX: "hidden",
-            paddingTop: 6,
-            paddingBottom: canActivate ? 72 : 6, // ★ 下固定ボタンの分
-          }}
-        >
-          <img
-            src={src}
-            alt={card.name}
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
-            }}
-            style={{
-              display: "block",
-              height: "auto",
-              width: "auto",
-              maxWidth: maxImgW,
-              maxHeight: isLandscape ? undefined : maxHByVH,
-              objectFit: "contain",
-              borderRadius: 16,
-            }}
-          />
-        </div>
+<div
+  style={{
+    flex: 1,
+    width: "100%",
+    overflowY: "auto",
+    overflowX: "hidden",
+
+    // ★ ここが重要：中央寄せをやめて “上から”
+    display: "block",
+
+    // ★ ×ボタンの下に画像が潜らないように余白を確保
+    paddingTop: TOP_PAD, // 56
+    paddingBottom: canActivate ? 72 : 12,
+
+    WebkitOverflowScrolling: "touch", // iOSの慣性スクロール
+  }}
+>
+  <img
+    src={src}
+    alt={card.name}
+    onError={(e) => {
+      (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
+    }}
+    style={{
+      display: "block",
+      margin: "0 auto", // 横だけ中央寄せ
+      height: "auto",
+      width: "auto",
+      maxWidth: maxImgW,
+      maxHeight: isLandscape ? undefined : maxHByVH,
+      objectFit: "contain",
+      borderRadius: 16,
+    }}
+  />
+</div>
 
         {/* 下ボタン（下固定。絶対に見える） */}
         {canActivate && onActivate && (
