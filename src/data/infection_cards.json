@@ -381,7 +381,7 @@
   "category": "細菌",
   "type": "infection",
   "cost": 0,
-  "is": 2,
+  "is": 1,
   "organs": ["腸管"],
   "tags": ["requires_opponent_abx_resolved", "not_removed_by_alcohol"],
   "maxCopies": 3,

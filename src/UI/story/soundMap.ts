@@ -60,4 +60,5 @@ export const BGM_MAP: Record<string, string> = {
   BGMOP: "/assets/bgm/BGMOP.mp3",
   battle: "/assets/bgm/battle.mp3",
   エンディング: "/assets/bgm/エンディング.mp3",
+  babel:"/assets/bgm/babel.mp3",
 };

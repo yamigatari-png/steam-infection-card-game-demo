@@ -34,6 +34,7 @@ import { DeckBuildScreen } from "./UI/DeckBuildScreen";
 import { KartekoScreen } from "./UI/KartekoScreen";
 import { loadStoryState, clearStoryState } from "./logic/story/storyStorage";
 import type { StoryJumpOptions } from "./logic/story/storyTypes";
+import { BGM_MAP } from "./UI/story/soundMap";
 
 const asset = (p: string) => import.meta.env.BASE_URL + p.replace(/^\//, "");
 
@@ -51,7 +52,7 @@ const BABEL_SPECIAL_31 = "ASSIST_DR";
 const IMG_BABEL_BG_ENTER = withBase("assets/ui/babel_enter.webp");
 const IMG_BABEL_BG_30    = withBase("assets/ui/stage-B2.webp");
 const IMG_BABEL_BG_31    = withBase("assets/ui/stage-B3.webp");
-
+const IMG_BABEL_BG_LIST  = IMG_BABEL_BG_ENTER;
 
 // ===== Babel progress (end content) =====
 const LS_BABEL_PROGRESS = "icg_babel_progress_v1";
@@ -1110,6 +1111,7 @@ const hcCountFromSeverityZone =
   sum += extraISFromCperfStacks(p);
   sum += extraISFromSalmonellaBacteremia(p);
   sum += extraISFromStringTestSnapshot(p);
+  sum += hcCountFromSeverityZone;
 
 // ⑫ ステロイド治療による永続 IS デバフ（スタック可）
 {
@@ -1813,6 +1815,49 @@ const [audioUnlocked, setAudioUnlocked] = useState<boolean>(() => {
   return localStorage.getItem(LS_AUDIO_UNLOCKED) === "1";
 });
 
+// ==============================
+// Ctrl+F: BABEL_BGM_IMPL
+// BABEL専用BGM（BGM_MAP.babel）
+// ==============================
+const babelBgmRef = useRef<HTMLAudioElement | null>(null);
+
+function ensureBabelBgm() {
+  if (babelBgmRef.current) return babelBgmRef.current;
+
+  const src = BGM_MAP["babel"];
+  if (!src) {
+    console.warn("[BABEL_BGM] missing BGM_MAP['babel']");
+    return null;
+  }
+
+  const a = new Audio(src);
+  a.loop = true;
+  (a as any).playsInline = true;
+  babelBgmRef.current = a;
+  return a;
+}
+
+function playBabelBgm() {
+  // ✅ 競合防止：TITLEのBGMと、（もし鳴ってるなら）通常BGMを止める
+  try { stopOpeningBgm?.(); } catch {}
+  try { stopBgm?.(); } catch {}
+
+  const a = ensureBabelBgm();
+  if (!a) return;
+
+  a.volume = bgmVolume; // ✅ 設定値を反映
+  a.play().catch((e) => console.warn("[BABEL_BGM] play failed:", e));
+}
+
+function stopBabelBgm() {
+  const a = babelBgmRef.current;
+  if (!a) return;
+  try {
+    a.pause();
+    a.currentTime = 0;
+  } catch {}
+}
+
 // Ctrl+F: MODE_REF
 const modeRef = useRef<AppMode>(mode);
 useEffect(() => {
@@ -1869,14 +1914,16 @@ const setBabelCutsceneTrace = (v: BabelCutsceneKind, reason?: string) => {
   setBabelCutscene(v);
 };
 
-function getBabelCutsceneBg(kind: BabelCutsceneKind) {
+function getBabelCutsceneBg(kind: BabelCutsceneKind | null): string {
   switch (kind) {
+    case "ENTER":
+      return IMG_BABEL_BG_ENTER;
     case "PRE_30":
-      return "assets/ui/stage-B2.webp";
+      return IMG_BABEL_BG_30;
     case "PRE_31":
-      return "assets/ui/stage-B3.webp";
+      return IMG_BABEL_BG_31;
     default:
-      return IMG_BABEL_BG;
+      return IMG_BABEL_BG_ENTER; // 保険（nullでも落とさない）
   }
 }
 
@@ -2020,7 +2067,9 @@ useEffect(() => {
   const inBattleAudioZone = (mode === "BATTLE" || mode === "REWARD");
 
   if (inBattleAudioZone) {
+    // ✅ 競合防止：TITLE/BABEL の音は必ず止める
     stopOpeningBgm();
+    stopBabelBgm();
     return;
   }
 
@@ -2028,6 +2077,7 @@ useEffect(() => {
   stopBgm();
   battleBgmStartedKeyRef.current = null;
 }, [mode]);
+
 
 // ✅ 表示用：現在バトルで使っている stageId（ref じゃなく state で持つ）
 const [activeStageId, setActiveStageId] = useState<number>(0);
@@ -2059,6 +2109,22 @@ useEffect(() => {
   babelEnterFromTitleRef.current = false;
 }, [mode]);
 
+// ==============================
+// Ctrl+F: BABEL_BGM_AUTOPLAY
+// BABEL滞在中は babel.mp3 を流す
+// ==============================
+useEffect(() => {
+  if (mode !== "BABEL") {
+    stopBabelBgm();
+    return;
+  }
+
+  // ✅ iOS対策：未解禁なら鳴らさない（ユーザー操作後にTITLE等で解禁される想定）
+  if (!audioUnlocked) return;
+
+  playBabelBgm();
+}, [mode, audioUnlocked]);
+
 /// Ctrl+F: TITLE_BGM
 useEffect(() => {
   if (mode !== "TITLE") {
@@ -2084,6 +2150,13 @@ useEffect(() => {
   if (mode !== "TITLE") return;
   if (!openingBgmRef.current) return;
   openingBgmRef.current.volume = bgmVolume;
+}, [bgmVolume, mode]);
+
+// ✅ 音量変更を即反映（BABEL滞在中）
+useEffect(() => {
+  if (mode !== "BABEL") return;
+  if (!babelBgmRef.current) return;
+  babelBgmRef.current.volume = bgmVolume;
 }, [bgmVolume, mode]);
 
 // Ctrl+F: BOOT_FLOW
@@ -2420,6 +2493,17 @@ const pendingStoryBattleOutcomeRef = useRef<{ didWin: boolean } | null>(null);
 
 // Ctrl+F: STEP6_GUARD_REF
 const lastWinnerSigRef = useRef<string>("");
+
+// =========================
+// Ctrl+F: TAP_ONCE_GUARD
+// =========================
+const tapOnceRef = useRef(0);
+function tapOnce(fn: () => void) {
+  const now = Date.now();
+  if (now - tapOnceRef.current < 350) return; // 350ms以内の連打/二重発火を無視
+  tapOnceRef.current = now;
+  fn();
+}
 
   // Story側から要求される“次に開始すべきバトル”
 const [pendingBattle, setPendingBattle] = useState<BattleRequest | null>(null);
@@ -5426,6 +5510,16 @@ if ((p.cost ?? 0) < need) {
 
 p.cost -= need;
 
+// ✅ String test：設置時点の KLEB 枚数をカードにスナップショット保存（以後は影響しない）
+// ※ push より前で固定する（設置処理の順序を統一）
+if (String((card as any)?.id ?? "") === "SEV_STRING_TEST") {
+  (card as any)._stringTestKlebSnap = countKlebOnField(p);
+
+  next.log.push(
+    `🧪 String test：設置時点のKLEB ${(card as any)._stringTestKlebSnap}枚 → 固定IS +${(card as any)._stringTestKlebSnap}`
+  );
+}
+
 // ✅ 先にゾーンへ置く
 p.severityZone.push(card);
 
@@ -5903,6 +5997,57 @@ function resolvePendingAssistForAI(next: any) {
       return;
     }
 
+      case "organ_infected": {
+  // ✅ ASSIST_ICU（AI）：pa.actor が選ぶ「感染臓器」を自動で1つ選んで全除去
+  // 重要：ここでのターゲットが「actor側」か「opp側」かは、あなたの設計に合わせる
+  // 今の applyAssistTarget(ICU) が opp.field を削る設計なので、それに揃えて opp側を削る
+
+  const actorIdx = pa.actor as PlayerIndex;
+  const oppIdx = otherPlayer(actorIdx);
+  const targetPl = next.players[oppIdx]; // ← ICUで削る側（applyAssistTargetに合わせて opp）
+
+  const candidates = (ORGANS as Organ[]).filter(
+    o => (targetPl.field?.[o]?.infections?.length ?? 0) > 0
+  );
+
+  if (candidates.length === 0) {
+    next.log.push("🏥 ICU入室（AI）：対象となる感染臓器がなく不発");
+    next.pendingAssist = null;
+    return;
+  }
+
+  // 選び方：感染枚数が最大の臓器
+  let best = candidates[0];
+  for (const o of candidates) {
+    const a = targetPl.field?.[best]?.infections?.length ?? 0;
+    const b = targetPl.field?.[o]?.infections?.length ?? 0;
+    if (b > a) best = o;
+  }
+
+  const slot = targetPl.field?.[best];
+  const infs = Array.isArray(slot?.infections) ? slot!.infections : [];
+  const sevs = Array.isArray(slot?.states) ? slot!.states : [];
+
+  const removedInf = [...infs];
+  const removedSev = [...sevs];
+
+  slot!.infections = [];
+  slot!.states = [];
+
+  (targetPl.discard ??= []).push(...removedInf, ...removedSev);
+
+  recomputeIS(next.players[actorIdx]);
+  recomputeIS(targetPl);
+  maybeCheckIS15(next);
+
+  next.log.push(
+    `🏥 ICU入室（AI）：${targetPl.name} の ${best} から感染${removedInf.length}枚/重症化${removedSev.length}枚を除去`
+  );
+
+  next.pendingAssist = null;
+  return;
+}
+
     default: {
       // ✅ ここで「未実装」ログを出すなら、AIでも進行できるように必ず解除
       next.log.push(`⚠️ AI pendingAssist 未実装 kind=${String(pa.kind)}（安全のため解除）`);
@@ -5940,11 +6085,6 @@ pl.hand.push(card);
 
 // ==============================
 // ✅ Assist効果本体（人間/AI 共通）
-// - 人間: needTarget のやつは setPendingAssist でUIに渡す
-// - AI: 自動ターゲットで即解決
-// ==============================
-// ==============================
-// ✅ Assist効果本体（人間/AI 共通）
 // - 人間: UIに渡す必要があるものは setPendingAssist（React）
 // - AI  : next.pendingAssist を立てて resolvePendingAssistForAI で即解決
 // ==============================
@@ -5967,8 +6107,11 @@ function applyAssistEffectCore(
     }
   };
 
-  switch (c.id) {
-    case "ASSIST_ALCOHOL": {
+  // ✅ ID汚れ（末尾スペース等）対策：switchの入力を必ず正規化
+const aid = String((c as any)?.id ?? "").trim();
+
+switch (aid) {
+  case "ASSIST_ALCOHOL": {
       const candidates = (opp.hand ?? []).filter(
         (x: any) => x?.type === "infection" && !hasTag(x, "not_removed_by_alcohol")
       );
@@ -5993,19 +6136,19 @@ function applyAssistEffectCore(
     }
 
     case "ASSIST_ICU": {
-      // ⚠️ あなたの貼りコードは self=opp になってたが、説明文は「自分の感染臓器を治癒」なので self=p が正
-      const self = p;
+  // ✅ 実際に削る先（applyAssistTargetの ICU）が opp.field なので、候補も opp.field で判定する
+  const self = opp;
 
-      const hasAnyTarget = ORGANS.some(o => (self.field[o]?.infections?.length ?? 0) > 0);
-      if (!hasAnyTarget) {
-        next.log.push("ℹ️ ICU入室：自分の感染している臓器がありません（効果なし）");
-        break;
-      }
+  const hasAnyTarget = ORGANS.some(o => (self.field?.[o]?.infections?.length ?? 0) > 0);
+  if (!hasAnyTarget) {
+    next.log.push("ℹ️ ICU入室：対象となる感染臓器がありません（効果なし）");
+    break;
+  }
 
-      setPA({ id: "ASSIST_ICU", actor: actorIndex, kind: "organ_infected" });
-      next.log.push("🏥 ICU入室：治癒したい自分の感染臓器を1つ選んでください");
-      break;
-    }
+  setPA({ id: "ASSIST_ICU", actor: actorIndex, kind: "organ_infected" });
+  next.log.push("🏥 ICU入室：治癒したい感染臓器を1つ選んでください");
+  break;
+}
 
     // ✅ ターゲット不要（その場で完結するやつ）
     case "ASSIST_PROLONGED_HOSP": {
@@ -6188,6 +6331,21 @@ function applyAssistEffectCore(
       break;
     }
 
+    case "ASSIST_STEROID_PULSE": {
+  // ✅ 仕様：相手のISを恒久的に -1（スタック可）
+  opp.flags = opp.flags ?? ({} as any);
+  opp.flags.steroidISOffset = Math.max(0, opp.flags.steroidISOffset ?? 0) + 1;
+
+  recomputeIS(opp);
+  recomputeIS(p);
+  maybeCheckIS15(next);
+
+  next.log.push(
+    `💉 ステロイドパルス：${opp.name} は以後 IS -1（累計-${opp.flags.steroidISOffset}）`
+  );
+  break;
+}
+
     case "ASSIST_HOSPITAL_CLUSTER": {
       const removeFaceDownAbx = (pl: Player): number => {
         const keep: Card[] = [];
@@ -6274,13 +6432,14 @@ function useAssistByHandIndex(handIndex: number, isAI: boolean) {
     }
 
     const c = p.hand[handIndex];
+    const rawId = String((c as any)?.id ?? "").trim();
     if (!c || c.type !== "assist" || c.face_down) {
       next.log.push("⚠️ アシスト発動できるのは『表向き使用のアシスト』のみです");
       return next;
     }
 
     // ICU/死菌：同ターン使用禁止（あなたのロジック踏襲）
-    if (c.id === "ASSIST_KILLED_GERM" || c.id === "ASSIST_ICU") {
+    if (rawId === "ASSIST_KILLED_GERM" || rawId === "ASSIST_ICU") {
       p.flags = p.flags ?? ({} as any);
       const nowTurnNoRaw = (p.flags as any).turnNo ?? 0;
       const nowTurnNo = Math.max(1, nowTurnNoRaw);
@@ -6291,7 +6450,7 @@ function useAssistByHandIndex(handIndex: number, isAI: boolean) {
       }
     }
 
-    if (c.id === "ASSIST_TBCAT") {
+    if (rawId === "ASSIST_TBCAT") {
       next.log.push("😺 てべ猫：観賞用です（発動できません）");
       return next;
     }
@@ -6348,8 +6507,9 @@ function useAssistByHandIndex(handIndex: number, isAI: boolean) {
       next.log.push("⚠️ アシスト発動できるのは『表向き使用のアシスト』のみです（伏せ系は伏せボタンへ）");
       return next;
     }
+    const aid = String((c as any)?.id ?? "").trim();
 
-if (c.id === "ASSIST_KILLED_GERM" || c.id === "ASSIST_ICU") {
+if (aid === "ASSIST_KILLED_GERM" || aid === "ASSIST_ICU") {
   p.flags = p.flags ?? ({} as any);
   const nowTurnNoRaw = (p.flags as any).turnNo ?? 0;
   const nowTurnNo = Math.max(1, nowTurnNoRaw); // ✅ 保険：0なら1扱い
@@ -6362,7 +6522,7 @@ if (c.id === "ASSIST_KILLED_GERM" || c.id === "ASSIST_ICU") {
 }
 
     // ✅ 追加：てべ猫は発動不可（観賞用）
-if (c.id === "ASSIST_TBCAT") {
+if (aid === "ASSIST_TBCAT") {
   next.log.push("😺 てべ猫：観賞用です（発動できません）");
   return next; // ← コストも捨て札も絶対動かさない
 }
@@ -6378,9 +6538,10 @@ if (c.id === "ASSIST_TBCAT") {
     p.hand.splice(selectedHandIndex!, 1);
     p.discard.push(c);
 
-    switch (c.id) {
 
-    case "ASSIST_DRAINAGE": {
+switch (aid) {
+  case "ASSIST_DRAINAGE": {
+
   const self = opp; 
 
   const hasAbscess = ORGANS.some(o =>
@@ -6709,7 +6870,17 @@ case "ASSIST_HEALTHCARE_COLLAPSE": {
 }
 
 case "ASSIST_STEROID_PULSE": {
-  applySteroidPulse(opp, next); 
+  // ✅ 仕様：相手のISを恒久的に -1（スタック可）
+  opp.flags = opp.flags ?? ({} as any);
+  opp.flags.steroidISOffset = Math.max(0, opp.flags.steroidISOffset ?? 0) + 1;
+
+  recomputeIS(opp);
+  recomputeIS(p);
+  maybeCheckIS15(next);
+
+  next.log.push(
+    `💉 ステロイドパルス：${opp.name} は以後 IS -1（累計-${opp.flags.steroidISOffset}）`
+  );
   break;
 }
 
@@ -6886,7 +7057,13 @@ if (isAminoglycosideABX(card)) {
 }
 
 if ((p.cost ?? 0) < need) {
-  next.log.push(`⚠️ ABX発動コスト不足（必要:${need}）`);
+  // ✅ AIが同じコスト不足を連打して止まるのを防ぐ
+  if (typeof index === "number") {
+    p.flags = p.flags ?? ({} as any);
+    (p.flags as any).aiAbxFailedThisTurn = true;
+  }
+
+  next.log.push(`⚠️ ABX発動コスト不足（必要:${need} / 現在:${p.cost ?? 0}）`);
   return next;
 }
 
@@ -7395,16 +7572,20 @@ function aiDoOneAction_profiled(g: Game): boolean {
 
 function getAbxActivateCostFromFacedown(me: any, facedownIndex: number): number {
   const fd = Array.isArray(me.facedown) ? me.facedown[facedownIndex] : null;
-  // ✅ 発動コストは card.activateCost を優先、無ければ 1（あなたのゲームで一般的な想定）
-  const need = Number((fd as any)?.activateCost ?? 1);
-  return Number.isFinite(need) ? Math.max(0, Math.floor(need)) : 1;
+
+  // ✅ activateABX と同じロジック：cost を使う（ここが本丸）
+  const need = Number((fd as any)?.cost ?? 0);
+
+  // cost が変でも落とさない
+  return Number.isFinite(need) ? Math.max(0, Math.floor(need)) : 0;
 }
 
 function canActivateAbx(me: any, facedownIndex: number): boolean {
-  // ✅ 伏せカードが存在すること
-  if (!Array.isArray(me.facedown) || !me.facedown[facedownIndex]) return false;
+  if (!Array.isArray(me.facedown)) return false;
 
-  // ✅ 発動に必要なコストがあること（ここが本丸）
+  const fd = me.facedown[facedownIndex];
+  if (!fd || fd.type !== "antibiotic") return false;
+
   const need = getAbxActivateCostFromFacedown(me, facedownIndex);
   return (me.cost ?? 0) >= need;
 }
@@ -7572,6 +7753,11 @@ function scheduleAssistEffect(next: Game, me: any, card: any) {
         if (gIntent.ok && (me.cost ?? 0) >= need) {
           me.cost -= need;
           me.hand = me.hand.filter((x: any) => x !== sevGlobal);
+
+        if (String(sevGlobal?.id ?? "") === "SEV_STRING_TEST") {
+          (sevGlobal as any)._stringTestKlebSnap = countKlebOnField(me);
+        }
+
           me.severityZone.push(sevGlobal);
           me.IS = effectiveIS(me);
 
@@ -7613,6 +7799,12 @@ function scheduleAssistEffect(next: Game, me: any, card: any) {
 
       const me = next.players[next.current];
       if (!me?.isAI) return next;
+
+      // ✅ 追加：同ターンに「AIがABX発動コスト不足で失敗」していたら、再挑戦しない
+if ((me.flags as any)?.aiAbxFailedThisTurn) {
+  wantsEndTurn = true;
+  return next;
+}
 
       // ✅ 変更5：コスト0なら行動不能 → acted=false のまま戻して endTurn に流す
 // ※ 抗菌薬は「伏せたあと後で発動できる」ので、無理に撃たない（撃てない）
@@ -7976,6 +8168,21 @@ const btnStyle: React.CSSProperties = {
 };
 
 // =========================
+// Ctrl+F: TAP_ONCE_GUARD
+// =========================
+const lastTouchTsRef = useRef(0);
+
+function markTouch(e: any) {
+  lastTouchTsRef.current = Date.now();
+  // iOSで "touch → click" の順に来るのを抑える（可能なら）
+  if (e && typeof e.preventDefault === "function") e.preventDefault();
+}
+
+function isGhostClick(): boolean {
+  return Date.now() - lastTouchTsRef.current < 700; // 0.7秒以内のclickは無視
+}
+
+// =========================
 // Ctrl+F: TITLE_CONTINUE_TARGET
 // =========================
 const lastActive = getLastActiveStoryId(); // "WEEK1" | "WEEK2"
@@ -7990,6 +8197,77 @@ const continueTarget: "WEEK1" | "WEEK2" =
 // ✅ 重要：セーブが0件のときは「つづきから」を出さない（あなたの要望）
 const continueVisible = hasAnySave;
 
+// =========================
+// Ctrl+F: ON_BATTLE_RESULT_TAP
+// =========================
+const onBattleResultTap = () => {
+  console.log("[App] battle result tapped");
+
+  lastWinnerSigRef.current = "";
+  const w = battleResultWinner;
+  if (!w) return;
+
+  rewardWinnerRef.current = w;
+  const didWin = didPlayer0Win(w);
+  lastDidWinRef.current = didWin;
+
+  if (rewardReturnRef.current === "STORY") {
+    pendingStoryBattleOutcomeRef.current = { didWin };
+  } else {
+    pendingStoryBattleOutcomeRef.current = null;
+  }
+
+  if (!didWin) {
+    setRewardCards(null);
+    setBattleResultWinner(null);
+
+    const rr = rewardReturnRef.current;
+    if (rr === "STORY") {
+      const cb = storyBattleResultCbRef.current ?? battleResultCbRef.current;
+      if (cb) {
+        try { cb(false); }
+        finally {
+          pendingStoryBattleOutcomeRef.current = null;
+          rewardWinnerRef.current = null;
+          storyBattleResultCbRef.current = null;
+          battleResultCbRef.current = null;
+          battleResolvedRef.current = true;
+        }
+      }
+      setMode("STORY");
+      return;
+    }
+
+    if (rr === "BABEL") {
+      setBabelCutscene(null);
+      setBabelCutsceneStep(0);
+      setBabelDialog(null);
+      babelEnterFromTitleRef.current = false;
+      setMode("BABEL");
+      return;
+    }
+
+    setMode("KARTEKO");
+    return;
+  }
+
+  if (!rewardCards || rewardCards.length === 0) {
+    setRewardCards(generateBattleRewards(3));
+  }
+
+  setMode("REWARD");
+  setBattleResultWinner(null);
+};
+
+// =========================
+// Ctrl+F: ON_TITLE_TAP
+// =========================
+const onTitleTap = () => {
+  setTitleRevealed(true);
+  playUiTap(seVolume);
+  unlockAudioByUserGesture();
+};
+
 return (
   <ErrorBoundary>
      <div
@@ -8000,6 +8278,7 @@ return (
       inset: 0,            // ★画面いっぱい
       width: "100vw",
       height: "100vh",
+      minHeight: "100dvh",
       overflow: "hidden",
       background: "#000",
     }}
@@ -8007,17 +8286,20 @@ return (
 
   {/* ✅ スケール適用層（論理キャンバス） */}
     <div
-    id="scaled"
-    style={{
-      position: "absolute",
-      left: "50%",
-      top: "50%",
-      width: `${BASE_W}px`,
-      height: `${BASE_H}px`,
-      transform: `translate(-50%, -50%) scale(${scale})`,
-      transformOrigin: "center center",
-    }}
-  >
+  id="scaled"
+  style={{
+    position: "absolute",
+    left: "50%",
+    top: "50%",
+    width: `${BASE_W}px`,
+    height: `${BASE_H}px`,
+    willChange: "transform",
+    backfaceVisibility: "hidden",
+    WebkitBackfaceVisibility: "hidden",
+    transformOrigin: "center center",
+    transform: `translate(-50%, -50%) scale(${scale})`, // ★これが無いとズレる
+  }}
+>
 
     {/* ===== BOOT (てべ猫GAMES ロゴ) ===== */}
     {mode === "BOOT" && (
@@ -8035,11 +8317,8 @@ return (
           pointerEvents: "auto",
           userSelect: "none",
         }}
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          skipBootToTitle();
-        }}
+        onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); skipBootToTitle(); }}
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); skipBootToTitle(); }}
       >
         <img
           src={IMG_BOOT_LOGO}
@@ -8058,32 +8337,34 @@ return (
 
     {mode === "TITLE" && (
       <div
-      onClickCapture={handleAnyTitleTapUnlock}
-        style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 11000,
-          background: "#000",
-          color: "#fff",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 18,
-          overflow: "hidden",
-          isolation: "isolate",
-        }}
-        // Ctrl+F: TITLE_ONCLICK
-        onClick={() => {
-          setTitleRevealed(true);
-
-          // ✅ タップSE
-          playUiTap(seVolume);
-
-          // ✅ 初回はここで音を解禁しておく（これ以降はTITLE遷移で自然再生できる）
-          unlockAudioByUserGesture();
-        }}
-      >
+  onClickCapture={handleAnyTitleTapUnlock}
+  onTouchStart={(e) => {
+    markTouch(e);
+    // ここで音解禁の保険（必要なら）
+    handleAnyTitleTapUnlock();
+    onTitleTap();
+  }}
+  style={{
+    position: "absolute",
+    inset: 0,
+    zIndex: 11000,
+    background: "#000",
+    color: "#fff",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 18,
+    overflow: "hidden",
+    isolation: "isolate",
+  }}
+  // Ctrl+F: TITLE_ONCLICK
+  onClick={() => {
+    if (isGhostClick()) return; // ★ touch直後のclickを捨てる
+    handleAnyTitleTapUnlock();
+    onTitleTap();
+  }}
+>
         {/* 背景 */}
         <img
           src={IMG_TITLE_BG}
@@ -8318,10 +8599,8 @@ return (
       alignItems: "center",
       justifyContent: "center",
     }}
-    onClick={(e) => {
-      // 背景クリックで閉じない（事故防止）
-      e.stopPropagation();
-    }}
+    onTouchStart={(e) => e.stopPropagation()}
+    onClick={(e) => e.stopPropagation()}
   >
     <div
       style={{
@@ -8472,7 +8751,7 @@ return (
         inset: 0,
         zIndex: 5000,
         // STORY以外ではクリックを完全に無効化して“裏”に回す
-        pointerEvents: mode === "STORY" ? "auto" : "none",
+        display: mode === "STORY" ? "block" : "none",
         opacity: mode === "STORY" ? 1 : 0,
       }}
     >
@@ -8708,94 +8987,26 @@ return (
             style={{
               position: "absolute",
               inset: 0,
-              zIndex: 2147483647, // ★最大級（Portal勢にも勝つ）
+              zIndex: 99999, // ★最大級（Portal勢にも勝つ）
               background: "transparent",
               pointerEvents: "auto",
               cursor: "pointer",
             }}
-           onClick={() => {
-  console.log("[App] battle result tapped");
-  lastWinnerSigRef.current = "";
-
-  const w = battleResultWinner;
-  if (!w) return;
-
-  // ✅ 必ず保存（復帰に使う）
-  rewardWinnerRef.current = w;
-
-  const didWin = didPlayer0Win(w);
-  lastDidWinRef.current = didWin;
-
-  // ✅ ストーリー導線だけ、結果を返すバッファを更新
-  if (rewardReturnRef.current === "STORY") {
-    pendingStoryBattleOutcomeRef.current = { didWin };
-  } else {
-    pendingStoryBattleOutcomeRef.current = null;
-  }
-
-  // =========================
-  // ✅ 敗北：報酬なし（REWARDへ行かない）
-  // =========================
-  if (!didWin) {
-    // 報酬は確実に消す
-    setRewardCards(null);
-
-    // タップ層を消す
-    setBattleResultWinner(null);
-
-    // 戻り先へ戻す（導線を壊さない）
-    const rr = rewardReturnRef.current;
-
-    if (rr === "STORY") {
-      // applyRewardsAndContinue の STORY 分岐と同じ掃除/コールバック
-      const cb = storyBattleResultCbRef.current ?? battleResultCbRef.current;
-      if (cb) {
-        try {
-          cb(false);
-        } finally {
-          pendingStoryBattleOutcomeRef.current = null;
-          rewardWinnerRef.current = null;
-
-          storyBattleResultCbRef.current = null;
-          battleResultCbRef.current = null;
-          battleResolvedRef.current = true;
-        }
-      }
-      setMode("STORY");
-      return;
-    }
-
-    if (rr === "BABEL") {
-      // バベル：進捗は勝利時のみ更新なので何もしない
-      setBabelCutscene(null);
-      setBabelCutsceneStep(0);
-      setBabelDialog(null);
-      babelEnterFromTitleRef.current = false;
-      setMode("BABEL");
-      return;
-    }
-
-    // KARTEKO
-    setMode("KARTEKO");
-    return;
-  }
-
-  // =========================
-  // ✅ 勝利：ここで初めて報酬を用意してREWARDへ
-  // =========================
-  if (!rewardCards || rewardCards.length === 0) {
-    setRewardCards(generateBattleRewards(3)); // 勝利だけ
-  }
-
-  setMode("REWARD");
-  setBattleResultWinner(null);
+            onTouchStart={(e) => {
+  markTouch(e);
+  onBattleResultTap();
+}}
+onClick={() => {
+  if (isGhostClick()) return;
+  onBattleResultTap();
 }}
           />
         )}
 
         {mode === "REWARD" && (
           <div
-            onClick={applyRewardsAndContinue}
+            onTouchStart={(e) => { markTouch(e); applyRewardsAndContinue(); }}
+            onClick={() => { if (isGhostClick()) return; applyRewardsAndContinue(); }}
             style={{
               position: "absolute",
               inset: 0,
@@ -8883,7 +9094,7 @@ return (
 
     {/* ✅ 背景：必ず一番最初（これが最重要） */}
     <img
-      src={IMG_BABEL_BG}
+      src={IMG_BABEL_BG_LIST}
       alt=""
       draggable={false}
       style={{
@@ -8948,7 +9159,19 @@ return (
                 disabled={!unlocked}
                 onClick={() => {
                   playUiTap(seVolume);
-                  startBattleFromBabel(floor);
+                  if (floor === 30) {
+                babelCutsceneNextFloorRef.current = 30;
+                setBabelCutscene("PRE_30");
+                setBabelCutsceneStep(0);
+               return;
+               }
+                  if (floor === 31) {
+                babelCutsceneNextFloorRef.current = 31;
+                setBabelCutscene("PRE_31");
+                setBabelCutsceneStep(0);
+               return;
+               }
+               startBattleFromBabel(floor);
                 }}
                 style={{
                   padding: "16px 10px",
@@ -9035,6 +9258,7 @@ return (
 
   return (
     <div
+      onTouchStart={onAdvance}
       onClick={onAdvance}
       style={{
         position: "absolute",
@@ -9103,44 +9327,6 @@ return (
     </div>
   );
 })()}
-
-    {/* INTRO/OUTRO オーバーレイ（あなたの既存コード） */}
-    {babelDialog && (
-      <div
-        onClick={() => {
-          if (babelDialog === "INTRO") setBabelProgress((p) => ({ ...p, seenIntro: true }));
-          if (babelDialog === "OUTRO") setBabelProgress((p) => ({ ...p, seenOutro: true }));
-          setBabelDialog(null);
-        }}
-        style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 13000,
-          background: "rgba(0,0,0,0.72)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "#fff",
-          padding: 24,
-          cursor: "pointer",
-        }}
-      >
-        <div style={{ width: 920, fontSize: 34, fontWeight: 900, lineHeight: 1.6 }}>
-          {babelDialog === "INTRO" ? (
-            <>
-              <div style={{ marginBottom: 18 }}>てべ猫「ここはバベルの塔だよ。各階の強力なモンスターを倒して、頂上を目指そう！」</div>
-              <div style={{ marginTop: 26, opacity: 0.75, fontSize: 30 }}>tap</div>
-            </>
-          ) : (
-            <>
-              <div style={{ marginBottom: 18 }}>てべ猫「……登り切った。これが、感染症の塔の終点か」</div>
-              <div style={{ opacity: 0.9 }}>（おめでとう。バベルの塔・完全制覇）</div>
-              <div style={{ marginTop: 26, opacity: 0.75, fontSize: 22 }}>tap</div>
-            </>
-          )}
-        </div>
-      </div>
-    )}
   </div>
   </div>
 )}

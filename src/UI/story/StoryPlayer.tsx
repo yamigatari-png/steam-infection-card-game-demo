@@ -289,14 +289,45 @@ return (
       overflow: "hidden",
       cursor: props.onTap ? "pointer" : "default",
 
+      // ✅ iOSでタップを安定させる
+      touchAction: "manipulation",
+      WebkitTapHighlightColor: "transparent",
+
       // ★ グリッチ（画面全体）
       filter: props.glitchOn ? "contrast(1.12) saturate(1.25)" : undefined,
       animation: props.glitchOn ? "glitchShake 90ms infinite" : undefined,
       // transform は animation と競合するので入れない（重要）
       willChange: props.glitchOn ? "transform, filter" : undefined,
     }}
-    onClick={props.onTap}
+    // ✅ click依存をやめる（iOSで死ぬ原因）
+    onPointerDown={(e) => {
+      if (!props.onTap) return;
+
+      const t = e.target as HTMLElement | null;
+
+      // ✅ ボタン等のUI上は進行タップにしない
+      if (t?.closest?.('button, a, input, textarea, select, [data-stop-tap="1"]')) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      props.onTap();
+    }}
+    onTouchStart={(e) => {
+      if (!props.onTap) return;
+
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.('button, a, input, textarea, select, [data-stop-tap="1"]')) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      props.onTap();
+    }}
+    // clickは進行に使わない（ダブル発火の温床）
+    onClick={(e) => {
+      // 何もしない
+    }}
   >
+
         {/* ★ グリッチ用CSS（StoryStage内で1回定義） */}
     <style>
       {`
@@ -722,6 +753,15 @@ case "WAIT": {
   }
 };
 
+// ✅ どの経路からでも「同じノードのeffectsは1回だけ」
+const runEffectsOnce = (node?: StoryNode) => {
+  if (!node) return;
+  if (effectsRanForNodeIdRef.current === node.id) return;
+
+  runEffectsNow(node);
+  effectsRanForNodeIdRef.current = node.id;
+};
+
   // ✅ 「このnodeのeffectsは既に実行した」ガード
 const effectsRanForNodeIdRef = useRef<string | null>(null);
 
@@ -850,16 +890,22 @@ useEffect(() => {
 useEffect(() => {
   if (active) return;
 
-  // 音を全停止
+  // ✅ 音を全停止
   stopAllAudio();
 
-  // タイマーを全停止（裏で進行しない）
+  // ✅ 重要：このままだと復帰しても「既にeffects実行済み」でBGMが再始動しない
+  effectsRanForNodeIdRef.current = null;
+
+  // ✅ ついでに保留も捨てる（事故防止）
+  pendingAudioNodeRef.current = null;
+
+  // ✅ タイマーを全停止（裏で進行しない）
   clearFadeTimer();
   clearGlitchTimer();
   clearTwistTimer();
   clearEffectWait();
 
-  // 見た目系も安全側に戻す（任意だが事故が減る）
+  // ✅ 見た目系も安全側
   setGlitchOn(false);
   setTwistOn(false);
   setScreenFade(0);
@@ -1012,7 +1058,7 @@ const unlockAudio = async () => {
 
     // ★保留してたBGM/SEをここで発火
     if (pendingAudioNodeRef.current) {
-      runEffectsNow(pendingAudioNodeRef.current);
+      runEffectsOnce(pendingAudioNodeRef.current);
       pendingAudioNodeRef.current = null;
     }
     return true;
@@ -1219,8 +1265,7 @@ const goNext = async () => {
 
     // 次ノードのeffectsを即時実行（ただし解禁済みのみ）
     if (audioUnlocked && nextNode) {
-      runEffectsNow(nextNode);
-      effectsRanForNodeIdRef.current = nextNode.id; // ✅ 後段useEffectで二重実行させない
+      runEffectsOnce(nextNode);
     } else if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
       pendingAudioNodeRef.current = nextNode;
     }
@@ -1251,8 +1296,7 @@ const skipConvo = async () => {
     // ✅ 次ノードの音を先に鳴らす（解禁済みなら即／未解禁なら保留）
     if (nextNode) {
       if (audioUnlocked) {
-        runEffectsNow(nextNode);
-        effectsRanForNodeIdRef.current = nextNode.id; // ←「このrefをセット」の正しい場所
+        runEffectsOnce(nextNode);
       } else if (hasAnyAudioEffect(nextNode)) {
         pendingAudioNodeRef.current = nextNode;
       }
@@ -1367,8 +1411,7 @@ useEffect(() => {
     return;
   }
 
-  runEffectsNow(currentNode);
-  effectsRanForNodeIdRef.current = currentNode.id;
+  runEffectsOnce(currentNode);
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [currentNode?.id, audioUnlocked, active]);
 
@@ -1423,7 +1466,7 @@ if (currentNode.kind === "EFFECT") {
   }
 
   // 通常のEFFECT処理
-  runEffectsNow(currentNode);
+  runEffectsOnce(currentNode);
 
   const fadeMs = Math.max(
     0,
@@ -1850,6 +1893,9 @@ if (currentNode.kind === "LINE") {
       {/* ★ログパネル（画面上） */}
       {logOpen && (
         <div
+          data-stop-tap="1"
+          onPointerDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
           style={{
             position: "absolute",

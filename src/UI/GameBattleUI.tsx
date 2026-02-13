@@ -297,19 +297,24 @@ export default function GameBattleUI({
 
   return (
     <div
-      onClick={onTapLogAdvance}
-      style={{
-  transform: `scale(${Z})`,
-  transformOrigin: "top left",
-
-  width: `${100 / Z}%`,
-  height: `${100 / Z}%`,
-
-  padding: 12 * Z,
-  background: "linear-gradient(to bottom, #f8fafc, #e5e7eb)",
-  color: "#111",
-}}
-    >
+  style={{
+    transform: `scale(${Z})`,
+    transformOrigin: "top left",
+    width: `${100 / Z}%`,
+    height: `${100 / Z}%`,
+    padding: 12 * Z,
+    background: "linear-gradient(to bottom, #f8fafc, #e5e7eb)",
+    color: "#111",
+    touchAction: "manipulation",
+    WebkitTapHighlightColor: "transparent",
+  }}
+  onPointerDown={(e) => {
+    if (!onTapLogAdvance) return;
+    const t = e.target as HTMLElement | null;
+    if (t?.closest?.("button")) return;
+    onTapLogAdvance(e as any);
+  }}
+>
       {/* 重症化 */}
       {(you.severityZone?.length ?? 0) + (opp.severityZone?.length ?? 0) > 0 && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 * Z, marginBottom: 8 * Z }}>
