@@ -285,22 +285,52 @@ function StoryStage(props: {
 // =========================
 const lastTapRef = useRef(0);
 
-const handleStageTap = (e: any) => {
+const shouldIgnoreTap = (e: any) => {
+  const t = e.target as HTMLElement | null;
+  // ボタン等のUI上は進行タップにしない
+  return !!t?.closest?.('button, a, input, textarea, select, [data-stop-tap="1"]');
+};
+
+// 「押した瞬間」で進める（iOS安定）
+const handleStagePointerDown = (e: any) => {
   if (!props.onTap) return;
 
-  // 二重発火ガード（iOSのtouch/pointer両方が来る事故対策）
+  // マウス右クリック等を除外
+  if (e.pointerType === "mouse" && e.button != null && e.button !== 0) return;
+
+  if (shouldIgnoreTap(e)) return;
+
   const now = Date.now();
   if (now - lastTapRef.current < 250) return;
   lastTapRef.current = now;
 
-  const t = e.target as HTMLElement | null;
+  e.stopPropagation();
+  props.onTap();
+};
 
-  // ✅ ボタン等のUI上は進行タップにしない
-  if (t?.closest?.('button, a, input, textarea, select, [data-stop-tap="1"]')) return;
+const handleStageTouchStart = (e: any) => {
+  if (!props.onTap) return;
+  if (shouldIgnoreTap(e)) return;
 
-  // ✅ touch系だけ最小限 preventDefault（常時やるとiOSで死ぬことがある）
-  const isTouch = (e.pointerType === "touch") || (e.type === "touchend");
-  if (isTouch && e.cancelable) e.preventDefault();
+  const now = Date.now();
+  if (now - lastTapRef.current < 250) return;
+  lastTapRef.current = now;
+
+  // iOSで「タップしたのにclickが来ない」事故を防ぐ
+  if (e.cancelable) e.preventDefault();
+
+  e.stopPropagation();
+  props.onTap();
+};
+
+// クリック保険（pointerが死ぬ環境用）
+const handleStageClick = (e: any) => {
+  if (!props.onTap) return;
+  if (shouldIgnoreTap(e)) return;
+
+  const now = Date.now();
+  if (now - lastTapRef.current < 250) return;
+  lastTapRef.current = now;
 
   e.stopPropagation();
   props.onTap();
@@ -325,8 +355,9 @@ return (
       // transform は animation と競合するので入れない（重要）
       willChange: props.glitchOn ? "transform, filter" : undefined,
     }}
-onPointerUp={handleStageTap}
-onTouchEnd={handleStageTap}
+onPointerDown={handleStagePointerDown}
+onTouchStart={handleStageTouchStart}
+onClick={handleStageClick}
   >
 
         {/* ★ グリッチ用CSS（StoryStage内で1回定義） */}
@@ -586,20 +617,21 @@ export function StoryPlayer(props: {
     return s;
   }
 
-  // =========================
+// =========================
 // Ctrl+F: SE_AUDIO_CACHE
 // =========================
-const SE_CACHE: Record<string, HTMLAudioElement> = {};
+const seCacheRef = useRef<Record<string, HTMLAudioElement>>({});
 
 function warmSe(key: string) {
   const src = SE_MAP[key];
   if (!src) return;
-  if (!SE_CACHE[key]) {
+  const cache = seCacheRef.current;
+  if (!cache[key]) {
     const a = new Audio(src);
     a.preload = "auto";
     (a as any).playsInline = true;
     try { a.load(); } catch {}
-    SE_CACHE[key] = a;
+    cache[key] = a;
   }
 }
 
@@ -607,11 +639,9 @@ function playSeFast(key: string, vol = 0.8) {
   const src = SE_MAP[key];
   if (!src) return;
 
-  // 1) まずキャッシュを作っておく
   warmSe(key);
 
-  // 2) 同時再生できるよう clone を鳴らす（デコード済みになりやすい）
-  const base = SE_CACHE[key];
+  const base = seCacheRef.current[key];
   const se = (base?.cloneNode(true) as HTMLAudioElement) || new Audio(src);
   se.volume = vol;
   (se as any).playsInline = true;
@@ -623,6 +653,7 @@ function playSeFast(key: string, vol = 0.8) {
 
   se.play().catch(() => {});
 }
+
 
 // ★ その場でBGM/SEを鳴らす（タップハンドラ内で呼ぶ）
 const runEffectsNow = (node?: StoryNode) => {
@@ -1806,8 +1837,8 @@ useEffect(() => {
         <div style={{ marginTop: 12 }}>
           <button
   onClick={() => {
-    clearStoryState();
-    setState(createInitialState(props.storyId, graph.start, props.loopCount));
+    clearStoryState(props.storyId);
+    setState(stepUntilRenderable(graph, createInitialState(props.storyId, graph.start, props.loopCount), () => {}));
   }}
 >
   debug clear

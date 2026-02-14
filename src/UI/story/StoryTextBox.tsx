@@ -311,6 +311,8 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()} 
       onTouchStart={(e) => e.stopPropagation()}  
+      onPointerUp={(e) => e.stopPropagation()}
+      onTouchEnd={(e) => e.stopPropagation()}
     >
       <style>{`
       .icg-story-body::-webkit-scrollbar {
