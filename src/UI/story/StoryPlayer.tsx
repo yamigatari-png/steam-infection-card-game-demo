@@ -321,18 +321,6 @@ const handleStageTouchStart = (e: any) => {
   props.onTap();
 };
 
-// クリック保険（pointerが死ぬ環境用）
-const handleStageClick = (e: any) => {
-  if (!props.onTap) return;
-  if (shouldIgnoreTap(e)) return;
-
-  const now = Date.now();
-  if (now - lastTapRef.current < 250) return;
-  lastTapRef.current = now;
-
-  props.onTap();
-};
-
 return (
   <div
     style={{
@@ -343,7 +331,7 @@ return (
       cursor: props.onTap ? "pointer" : "default",
 
       // ✅ iOSでタップを安定させる
-      touchAction: "none",                 // ← manipulation から none に（スクロールを殺してタップ優先）
+      touchAction: "manipulation",
       WebkitTapHighlightColor: "transparent",
       WebkitUserSelect: "none",
       userSelect: "none",
@@ -355,9 +343,8 @@ return (
     }}
 
     // ✅ “Capture” で拾う：子が stopPropagation しても先に取れる
-    onPointerDownCapture={handleStagePointerDown}
-    onTouchStartCapture={handleStageTouchStart}
-    onClickCapture={handleStageClick}
+    onPointerDown={handleStagePointerDown}
+    onTouchStart={handleStageTouchStart}
   >
 
         {/* ★ グリッチ用CSS（StoryStage内で1回定義） */}
@@ -835,7 +822,13 @@ useEffect(() => {
 const hasAnyAudioEffect = (node?: StoryNode) => {
   const effects = (node as any)?.effects as any[] | undefined;
   if (!effects?.length) return false;
-  return effects.some(e => e.type === "PLAY_BGM" || e.type === "PLAY_SE" || e.type === "STOP_BGM");
+  return effects.some(
+  e =>
+    e.type === "PLAY_BGM" ||
+    e.type === "PLAY_SE" ||
+    e.type === "STOP_BGM" ||
+    e.type === "STOP_SE"
+);
 };
 
 // ★ タップ用SE（SE_MAPにあるキー名を使う）
@@ -1906,7 +1899,7 @@ if (currentNode.kind === "CHOICE") {
             onClick={async (e) => {
               e.stopPropagation();
 
-              await unlockAudio();
+              void unlockAudio();
               playTapSE();
 
               const opt = currentNode.options[idx];

@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect, useRef } from "react";
 import * as XLSX from "xlsx";
 import { getStage } from "../config/stages";
 import { cardImagePathByType, MISSING_REL, BACK_REL, withBase } from "./assets";
+import { createPortal } from "react-dom";
 
 import type { Organ } from "../types/game";
 type Card = any;
@@ -1135,6 +1136,12 @@ export default function GameBoardWithModals(props: Props) {
   } = props;
 
   const HUMAN_INDEX: 0 | 1 = 0;
+
+    // ✅ battle画面の「実表示」高さを固定（ブラウザ差で % がズレるのを潰す）
+  const { vw: battleVW, vh: battleVH } = useVisualViewportSize();
+
+  // md判定（Tailwindの md=768px 想定）
+  const isMd = battleVW >= 768;
 
     // 臓器テーブル（内部コンポーネント）
   const OrganTable: React.FC<{
@@ -2795,6 +2802,7 @@ useEffect(() => {
   <div
     className="w-full h-full relative overflow-hidden"
     style={{
+      height: "100%",
       backgroundImage: `url(${stage.bg})`,
       backgroundSize: "cover",
       backgroundPosition: "center",
@@ -2814,7 +2822,10 @@ useEffect(() => {
       <div className="absolute inset-0 bg-white/30" />
 
            {/* キャラ */}
-      <div className="absolute left-[15%] top-[40%] md:top-[26%] z-[5] pointer-events-none">
+            <div
+        className="absolute left-[15%] z-[5] pointer-events-none"
+        style={{ top: isMd ? "26%" : "40%" }}
+      >
         <img
           src={stage.meAvatar}
           alt={"イッチ"}
@@ -2824,7 +2835,10 @@ useEffect(() => {
         />
       </div>
 
-      <div className="absolute right-[24%] top-[38%] md:top-[12%] z-[5] pointer-events-none">
+            <div
+        className="absolute right-[24%] z-[5] pointer-events-none"
+        style={{ top: isMd ? "12%" : "38%" }}
+      >
         <img
           src={stage.oppAvatar}
           alt={stage.oppName ?? "相手"} 
@@ -2870,31 +2884,44 @@ useEffect(() => {
 )}
 
       {/* ① 相手カードフラッシュ用オーバーレイ */}
-{flashCard && (
-  <div className="absolute inset-0 z-[90] flex items-center justify-center pointer-events-none">
-    <div className="bg-black/40 rounded-2xl p-3 flex flex-col items-center gap-2">
-      <CardThumb
-        card={flashCard.card ?? ({ id: "__UNKNOWN__", type: "state", name: "（不明）" } as any)}
-        size={400}
-        faceDown={!!flashCard.faceDown}
-      />
-      {(() => {
-  // ✅ 伏せた瞬間は“誰が伏せても”名前を出さない
-  if (flashCard.faceDown) return null;
+{/* ① 相手カードフラッシュ用オーバーレイ（★画面基準 fixed / Portal） */}
+{flashCard &&
+  typeof document !== "undefined" &&
+  createPortal(
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 2147483647, // ★ これ以上は無い最強
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        pointerEvents: "none", // クリックを邪魔しない
+      }}
+    >
+      <div className="bg-black/40 rounded-2xl p-3 flex flex-col items-center gap-2">
+        <CardThumb
+          card={
+            flashCard.card ??
+            ({ id: "__UNKNOWN__", type: "state", name: "（不明）" } as any)
+          }
+          size={400}
+          faceDown={!!flashCard.faceDown}
+        />
 
-  const text = flashCard.label ?? flashCard.card?.name;
-  if (!text) return null;
+        {(() => {
+          // ✅ 伏せた瞬間は“誰が伏せても”名前を出さない
+          if (flashCard.faceDown) return null;
 
-  //UI位置調整
-  return (
-    <div className="text-white text-lg font-bold drop-shadow">
-      {text}
-    </div>
-  );
-})()}
-    </div>
-  </div>
-)}
+          const text = flashCard.label ?? flashCard.card?.name;
+          if (!text) return null;
+
+          return <div className="text-white text-lg font-bold drop-shadow">{text}</div>;
+        })()}
+      </div>
+    </div>,
+    document.body
+  )}
 
       {/* ③ 除菌エフェクト（owner 側の近くでピンッ→フェード） */}
       {clearFX && (
