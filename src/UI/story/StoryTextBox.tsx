@@ -324,24 +324,35 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
       }
     `}</style>
       <div
-        onClick={(e) => {
-          e.stopPropagation();
-          handleNext();
-        }}
-        style={{
-          padding: PAD,
-          borderRadius: 16,
-          background: "rgba(0,0,0,0.70)",
-          color: "#fff",
-          height: BOX_H,
-          overflow: "hidden",
-          boxSizing: "border-box",
-          display: "flex",
-          flexDirection: "column",
-          cursor: "pointer",
-          position: "relative",
-        }}
-      >
+  onPointerDown={(e) => {
+    e.stopPropagation();
+    // iOSでclickが死ぬ時があるので「押した瞬間」で進める
+    handleNext();
+  }}
+  onTouchStart={(e) => {
+    e.stopPropagation();
+    // 余計な合成クリックのぶれを減らす（可能なら）
+    if ((e as any).cancelable) (e as any).preventDefault?.();
+    handleNext();
+  }}
+  onClick={(e) => {
+    e.stopPropagation();
+    handleNext();
+  }}
+  style={{
+    padding: PAD,
+    borderRadius: 16,
+    background: "rgba(0,0,0,0.70)",
+    color: "#fff",
+    height: BOX_H,
+    overflow: "hidden",
+    boxSizing: "border-box",
+    display: "flex",
+    flexDirection: "column",
+    cursor: "pointer",
+    position: "relative",
+  }}
+>
         {props.topRightSlot ? (
   <div
     onClick={(e) => e.stopPropagation()} 

@@ -636,6 +636,9 @@ function warmSe(key: string) {
 }
 
 function playSeFast(key: string, vol = 0.8) {
+  // ✅ iOSで「裏の間にplay()要求が溜まる」事故を防ぐ
+  if (document.hidden || document.visibilityState !== "visible") return;
+
   const src = SE_MAP[key];
   if (!src) return;
 
@@ -653,7 +656,6 @@ function playSeFast(key: string, vol = 0.8) {
 
   se.play().catch(() => {});
 }
-
 
 // ★ その場でBGM/SEを鳴らす（タップハンドラ内で呼ぶ）
 const runEffectsNow = (node?: StoryNode) => {
@@ -836,16 +838,10 @@ const hasAnyAudioEffect = (node?: StoryNode) => {
   return effects.some(e => e.type === "PLAY_BGM" || e.type === "PLAY_SE" || e.type === "STOP_BGM");
 };
 
-// ★ タップ用SE（キーはあなたのSE_MAPにあるものに合わせてください）
+// ★ タップ用SE（SE_MAPにあるキー名を使う）
 const playTapSE = () => {
-  const key = "UI_TAP"; // ← ★ここだけ要調整（SE_MAPに存在するキー名にする）
-  const src = SE_MAP[key];
-  if (!src) return;
-
-  const se = new Audio(src);
-  se.volume = 0.8;
-  (se as any).playsInline = true;
-  se.play().catch(err => console.warn("[SE] tap play failed:", err));
+  const key = "UI_TAP"; // ← SE_MAPに存在するキー
+  playSeFast(key, 0.8); // ✅ seRefs管理に載るので stopAllSE で止められる
 };
 
 // ★ SE管理：鳴っているSEを追跡して止められるようにする
@@ -1352,14 +1348,19 @@ useEffect(() => {
 // Ctrl+F: GO_NEXT_AUDIO_SAFE
 // goNext は「必ず await unlockAudio()」＋「音の発火はタップ中に」
 // =========================
-const goNext = async () => {
+// =========================
+// Ctrl+F: GO_NEXT_AUDIO_SAFE
+// =========================
+const goNext = () => {
   if (!active) return;
   if (tapLockRef.current) return;
   tapLockRef.current = true;
   window.setTimeout(() => (tapLockRef.current = false), 180);
 
-  // ✅ iOS対策：ユーザー操作中に必ず unlock を完了させる（await必須）
-  const ok = await unlockAudio();
+  // ✅ iOS：awaitで詰まるのが本丸。解除は「投げる」だけ。
+  void unlockAudio();
+
+  // ✅ タップSE（あなたの設計のまま。鳴らなくても進行は止めない）
   playTapSE();
 
   // テキスト途中なら全文表示
@@ -1369,7 +1370,7 @@ const goNext = async () => {
     currentNode.convo !== "opening_title" &&
     !lineAllShownRef.current
   ) {
-    setRevealSignal(s => s + 1);
+    setRevealSignal((s) => s + 1);
     return;
   }
 
@@ -1383,15 +1384,14 @@ const goNext = async () => {
     requestAnimationFrame(() => setScreenFade(1));
 
     window.setTimeout(() => {
-      // ✅ 次ノード計算
       const res = advance(graph, state, { type: "NEXT" } as any);
       const nextNode = (graph.nodes as any)[res.state.nodeId] as StoryNode | undefined;
 
-      // ✅ 音は「今このタップ中」に発火（setStateの中ではやらない）
-      if (ok && nextNode) {
-        runEffectsOnce(nextNode);
-      } else if (!ok && nextNode && hasAnyAudioEffect(nextNode)) {
+      // ✅ unlocked前なら保留、unlocked後なら実行（設計維持）
+      if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
         pendingAudioNodeRef.current = nextNode;
+      } else if (nextNode) {
+        runEffectsOnce(nextNode);
       }
 
       setState(res.state);
@@ -1400,14 +1400,14 @@ const goNext = async () => {
     return;
   }
 
-  // ✅ 通常：次ノードを“この場で”確定 → 先に音 → state更新
+  // ✅ 通常：進行を先に確定
   const res = advance(graph, state, { type: "NEXT" } as any);
   const nextNode = (graph.nodes as any)[res.state.nodeId] as StoryNode | undefined;
 
-  if (ok && nextNode) {
-    runEffectsOnce(nextNode);
-  } else if (!ok && nextNode && hasAnyAudioEffect(nextNode)) {
+  if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
     pendingAudioNodeRef.current = nextNode;
+  } else if (nextNode) {
+    runEffectsOnce(nextNode);
   }
 
   setState(res.state);
@@ -1416,22 +1416,23 @@ const goNext = async () => {
 // =========================
 // Ctrl+F: SKIP_CONVO_AUDIO_SAFE
 // =========================
-const skipConvo = async () => {
+const skipConvo = () => {
   if (!active) return;
   if (tapLockRef.current) return;
   tapLockRef.current = true;
   window.setTimeout(() => (tapLockRef.current = false), 180);
 
   playTapSE();
-  const ok = await unlockAudio();
+  void unlockAudio();
 
   const resAny = advance(graph, state, { type: "SKIP_CONVO" } as any) as any;
   const nextState = (resAny?.state ?? state) as StoryState;
   const nextNode = (graph.nodes as any)[nextState.nodeId] as StoryNode | undefined;
 
-  if (nextNode) {
-    if (ok) runEffectsOnce(nextNode);
-    else if (hasAnyAudioEffect(nextNode)) pendingAudioNodeRef.current = nextNode;
+  if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
+    pendingAudioNodeRef.current = nextNode;
+  } else if (nextNode) {
+    runEffectsOnce(nextNode);
   }
 
   setState(nextState);
