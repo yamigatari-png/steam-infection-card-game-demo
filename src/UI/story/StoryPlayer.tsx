@@ -297,26 +297,14 @@ const handleStagePointerDown = (e: any) => {
 
   // マウス右クリック等を除外
   if (e.pointerType === "mouse" && e.button != null && e.button !== 0) return;
-
   if (shouldIgnoreTap(e)) return;
+
+  // ✅ここでだけ default を止める（click合成を抑えて二重発火も防ぐ）
+  if ((e as any).cancelable) (e as any).preventDefault?.();
 
   const now = Date.now();
   if (now - lastTapRef.current < 250) return;
   lastTapRef.current = now;
-
-  props.onTap();
-};
-
-const handleStageTouchStart = (e: any) => {
-  if (!props.onTap) return;
-  if (shouldIgnoreTap(e)) return;
-
-  const now = Date.now();
-  if (now - lastTapRef.current < 250) return;
-  lastTapRef.current = now;
-
-  // iOSで「タップしたのにclickが来ない」事故を防ぐ
-  if (e.cancelable) e.preventDefault();
 
   props.onTap();
 };
@@ -342,8 +330,11 @@ return (
       willChange: props.glitchOn ? "transform, filter" : undefined,
     }}
 
-    // ✅ “Capture” で拾う：子が stopPropagation しても先に取れる
-    onPointerDown={handleStagePointerDown}
+    onPointerDownCapture={(e) => {
+  // ✅ クリック合成（二重発火）を抑える
+  if ((e as any).cancelable) (e as any).preventDefault?.();
+  handleStagePointerDown(e);
+}}
   >
 
         {/* ★ グリッチ用CSS（StoryStage内で1回定義） */}
@@ -937,34 +928,47 @@ useEffect(() => {
 // Ctrl+F: STORY_ACTIVE_GUARD_EFFECT
 // 裏に回った瞬間に「完全停止」
 // =========================
+// =========================
+// Ctrl+F: STORY_ACTIVE_GUARD_EFFECT
+// =========================
 useEffect(() => {
-  if (active) return;
+  if (!active) {
+    // ✅ 音を全停止
+    stopAllAudio();
 
-  // ✅ 音を全停止
-  stopAllAudio();
+    // ✅ 復帰で再起動できるように解除
+    effectsRanForNodeIdRef.current = null;
+    pendingAudioNodeRef.current = null;
 
-  // ✅ 重要：このままだと復帰しても「既にeffects実行済み」でBGMが再始動しない
-  effectsRanForNodeIdRef.current = null;
+    // ✅ タイマーを全停止
+    clearFadeTimer();
+    clearGlitchTimer();
+    clearTwistTimer();
+    clearEffectWait();
 
-  // ✅ ついでに保留も捨てる（事故防止）
-  pendingAudioNodeRef.current = null;
+    // ✅ 見た目系も安全側
+    setGlitchOn(false);
+    setTwistOn(false);
+    setScreenFade(0);
+    setTextOpacity(1);
+    setTitleOn(false);
+    clearBlinkLeftTimer();
+    clearBlinkRightTimer();
+    setBlinkLeft(false);
+    setBlinkRight(false);
 
-  // ✅ タイマーを全停止（裏で進行しない）
-  clearFadeTimer();
-  clearGlitchTimer();
-  clearTwistTimer();
-  clearEffectWait();
+    return;
+  }
 
-  // ✅ 見た目系も安全側
-  setGlitchOn(false);
-  setTwistOn(false);
-  setScreenFade(0);
-  setTextOpacity(1);
-  setTitleOn(false);
-  clearBlinkLeftTimer();
-  clearBlinkRightTimer();
-  setBlinkLeft(false);
-  setBlinkRight(false);
+  // ✅ ここを追加：復帰した瞬間に「今のノードの音」を次のタップで確実に再開できるようにする
+  if (currentNode && hasAnyAudioEffect(currentNode)) {
+    // いきなり再生は弾かれやすいので pending に積む
+    pendingAudioNodeRef.current = currentNode;
+
+    // 同一nodeIdでeffectsが「実行済み」判定だと再発火できないので解除
+    effectsRanForNodeIdRef.current = null;
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [active]);
 
   const graph: StoryGraph | undefined = (stories as any)?.[props.storyId];
@@ -1419,15 +1423,18 @@ const skipConvo = () => {
   if (!active) return;
   if (tapLockRef.current) return;
   tapLockRef.current = true;
-  // ✅ スキップは状態遷移が重いので少し長めにロック
   window.setTimeout(() => (tapLockRef.current = false), 300);
 
   playTapSE();
   void unlockAudio();
 
   const resAny = advance(graph, state, { type: "SKIP_CONVO" } as any) as any;
-  const nextState = (resAny?.state ?? state) as StoryState;
-  const nextNode = (graph.nodes as any)[nextState.nodeId] as StoryNode | undefined;
+  const rawNextState = (resAny?.state ?? state) as StoryState;
+
+  // ✅ ここが本丸：GOTO/EFFECTなどを踏んで「表示できるノード」まで進める
+  const stepped = stepUntilRenderable(graph, rawNextState, runEffectsNow);
+
+  const nextNode = (graph.nodes as any)[stepped.nodeId] as StoryNode | undefined;
 
   if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
     pendingAudioNodeRef.current = nextNode;
@@ -1435,7 +1442,7 @@ const skipConvo = () => {
     runEffectsOnce(nextNode);
   }
 
-  setState(nextState);
+  setState(stepped);
 };
 
 const isNoAutosaveNode = (n?: StoryNode, nodeId?: string) => {
@@ -1597,8 +1604,20 @@ if (currentNode.kind === "EFFECT") {
     return () => clearEffectWait();
   }
 
-  // 通常のEFFECT処理
+  // ✅ 通常のEFFECT処理
+if (!audioUnlocked && hasAnyAudioEffect(currentNode)) {
+  // 音はユーザー操作（unlock）後に鳴らす
+  pendingAudioNodeRef.current = currentNode;
+  // ✅ 「実行済み」にはしない（ここが本丸）
+  effectsRanForNodeIdRef.current = null;
+} else {
   runEffectsOnce(currentNode);
+}
+
+// ※ 見た目系（FADE/GLITCH/TWIST/BLINK）は今まで通り動かしたいなら、
+// runEffectsOnce を呼ぶ前に applyTextFade や setGlitchOn 等は別途実行してOK。
+// 今のあなたの構造だと、見た目系は runEffectsOnce に入っているので、
+// 音が絡むEFFECTは unlock後にまとめて動く挙動になります（安全側）。
 
   const fadeMs = Math.max(
     0,
@@ -1624,11 +1643,12 @@ if (currentNode.kind === "EFFECT") {
   const waitMs = Math.max(fadeMs, glitchMs, waitExtra);
 
   effectWaitRef.current = window.setTimeout(() => {
-    setState(prev => {
-      const res = advance(graph, prev, { type: "NEXT" } as any);
-      return res.state;
-    });
-  }, waitMs);
+  setState(prev => {
+    const res = advance(graph, prev, { type: "NEXT" } as any);
+    // ✅ GOTO/EFFECTなどを踏んで「表示できるノード」まで進める
+    return stepUntilRenderable(graph, res.state, runEffectsNow);
+  });
+}, waitMs);
 
   return () => clearEffectWait();
 }

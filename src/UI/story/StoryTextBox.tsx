@@ -268,6 +268,21 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
     return out.join("\n");
   }, [fullLines, prog]);
 
+  const lastActionAtRef = useRef(0);
+const guardAction = () => {
+  const now = Date.now();
+  if (now - lastActionAtRef.current < 180) return false;
+  lastActionAtRef.current = now;
+  return true;
+};
+
+// ✅ 親ボックスの pointerdown を無視すべき要素判定
+const shouldIgnorePointerDown = (e: any) => {
+  const t = e.target as HTMLElement | null;
+  // ボタン/リンク/入力系/明示的に止めたい要素(data-stop-tap=1) は無視
+  return !!t?.closest?.("button, a, input, textarea, select, [data-stop-tap='1']");
+};
+
   // 途中タップ → 全文 / 全文後タップ → 次
   const handleNext = () => {
     props.onTapSE?.();
@@ -308,10 +323,6 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
         marginLeft: "auto",
         marginRight: "auto",
       }}
-      onClick={(e) => {
-    e.stopPropagation();
-    handleNext();
-  }}
     >
       <style>{`
       .icg-story-body::-webkit-scrollbar {
@@ -324,20 +335,16 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
     `}</style>
       <div
   onPointerDown={(e) => {
-    e.stopPropagation();
-    // iOSでclickが死ぬ時があるので「押した瞬間」で進める
-    handleNext();
-  }}
-  onTouchStart={(e) => {
-    e.stopPropagation();
-    // 余計な合成クリックのぶれを減らす（可能なら）
-    if ((e as any).cancelable) (e as any).preventDefault?.();
-    handleNext();
-  }}
-  onClick={(e) => {
-    e.stopPropagation();
-    handleNext();
-  }}
+  e.stopPropagation();
+
+  // ✅ ここが本丸：ボタン等を押したpointerdownでは進めない
+  if (shouldIgnorePointerDown(e)) return;
+
+  if ((e as any).cancelable) (e as any).preventDefault?.(); // click合成を抑止
+  if (!guardAction()) return; // 二重発火ガード
+  handleNext();
+}}
+
   style={{
     padding: PAD,
     borderRadius: 16,
@@ -470,6 +477,7 @@ const blockW = Math.max(1, Math.min(requiredW, safeAvailW));
           onClick={(e) => e.stopPropagation()}
         >
           <button
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               props.onTapSE?.();
@@ -489,6 +497,7 @@ const blockW = Math.max(1, Math.min(requiredW, safeAvailW));
           </button>
 
           <button
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               handleNext();
