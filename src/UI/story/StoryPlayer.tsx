@@ -304,7 +304,6 @@ const handleStagePointerDown = (e: any) => {
   if (now - lastTapRef.current < 250) return;
   lastTapRef.current = now;
 
-  e.stopPropagation();
   props.onTap();
 };
 
@@ -319,7 +318,6 @@ const handleStageTouchStart = (e: any) => {
   // iOSで「タップしたのにclickが来ない」事故を防ぐ
   if (e.cancelable) e.preventDefault();
 
-  e.stopPropagation();
   props.onTap();
 };
 
@@ -332,7 +330,6 @@ const handleStageClick = (e: any) => {
   if (now - lastTapRef.current < 250) return;
   lastTapRef.current = now;
 
-  e.stopPropagation();
   props.onTap();
 };
 
@@ -346,18 +343,21 @@ return (
       cursor: props.onTap ? "pointer" : "default",
 
       // ✅ iOSでタップを安定させる
-      touchAction: "manipulation",
+      touchAction: "none",                 // ← manipulation から none に（スクロールを殺してタップ優先）
       WebkitTapHighlightColor: "transparent",
+      WebkitUserSelect: "none",
+      userSelect: "none",
+      overscrollBehavior: "none",
 
-      // ★ グリッチ（画面全体）
       filter: props.glitchOn ? "contrast(1.12) saturate(1.25)" : undefined,
       animation: props.glitchOn ? "glitchShake 90ms infinite" : undefined,
-      // transform は animation と競合するので入れない（重要）
       willChange: props.glitchOn ? "transform, filter" : undefined,
     }}
-onPointerDown={handleStagePointerDown}
-onTouchStart={handleStageTouchStart}
-onClick={handleStageClick}
+
+    // ✅ “Capture” で拾う：子が stopPropagation しても先に取れる
+    onPointerDownCapture={handleStagePointerDown}
+    onTouchStartCapture={handleStageTouchStart}
+    onClickCapture={handleStageClick}
   >
 
         {/* ★ グリッチ用CSS（StoryStage内で1回定義） */}
