@@ -252,7 +252,7 @@ function StoryStage(props: {
       ? ((props.node as any).ui as any)
       : undefined;
 
-  const bgKey = ui?.bg;
+  const bgKey = ui?.bg as BgKey | undefined;
   const bgImg = bgKey ? BG_IMAGE[bgKey] : undefined;
 
   const leftWho = ui?.left;
@@ -300,32 +300,27 @@ return (
       willChange: props.glitchOn ? "transform, filter" : undefined,
     }}
     // ✅ click依存をやめる（iOSで死ぬ原因）
-    onPointerDown={(e) => {
-      if (!props.onTap) return;
+// ✅ touchStart は使わない（pointerと二重になる）
 
-      const t = e.target as HTMLElement | null;
+onPointerDown={(e) => {
+  if (!props.onTap) return;
 
-      // ✅ ボタン等のUI上は進行タップにしない
-      if (t?.closest?.('button, a, input, textarea, select, [data-stop-tap="1"]')) return;
+  const t = e.target as HTMLElement | null;
 
-      e.preventDefault();
-      e.stopPropagation();
-      props.onTap();
-    }}
-    onTouchStart={(e) => {
-      if (!props.onTap) return;
+  // ✅ ボタン等のUI上は進行タップにしない
+  if (t?.closest?.('button, a, input, textarea, select, [data-stop-tap="1"]')) return;
 
-      const t = e.target as HTMLElement | null;
-      if (t?.closest?.('button, a, input, textarea, select, [data-stop-tap="1"]')) return;
+  // ✅ “背景タップ”だけ preventDefault（UI操作を殺さない）
+  e.preventDefault();
+  e.stopPropagation();
+  props.onTap();
+}}
 
-      e.preventDefault();
-      e.stopPropagation();
-      props.onTap();
-    }}
-    // clickは進行に使わない（ダブル発火の温床）
-    onClick={(e) => {
-      // 何もしない
-    }}
+// ❌ 削除：onTouchStart まるごと消す
+// onTouchStart={...}
+
+// ✅ clickは進行に使わない（ダブル発火の温床）
+onClick={(e) => {}}
   >
 
         {/* ★ グリッチ用CSS（StoryStage内で1回定義） */}
@@ -585,6 +580,44 @@ export function StoryPlayer(props: {
     return s;
   }
 
+  // =========================
+// Ctrl+F: SE_AUDIO_CACHE
+// =========================
+const SE_CACHE: Record<string, HTMLAudioElement> = {};
+
+function warmSe(key: string) {
+  const src = SE_MAP[key];
+  if (!src) return;
+  if (!SE_CACHE[key]) {
+    const a = new Audio(src);
+    a.preload = "auto";
+    (a as any).playsInline = true;
+    try { a.load(); } catch {}
+    SE_CACHE[key] = a;
+  }
+}
+
+function playSeFast(key: string, vol = 0.8) {
+  const src = SE_MAP[key];
+  if (!src) return;
+
+  // 1) まずキャッシュを作っておく
+  warmSe(key);
+
+  // 2) 同時再生できるよう clone を鳴らす（デコード済みになりやすい）
+  const base = SE_CACHE[key];
+  const se = (base?.cloneNode(true) as HTMLAudioElement) || new Audio(src);
+  se.volume = vol;
+  (se as any).playsInline = true;
+
+  seRefs.current.push(se);
+  se.addEventListener("ended", () => {
+    seRefs.current = seRefs.current.filter(x => x !== se);
+  });
+
+  se.play().catch(() => {});
+}
+
 // ★ その場でBGM/SEを鳴らす（タップハンドラ内で呼ぶ）
 const runEffectsNow = (node?: StoryNode) => {
   if (!node) return;
@@ -632,23 +665,8 @@ case "STOP_BGM": {
   break;
 }
 
-      case "PLAY_SE": {
-  const src = SE_MAP[ef.key];
-  if (!src) { console.warn("[SE] unknown key:", ef.key); break; }
-
-  const se = new Audio(src);
-  se.volume = 0.8;
-  (se as any).playsInline = true;
-
-  // ★ 追跡しておく（後で止めるため）
-  seRefs.current.push(se);
-
-  // ★ 終了したら配列から外す
-  se.addEventListener("ended", () => {
-    seRefs.current = seRefs.current.filter(x => x !== se);
-  });
-
-  se.play().catch(err => console.warn("[SE] play failed:", err));
+ case "PLAY_SE": {
+  playSeFast(ef.key, 0.8);
   break;
 }
 
@@ -1179,6 +1197,83 @@ const resetToStart = () => {
   }, [graph.nodes, state.nodeId]);
 
   // =========================
+// ノード入場時：背景/立ち絵/中央FX/SE を先読みして遅延を減らす
+// =========================
+useEffect(() => {
+  if (!active) return;
+  if (!currentNode) return;
+
+  // ui を取れるノードだけ（StoryStage と同条件に合わせる）
+  const ui: StoryUI | undefined =
+    currentNode.kind === "LINE" ||
+    currentNode.kind === "CHOICE" ||
+    currentNode.kind === "BATTLE" ||
+    currentNode.kind === "EFFECT"
+      ? ((currentNode as any).ui as any)
+      : undefined;
+
+  // 1) 背景
+  const bgKey = ui?.bg as BgKey | undefined;
+  const bgSrc = bgKey ? BG_IMAGE[bgKey] : undefined;
+  if (bgSrc) {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = bgSrc;
+  }
+
+  // 2) 中央FX
+  const fxKey = (ui as any)?.centerFx as string | undefined;
+  if (fxKey && CENTER_FX_IMAGE[fxKey]) {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = CENTER_FX_IMAGE[fxKey];
+  }
+
+  // 3) 立ち絵（候補の先頭だけ先読みでOK）
+  const preloadPortraitFirst = (who?: Speaker) => {
+    if (!who) return;
+    try {
+      const cands = getPortraitCandidates(who);
+      const first = Array.isArray(cands) ? cands[0] : undefined;
+      if (first) {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = first;
+      }
+    } catch {}
+  };
+
+  preloadPortraitFirst(ui?.left as Speaker | undefined);
+  preloadPortraitFirst(ui?.right as Speaker | undefined);
+
+  // 4) SE（このノード内の PLAY_SE を warm）
+  const effects = (currentNode as any).effects as StoryEffect[] | undefined;
+  if (Array.isArray(effects)) {
+    for (const ef of effects) {
+      if (ef?.type === "PLAY_SE" && (ef as any).key) {
+        try {
+          warmSe(String((ef as any).key));
+        } catch {}
+      }
+    }
+  }
+}, [active, currentNode?.id]);
+
+// =========================
+// Ctrl+F: PREFETCH_BG_HELPERS
+// BG_IMAGE を安全に引く（ts(7053)回避）
+// =========================
+type BgImageKey = keyof typeof BG_IMAGE;
+
+function isBgImageKey(k: unknown): k is BgImageKey {
+  return typeof k === "string" && k in BG_IMAGE;
+}
+
+function getBgSrcSafe(k: unknown): string | undefined {
+  return isBgImageKey(k) ? BG_IMAGE[k] : undefined;
+}
+
+// =========================
 // Ctrl+F: WEEK2_RETURN_AFTER_WEEK1_ENDING
 // WEEK2経由フラグが立っていたら、WEEK1のエンド後文を出さずにWEEK2へ戻す
 // =========================
@@ -1208,7 +1303,6 @@ useEffect(() => {
 }, [active, currentNode?.id]);
 
   // ====== NEXT / SKIP はここ（LINEブロックの外）に置く ======
-
   const tapLockRef = useRef(false);
 
     // ★追加：テキストが全文表示済みか（StoryTextBoxから通知）

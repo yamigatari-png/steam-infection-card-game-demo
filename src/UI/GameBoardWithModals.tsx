@@ -2242,7 +2242,7 @@ useEffect(() => {
       source: "log",
       key: `log:abxEffect:${prevLen + idx}:${log}`,
       durationMs: 1500,
-      label: "ABX効果",
+      label: "抗菌薬：効果発現",
     });
   });
 

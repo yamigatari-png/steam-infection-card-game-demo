@@ -407,6 +407,7 @@ const EASY_DELTA: AIProfileDelta = {
   // ✅ 体感を「素直に弱い」に寄せたいなら入れる（不要なら消してOK）
   save_cost_for_abx: -0.15,
   trap_awareness: -0.10,
+  rollout_depth: -1,
 };
 
 function applyDelta(base: AIProfile, delta?: AIProfileDelta): AIProfile {
@@ -1119,12 +1120,6 @@ const hcCountFromSeverityZone =
   if (offset > 0) sum -= offset;
 }
 
-// ✅ ステロイドパルス：最終的に IS を -1（下限0）
-// 重症化が無くても下がる。感染限定にも依存しない。
-if (p.flags?.steroidPulseActive) {
-  sum -= 1;
-}
-
 // ✅ 追加：ドレナージによる永続 IS デバフ（スタック可）
 {
   const offset = Math.max(0, p.flags?.drainageISOffset ?? 0);
@@ -1229,14 +1224,14 @@ function recomputeIS(p: Player) {
   p.IS = computeIS(p);         // ← 純関数
 }
 
-function applySteroidPulse(p: Player, next: Game) {
+function applySteroidTreatment(p: Player, next: Game) {
   const current = Math.max(0, p.flags?.steroidISOffset ?? 0);
   p.flags.steroidISOffset = current + 1;
 
-  recomputeIS(p); // 本人のISを更新（重要）
+  recomputeIS(p);
 
   next.log.push(
-    `💊 ステロイド治療：${p.name} の ISを 1 点軽減（合計 −${p.flags.steroidISOffset}）`
+    `ステロイド治療：${p.name} の ISを 1 減らした（合計 −${p.flags.steroidISOffset}）`
   );
 }
 
@@ -1437,7 +1432,7 @@ function applyAgBetaComboDiscardAll(next: Game, actorIdx: 0 | 1) {
   }
 
   if (removed.length === 0) {
-    next.log.push("💉 AG併用：相手手札に感染カードが無く不発");
+    next.log.push("アミノグリコシド（AG）併用：相手手札に感染カードが無く不発");
     target.hand = kept;
     return;
   }
@@ -1445,7 +1440,7 @@ function applyAgBetaComboDiscardAll(next: Game, actorIdx: 0 | 1) {
   target.hand = kept;
   target.discard.push(...removed);
 
-  next.log.push(`💉 AG併用：相手の手札の感染カード ${removed.length}枚を全てメディカルペールへ`);
+  next.log.push(`アミノグリコシド（AG）：相手の手札の感染カード ${removed.length}枚を全てメディカルペールへ`);
 }
 
 // ✅ ESBL対象（あなたのSEV_ESBLのbyTaxonAnyOfに対応）
@@ -2505,6 +2500,16 @@ function tapOnce(fn: () => void) {
   fn();
 }
 
+// =========================
+// Ctrl+F: TITLE_TAP_ONCE
+// =========================
+function onTitleTapOnce() {
+  tapOnce(() => {
+    handleAnyTitleTapUnlock();
+    onTitleTap();
+  });
+}
+
   // Story側から要求される“次に開始すべきバトル”
 const [pendingBattle, setPendingBattle] = useState<BattleRequest | null>(null);
 
@@ -2677,8 +2682,6 @@ async function unlockAudioByUserGesture() {
 
     setBgmUnlocked(true);
 
-    // ④ お好み：解禁SE（これは play() 成功後でも前でもOK）
-    playUiTap(seVolume);
   } catch (e) {
     console.warn("[Audio] unlockAudioByUserGesture failed:", e);
     // 失敗しても UI は進める
@@ -3570,7 +3573,7 @@ useEffect(() => {
     setGame(prev => {
       const next = cloneGame(prev) as Game;
       next.log.push(
-        `🧪 Assist準備: ${pendingAssist.id} / 対象=${pendingAssist.kind}（actor=${pendingAssist.actor}）`
+        `Assist準備: ${pendingAssist.id} / 対象=${pendingAssist.kind}（actor=${pendingAssist.actor}）`
       );
       return next;
     });
@@ -3690,7 +3693,7 @@ function resolveInitialInfectionFor_mut(
     });
 
     if (placeables.length === 0) {
-      next.log.push(`ℹ️ 初期感染：${pl.name} は配置可能臓器なし → 不発`);
+      next.log.push(`初期感染：${pl.name} は配置可能臓器なく、不発`);
       pl.flags.initPlaced = true;
       // ヒットも捨て札へ
       pl.discard.push(hit);
@@ -3701,7 +3704,7 @@ function resolveInitialInfectionFor_mut(
     pl.field[organ].infections.push(hit);
     recomputeIS(pl);
     if (hit.id === "FLU" || hit.id === "COVID") pl.flags.viralRecent = true;
-    next.log.push(`🤖 初期感染：${pl.name} が『${hit.name}』を ${organ} に感染`);
+    next.log.push(`初期感染：${pl.name} が『${hit.name}』を ${organ} に感染`);
     pl.flags.initPlaced = true;
     return null;
   }
@@ -3710,7 +3713,7 @@ function resolveInitialInfectionFor_mut(
   pl.hand.push(hit);
   const handIndex = pl.hand.length - 1;
   setForceHandIndexFn?.(handIndex);
-  next.log.push(`🧍 初期感染：${pl.name} のヒット『${hit.name}』を選択中`);
+  next.log.push(`初期感染：${pl.name} は『${hit.name}』を引いた`);
   return handIndex;
 }
 
@@ -3749,7 +3752,7 @@ p.flags = p.flags ?? ({} as any);
     next.phase = "main";
 
     next.log.push(
-      `▶️ ${p.name} 開始：ドロー${drawN}枚（手札に入ったのは最大${Math.min(drawN, HAND_LIMIT)}枚）/ コスト=3`
+      `${p.name} 開始：ドロー${drawN}枚/ コスト=3`
     );
 
     return next;
@@ -4291,7 +4294,7 @@ if (chosen.id === "PAE") {
 if (chosen?.id === "CDI") {
   // ① 腸管だけ（JSONで縛ってても二重で安全）
   if (organJP !== "腸管") {
-    return { ok: false, reason: "⛔ CDI は腸管にしか感染できません" };
+    return { ok: false, reason: "⛔ クロストリジオイデス（CDI）は腸管にしか感染できません" };
   }
 
   // ② 相手ABXの“効果処理”後（不発含む）だけ
@@ -4299,7 +4302,7 @@ if (chosen?.id === "CDI") {
   if (!ok) {
     return {
       ok: false,
-      reason: "⛔ CDI は相手の抗菌薬の効果処理後にのみ感染可能です",
+      reason: "⛔ クロストリジオイデス（CDI）は相手の抗菌薬の効果処理後にのみ感染可能です",
     };
   }
 }
@@ -4661,7 +4664,6 @@ function tryResolvePendingAssistOnOrgan(organ: Organ): boolean {
   if (pid === "ASSIST_HAND_WASHING") {
   setGame(prev => {
     const next = cloneGame(prev) as Game;
-    next.log.push("🧼 手洗い：pending が残っていたので掃除しました");
     return next;
   });
   setPendingAssist(null);
@@ -4750,11 +4752,10 @@ if (!allowIgnoreCost) {
   // ✅ ここで “直後1回” を確定消費/破棄
   if (isComboTarget) {
     f.comboNextTargets = [];
-    next.log.push("🧩 コンボ発動：直後1回割引（cost-1）");
+    next.log.push("コンボ発動：１回のみcost-1");
   } else if (isComboArmed) {
     // 次が対象外だった＝直後ではないので予約破棄
     f.comboNextTargets = [];
-    next.log.push("🧩 コンボ不発：直後でないため割引なし（予約破棄）");
   }
 }
 
@@ -4801,12 +4802,12 @@ if (organ === "肺・気管支" && placed.id === "LEGIO") {
 
   if (placed.id === "COVID") {
     f.comboNextTargets = ["ASPG"];
-    next.log.push("🧩 コンボ予約：次に ASPG を出すと cost-1（1回のみ）");
+    next.log.push("次にアスペルギルスを出すと cost-1（1回のみ）");
   }
 
   if (placed.id === "FLU") {
     f.comboNextTargets = ["SPN", "HINF", "SAUR"];
-    next.log.push("🧩 コンボ予約：次に SPN/HINF/SAUR を出すと cost-1（1回のみ）");
+    next.log.push("次に肺炎球菌、インフルエンザ菌、黄色ブドウ球菌を出すと cost-1（1回のみ）");
   }
 }
 
@@ -4818,8 +4819,8 @@ recomputeIS(p);
 
           next.log.push(
       p.field[organ].infections.filter(ic => ic.id === placed.id).length > 1
-        ? `🦠 ${p.name}: 『${placed.name}』を ${organ} に重ね置き（同一菌スタック）`
-        : `🦠 ${p.name}: 『${placed.name}』を ${organ} に感染`
+        ? `${p.name}: 『${placed.name}』を ${organ} に重ね置き`
+        : `${p.name}: 『${placed.name}』を ${organ} に感染`
     );
 
     // ★ 相手が置いた重症化は画面に表示（中身は見せてOK）
@@ -4873,7 +4874,7 @@ if (next.current === 1) {
           next.phase = "start";
           next.current = 0;
           next.log.push(
-            "🎲 初期感染が両者完了。山をシャッフルして4枚配布 → 先攻ターン開始"
+            "初期感染が両者完了。山をシャッフルして4枚配布 → 先攻ターン開始"
           );
         }
         return next;
@@ -5121,7 +5122,7 @@ const ABX_FQ_CLASS   = new Set(["LVFX", "STFX", "CPFX"]);
   triggerFlashCard(used, targetIdx as 0 | 1, false);
 
   next.log.push(
-    `🚫 アレルギー反応：『${target.name}』が『${used.name}』でABX『${abx.name}』を無効化（解決時）`
+    `🚫 アレルギー反応：『${target.name}』が『${used.name}』でABX『${abx.name}』を無効化`
   );
 
   return true;
@@ -5201,7 +5202,7 @@ triggerFlashCard(vaccine, defenderIdx as 0 | 1, false);
       : card.id);
 
   next.log.push(
-    `💉 ワクチン効果：${defender.name} が伏せていた『${vaccine.name ?? vaccine.id}』で『${pathogenName}』の感染を一度だけ無効化した`
+    `🚫 ワクチン効果：${defender.name} が伏せていた『${vaccine.name ?? vaccine.id}』で『${pathogenName}』の感染を一度だけ無効化した`
   );
 
   return true;
@@ -5228,7 +5229,7 @@ triggerFlashCard(iso, defenderIdx as 0 | 1, false);
 defender.discard.push(iso);
 
 next.log.push(
-  `🚪 病原体隔離：${defender.name} が伏せていた『${iso.name ?? iso.id}』で『${card.name ?? card.id}』の感染を1度だけ無効化した`
+  `病原体隔離：${defender.name} が伏せていた『${iso.name ?? iso.id}』で『${card.name ?? card.id}』の感染を1度だけ無効化した`
 );
 
 return true;
@@ -5279,13 +5280,13 @@ triggerFlashCard(trap, opponentIx as 0 | 1, false);
 
     if (options.length === 0) {
       opponent.discard.push(trap);
-      next.log.push(`🗑️ トラップ『${trap.name}』：置き場なし → メディカルペールへ`);
+      next.log.push(`トラップ『${trap.name}』：置き場なし → メディカルペールへ`);
       continue;
     }
 
     next.trapQueue.push({ owner: opponentIx, card: trap, options });
     next.log.push(
-      `🪤 トラップ発動：『${opponent.name}』は『${trap.name}』の配置先臓器を選んでください（候補: ${options.join(", ")}）`
+      `トラップ発動：『${opponent.name}』は『${trap.name}』の配置先臓器を選んでください（候補: ${options.join(", ")}）`
     );
   }
 }
@@ -5307,13 +5308,13 @@ triggerFlashCard(trap, opponentIx as 0 | 1, false);
       p.cost -= 1;
       p.hand.splice(selectedHandIndex!,1);
       p.field[organ].states.push(chosen!);
-      next.log.push(`🧩 ${p.name}: 『混合感染』を ${organ} に設置（この臓器のみ複数菌可）`);
+      next.log.push(`${p.name}: 『混合感染』を ${organ} に設置（この臓器のみ１菌種が追加で感染可）`);
       return next;
     });
     setSelectedHandIndex(null);
   }
 
-  // ===============================
+// ===============================
 // String test 用：場のKLEB枚数を数える（ORGANS依存しない）
 // ★ 置けない問題の主因は「ORGANS と field の実キーがズレる」なので、field を総なめで数える
 // ===============================
@@ -5488,7 +5489,7 @@ if (c.id === "SEV_ASPLENIA") {
   p.field[organ!].states.push(card);
 
   recomputeIS(p);
-  next.log.push(`🛡️ ${p.name}: 『${card.name}（耐性）』を ${organ} に設置（cost:${need}）`);
+  next.log.push(`${p.name}: 『${card.name}』を ${organ} に設置`);
 
   if (actorIndex === 1) triggerFlashCard(card, actorIndex, false);
   maybeCheckIS15(next);
@@ -5516,7 +5517,7 @@ if (String((card as any)?.id ?? "") === "SEV_STRING_TEST") {
   (card as any)._stringTestKlebSnap = countKlebOnField(p);
 
   next.log.push(
-    `🧪 String test：設置時点のKLEB ${(card as any)._stringTestKlebSnap}枚 → 固定IS +${(card as any)._stringTestKlebSnap}`
+    `String test：クレブシエラ ${(card as any)._stringTestKlebSnap}枚 → IS +${(card as any)._stringTestKlebSnap}`
   );
 }
 
@@ -5527,7 +5528,7 @@ p.severityZone.push(card);
 if (String((card as any)?.id ?? "") === "SEV_STRING_TEST") {
   (card as any)._stringTestKlebSnap = countKlebOnField(p);
   next.log.push(
-    `🧪 String test：設置時点のKLEB ${ (card as any)._stringTestKlebSnap }枚 → 固定IS +${ (card as any)._stringTestKlebSnap }`
+    `String test：クレブシエラ ${ (card as any)._stringTestKlebSnap }枚 → IS +${ (card as any)._stringTestKlebSnap }`
   );
 }
 
@@ -5542,11 +5543,11 @@ if (actorIndex === 1) {
       // ========= 旧 tags ベースのフラグ（古いカード互換） =========
       if (tags?.includes("sets_flag:hasHeartDisease")) {
         p.flags.hasHeartDisease = true;
-        next.log.push("❤️ 心疾患：以後いつでも心臓感染（IE）が可能");
+        next.log.push("心疾患：以後いつでも心臓感染（IE）が可能");
       }
       if (tags?.includes("sets_flag:bacteremiaActive")) {
   p.flags.bacteremiaActive = true;
-  next.log.push("🩸 菌血症：このターン中は心臓/CNS/骨関節への感染が可能");
+  next.log.push("菌血症：心臓/中枢神経への感染が可能となった");
 }
 
 // ========= 互換：菌血症カードの自動検出（旧データ/名前ベース） =========
@@ -5559,105 +5560,79 @@ const hasBactTag =
 
 if (!p.flags.bacteremiaActive && (nm.includes("菌血症") || hasBactTag)) {
   p.flags.bacteremiaActive = true;
-  next.log.push("🩸 菌血症（互換判定）：このターン中は心臓/CNS/骨関節への感染が可能");
+  next.log.push("菌血症：心臓/中枢神経への感染が可能となった");
 }
 
-      if (tags?.includes("sets_flag:dentalHistory")) {
-        p.flags.dentalHistory = true;
-        next.log.push("🦷 歯科治療歴：心臓感染時にISボーナス加算");
-      }
       if (tags?.includes("sets_flag:ateRawFood")) {
         p.flags.ateRawFood = true;
-        next.log.push("📌 生もの摂取歴：腸管の一部食中毒がコスト0に");
+        next.log.push("生もの摂取歴が付与されました");
       }
       if (tags?.includes("sets_flag:hasOverseasTravel")) {
         p.flags.hasOverseasTravel = true;
-        next.log.push("✈️ 海外渡航歴フラグが付与されました（輸入感染症の前提）");
+        next.log.push("海外渡航歴が付与されました");
       }
       if (tags?.includes("sets_flag:immunodeficiency")) {
         p.flags.immunodeficiency = true;
-        next.log.push("🧬 免疫不全フラグが付与されました");
+        next.log.push("免疫不全が付与されました");
       }
       if (tags?.includes("sets_flag:hasSTD")) {
         p.flags.hasSTD = true;
-        next.log.push("💋 STDフラグが付与されました");
+        next.log.push("性感染症が付与されました");
       }
       if (tags?.includes("sets_flag:animalContact")) {
         p.flags.animalContact = true;
-        next.log.push("🐾 動物接触フラグが付与されました");
-      }
-      if (tags?.includes("sets_flag:animalBite")) {
-        p.flags.animalBite = true;
-        next.log.push("🦷 動物咬傷フラグが付与されました");
-      }
-      if (tags?.includes("sets_flag:reptileContact")) {
-        p.flags.reptileContact = true;
-        next.log.push("🦎 爬虫類接触フラグが付与されました");
+        next.log.push("動物接触歴が付与されました");
       }
       if (tags?.includes("sets_flag:postSurgery")) {
         p.flags.postSurgery = true;
-        next.log.push("🔧 手術後フラグが付与されました");
+        next.log.push("外科手術歴が付与されました");
       }
-
       if (traits?.includes("enable_food_poisoning_zero_cost_CAMP_ECOLI_SALM_SAUR_VIBR")) {
         p.flags.ateRawFood = true;
-        next.log.push("🍣 生もの摂取歴：腸管食中毒（CAMP/ECOLI/SALM/SAUR/VIBR/AERO）のコストが0になります");
+        next.log.push("生もの摂取歴が付与されました");
       }
-
       if (traits?.includes("CVC_allows_Blood") || traits?.includes("CVC_allows_Heart")) {
         p.flags.hasCVC = true;
-        next.log.push("💉 CVC 挿入：菌血症・IEの前提が緩和されます");
+        next.log.push("血管内カテーテルが挿入されました");
       }
-
       if (traits?.includes("enable_post_op_infections")) {
         p.flags.postSurgery = true;
-        next.log.push("🔧 外科手術歴：術後感染（Myco子宮など）が解禁されます");
+        next.log.push("外科手術歴：術後感染が解禁されます");
       }
-
       if (traits?.includes("enable_imported_infections")) {
         p.flags.hasOverseasTravel = true;
-        next.log.push("✈️ 海外渡航歴：輸入感染症が解禁されます");
+        next.log.push("海外渡航歴：輸入感染症が解禁されます");
       }
-
-      if (traits?.includes("dental_history_IE_heart_IS_plus")) {
-  p.flags.dentalHistory = true;
-  next.log.push("🦷 歯科治療歴：一部菌は血流なしでも心内膜炎が可能になり、心臓感染でISボーナスが付きます");
-}
-
       if (traits?.includes("enable_std_infections")) {
         p.flags.hasSTD = true;
-        next.log.push("💋 STD カード：性感染症関連の感染が解禁されます");
+        next.log.push("性感染症カード：性感染症関連の感染が解禁されます");
       }
-
       if (traits?.some(t => t.startsWith("enable_pasteurella") || t.startsWith("enable_bartonella") || t.startsWith("enable_leptospira") || t.startsWith("enable_salmonella_bloodstream"))) {
         // 動物接触歴でまとめて Animal 系フラグをONにしておく
         p.flags.animalContact = true;
-        next.log.push("🐾 動物接触歴：パスツレラ / サルモネラ血流感染などが解禁されます");
+        next.log.push("動物接触歴：パスツレラ / サルモネラ血流感染などが解禁されます");
       }
-
       if (traits?.includes("is_plus1_if_spn_or_hinf")) {
   // 名前はお好みで。わかりやすく hasAsplenia にしておく
   p.flags.hasAsplenia = true;
   next.log.push(
-    "🧬 脾臓摘出歴：肺炎球菌/インフルエンザ菌の感染時にIS+1のリスクが追加されました"
+    "脾臓摘出歴が付与されました"
   );
 }
-
 if (traits?.includes("HCAP_state")) {
   (p.flags ??= {} as any).hcap = true;
-  next.log.push("🏥 医療ケア関連肺炎（HCAP）状態になりました");
+  next.log.push("医療ケア関連肺炎（HCAP）が可能になりました");
 }
-
       // === HIV 専用：免疫不全 + 特殊フラグ ===
       if (card.id === "STATE_HIV") {
         p.flags.immunodeficiency = true;
-        next.log.push("🧬 HIV：免疫不全状態になりました（感染コスト・IS計算に反映）");
+        next.log.push("HIVが陽性になりました");
       }
 
       recomputeIS(p);
 
       next.log.push(
-        `🚨 ${p.name}: 『${card.name}（重症化/基礎疾患）』を重症化ゾーンに配置（cost:${need}）`
+        `${p.name}: 『${card.name}（重症化/基礎疾患）』を重症化ゾーンに配置`
       );
       maybeCheckIS15(next);
       return next;
@@ -5708,7 +5683,7 @@ if (traits?.includes("HCAP_state")) {
         : hand.findIndex(isFaceDownCandidate);
 
         if (idx < 0) {
-      next.log.push("⚠️ 伏せ可能なカード（ABX/トラップ/アレルギー/隔離）が手札にありません");
+      next.log.push("⚠️ 伏せ可能なカードが手札にありません");
       return next;
     }
 
@@ -5729,7 +5704,7 @@ if (traits?.includes("HCAP_state")) {
 
         // 置いた本人には見えるが、相手側ログは不明にする
 if (actorIndex === 1) {
-  next.log.push("🃏 相手：伏せカードを配置（内容不明）");
+  next.log.push("相手：伏せカードを配置");
 } else {
   next.log.push(`🃏 ${p.name}: 『${card.name ?? "不明"}』を伏せカードとして配置`);
 }
@@ -5777,11 +5752,11 @@ function applyAssistTarget(
   }
 
   const slot = opp.field?.[organ];
-  if (!slot) {
-    next.log.push(`⚠️ ICU入室：${organ} のスロットが未初期化（処理スキップ）`);
-    didResolve = true;
-    break;
-  }
+if (!slot) {
+  // ログも要らないなら消してOK
+  didResolve = false;   // ← 重要：握りつぶさない
+  break;
+}
 
   const infs = Array.isArray(slot.infections) ? slot.infections : [];
   const sevs = Array.isArray(slot.states) ? slot.states : [];
@@ -5800,7 +5775,7 @@ function applyAssistTarget(
   maybeCheckIS15(next);
 
   next.log.push(
-    `🏥 ICU入室：${actor.name} の ${organ} から感染${removedInf.length}枚/重症化${removedSev.length}枚を除去`
+    `ICU入室：${actor.name} の ${organ} から感染${removedInf.length}枚/重症化${removedSev.length}枚を除去`
   );
 
   didResolve = true;
@@ -5836,7 +5811,7 @@ function applyAssistTarget(
       maybeCheckIS15(next);
 
       next.log.push(
-        `🧫 死菌：${actor.name} → ${opp.name} の ${organ} から『${removed?.name ?? removed?.id ?? "不明"}』を除去`
+      `死菌：${opp.name} の ${organ} から『${removed.name}』を除去`
       );
       triggerClearFX(oppIdx as 0 | 1, removed?.name ?? "");
 
@@ -5869,7 +5844,7 @@ function applyAssistTarget(
   const infs2 = Array.isArray(slot2?.infections) ? slot2!.infections : [];
 
   if (!slot2 || pick.localIdx >= infs2.length) {
-    next.log.push("⚠️ 死菌：選択対象が見つかりませんでした（再解決失敗）");
+    next.log.push("⚠️ 死菌：選択対象が見つかりませんでした");
     didResolve = false;
     break;
   }
@@ -5884,7 +5859,7 @@ function applyAssistTarget(
   maybeCheckIS15(next);
 
   next.log.push(
-    `🧫 死菌：${actor.name} → ${opp.name} の ${pick.organ} から『${removed2?.name ?? removed2?.id ?? "不明"}』を除去`
+    `死菌：${opp.name} の ${organ} から『${removed2.name}』を除去`
   );
   triggerClearFX(oppIdx as 0 | 1, removed2?.name ?? "");
 
@@ -5900,35 +5875,33 @@ function applyAssistTarget(
         const hand = opp.hand ?? [];
 
         if (idx < 0 || idx >= hand.length) {
-          next.log.push("🍶 Assist: アルコール消毒 → 選択が不正です（選び直し）");
+          next.log.push("アルコール消毒: 選択が不正です（選び直し）");
           didResolve = false;
           break;
         }
 
         const chosen = hand[idx];
         if (!chosen || chosen.type !== "infection") {
-          next.log.push("🍶 Assist: アルコール消毒 → 感染カードを選んでください（選び直し）");
+          next.log.push("アルコール消毒: 感染カードを選んでください（選び直し）");
           didResolve = false;
           break;
         }
 
         if (hasTag(chosen, "not_removed_by_alcohol")) {
-          next.log.push(
-            `🍶 Assist: アルコール消毒 → 除去不可『${chosen?.name ?? chosen?.id ?? "不明"}』（選び直し）`
-          );
-          didResolve = false;
-          break;
-        }
+  next.log.push(`アルコール消毒: 除去不可『${chosen.name}』（選び直し）`);
+  didResolve = false;
+  break;
+}
 
-        const removed = hand.splice(idx, 1)[0];
-        (opp.discard ??= []).push(removed);
+const removed = hand.splice(idx, 1)[0];
+(opp.discard ??= []).push(removed);
 
-        next.log.push(
-          `🍶 Assist: アルコール消毒で ${opp.name} の手札から感染『${removed?.name ?? removed?.id ?? "不明"}』を1枚除去（手札公開）`
-        );
+next.log.push(
+  `アルコール消毒: ${opp.name} の手札から感染『${removed.name}』を1枚除去`
+);
 
-        didResolve = true;
-        break;
+didResolve = true;
+break;
       }
 
       default: {
@@ -5959,6 +5932,74 @@ function resolvePendingAssistForAI(next: any) {
   const opp = next.players[oppIndex];
 
   switch (pa.kind) {
+        case "infection": {
+      // ✅ ASSIST_KILLED_GERM（AI）：相手の「場の感染」を1枚選んで除去
+      const actorIdx = pa.actor as PlayerIndex;
+      const oppIdx = otherPlayer(actorIdx);
+      const oppPl = next.players[oppIdx];
+
+      // 相手の感染をフラット化
+      const flat: Array<{
+        organ: Organ;
+        localIdx: number;
+        card: any;
+      }> = [];
+
+      for (const o of ORGANS as Organ[]) {
+        const slot = oppPl.field?.[o];
+        const infs = Array.isArray(slot?.infections) ? slot!.infections : [];
+        for (let i = 0; i < infs.length; i++) {
+          flat.push({ organ: o, localIdx: i, card: infs[i] });
+        }
+      }
+
+      if (flat.length === 0) {
+        next.log.push("死菌相手の場に感染が無く不発");
+        next.pendingAssist = null;
+        return;
+      }
+
+      // 選び方： (cost + is) が最大の感染を除去（最小実装の評価関数）
+      let best = flat[0];
+      const score = (x: any) => (x?.cost ?? 0) + (x?.is ?? 0);
+      for (const f of flat) {
+        if (score(f.card) > score(best.card)) best = f;
+      }
+
+      const slot2 = oppPl.field?.[best.organ];
+      const infs2 = Array.isArray(slot2?.infections) ? slot2!.infections : [];
+
+      if (!slot2 || best.localIdx < 0 || best.localIdx >= infs2.length) {
+        next.log.push("⚠️ 死菌：除去に失敗（同期ズレ）");
+        next.pendingAssist = null;
+        return;
+      }
+
+      const removed = infs2[best.localIdx];
+
+      // ✅ 参照差し替え（UI確実更新）
+      slot2.infections = infs2.filter((_: any, i: number) => i !== best.localIdx);
+
+      (oppPl.discard ??= []).push(removed);
+
+      // IS反映（あなたの方針：computeIS / recomputeIS / maybeCheckIS15 の流儀に合わせる）
+      recomputeIS(oppPl);
+      recomputeIS(next.players[actorIdx]);
+      maybeCheckIS15(next);
+
+      next.log.push(
+        `死菌：${oppPl.name} の ${best.organ} から『${removed.name }』を除去`
+      );
+
+      // ※ あなたの環境に triggerClearFX があるなら演出も入れてOK（無ければ消す）
+      if (typeof triggerClearFX === "function") {
+        triggerClearFX(oppIdx as 0 | 1, removed?.name ?? "");
+      }
+
+      next.pendingAssist = null;
+      return;
+    }
+
     case "opp_hand_reveal_infection": {
       // ASSIST_ALCOHOL：相手手札から「除去可能な感染」を1枚選んで捨て札へ
       const candidates = (opp.hand ?? []).filter(
@@ -5966,7 +6007,7 @@ function resolvePendingAssistForAI(next: any) {
       );
 
       if (candidates.length === 0) {
-        next.log.push("🍶 アルコール消毒（AI）：除去可能な感染が無く不発");
+        next.log.push("アルコール消毒：除去可能な感染が無く不発");
         next.pendingAssist = null;
         return;
       }
@@ -5987,10 +6028,10 @@ function resolvePendingAssistForAI(next: any) {
       if (removed) {
         opp.discard.push(removed);
         next.log.push(
-          `🍶 アルコール消毒（AI）：相手手札の感染『${removed.name ?? removed.id ?? "不明"}』をメディカルペールへ`
+          `アルコール消毒：相手手札の感染『${removed.name}』をメディカルペールへ`
         );
       } else {
-        next.log.push("⚠️ アルコール消毒（AI）：除去に失敗（手札同期ズレ）");
+        next.log.push("⚠️ アルコール消毒：除去に失敗（手札同期ズレ）");
       }
 
       next.pendingAssist = null;
@@ -6011,7 +6052,7 @@ function resolvePendingAssistForAI(next: any) {
   );
 
   if (candidates.length === 0) {
-    next.log.push("🏥 ICU入室（AI）：対象となる感染臓器がなく不発");
+    next.log.push("ICU入室：対象となる感染臓器がなく不発");
     next.pendingAssist = null;
     return;
   }
@@ -6041,7 +6082,7 @@ function resolvePendingAssistForAI(next: any) {
   maybeCheckIS15(next);
 
   next.log.push(
-    `🏥 ICU入室（AI）：${targetPl.name} の ${best} から感染${removedInf.length}枚/重症化${removedSev.length}枚を除去`
+    `ICU入室：${targetPl.name} の ${best} から感染${removedInf.length}枚/重症化${removedSev.length}枚を除去`
   );
 
   next.pendingAssist = null;
@@ -6078,7 +6119,7 @@ pl.hand.push(card);
 
     } else {
       pl.discard.push(card);
-      next.log.push(`📦 手札上限：『${card.name ?? card.id ?? "不明カード"}』をメディカルペールへ（${reason}）`);
+      next.log.push(`手札上限：『${card.name}』をメディカルペールへ（${reason}）`);
     }
   }
 }
@@ -6111,27 +6152,84 @@ function applyAssistEffectCore(
 const aid = String((c as any)?.id ?? "").trim();
 
 switch (aid) {
+  
+case "ASSIST_DRAINAGE": {
+  const self = opp;
+
+  const hasAbscess = ORGANS.some(o =>
+    ((self.field?.[o]?.states ?? []) as any[]).some(s => s?.id === "SEV_ABSCESS")
+  );
+
+  const hasCholangitis =
+    ((self.field?.["肝胆道"]?.infections ?? []) as any[]).length > 0;
+
+  const skinInfs = (self.field?.["皮膚"]?.infections ?? []) as any[];
+  const cperfCount = skinInfs.filter(ic => ic?.id === "CPERF").length;
+  const aeroCount  = skinInfs.filter(ic => ic?.id === "AERO").length;
+  const hasGasGangrene = (cperfCount >= 3) || (aeroCount >= 3);
+
+  if (hasAbscess || hasCholangitis || hasGasGangrene) {
+    const before = self.IS ?? 0;
+
+    self.flags = self.flags ?? ({} as any);
+    self.flags.drainageISOffset = Math.max(0, self.flags.drainageISOffset ?? 0) + 2;
+
+    recomputeIS(self);
+    const after = self.IS ?? 0;
+
+    next.log.push(
+      `ドレナージ：IS -2（${before}→${after}）`
+    );
+  } else {
+    next.log.push("ドレナージ：膿瘍化／肝胆道感染／ガス壊疽がないため、ISは変化しない");
+  }
+
+  // ② 胸膜炎/腹膜炎を捨てる
+  const kept: Card[] = [];
+  let removedCount = 0;
+
+  for (const sev of (self.severityZone ?? []) as Card[]) {
+    if (sev.id === "SEV_PLEURITIS" || sev.id === "SEV_PERITONITIS") {
+      self.discard.push(sev);
+      removedCount++;
+    } else {
+      kept.push(sev);
+    }
+  }
+  self.severityZone = kept;
+
+  if (removedCount > 0) {
+    next.log.push(`ドレナージ：胸膜炎/腹膜炎 のカードを ${removedCount} 枚メディカルペールへ移した`);
+  }
+
+  // 反映
+  recomputeIS(p);
+  recomputeIS(opp);
+  maybeCheckIS15(next);
+  break;
+}
+
   case "ASSIST_ALCOHOL": {
       const candidates = (opp.hand ?? []).filter(
         (x: any) => x?.type === "infection" && !hasTag(x, "not_removed_by_alcohol")
       );
       if (candidates.length === 0) {
-        next.log.push("🍶 アルコール消毒：相手手札に除去可能な感染カードがありません（不発）");
+        next.log.push("アルコール消毒：相手手札に除去可能な感染カードがなく不発");
         break;
       }
       setPA({ id: "ASSIST_ALCOHOL", actor: actorIndex, kind: "opp_hand_reveal_infection" });
-      next.log.push("🍶 アルコール消毒：相手の手札から除去する感染カードを1枚選んでください");
+      next.log.push("アルコール消毒：相手の手札から除去する感染カードを1枚選んでください");
       break;
     }
 
     case "ASSIST_KILLED_GERM": {
       const anyInfected = ORGANS.some(o => (opp.field[o]?.infections?.length ?? 0) > 0);
       if (!anyInfected) {
-        next.log.push("ℹ️ 死菌：相手の場に感染が無く効果なし");
+        next.log.push("死菌：相手の場に感染が無く効果なし");
         break;
       }
       setPA({ id: "ASSIST_KILLED_GERM", actor: actorIndex, kind: "infection" });
-      next.log.push("🧫 死菌：相手の場の感染カードを1枚選択してください");
+      next.log.push("死菌：相手の場の感染カードを1枚選択してください");
       break;
     }
 
@@ -6141,12 +6239,12 @@ switch (aid) {
 
   const hasAnyTarget = ORGANS.some(o => (self.field?.[o]?.infections?.length ?? 0) > 0);
   if (!hasAnyTarget) {
-    next.log.push("ℹ️ ICU入室：対象となる感染臓器がありません（効果なし）");
+    next.log.push("ICU入室：対象となる感染臓器がなく不発");
     break;
   }
 
   setPA({ id: "ASSIST_ICU", actor: actorIndex, kind: "organ_infected" });
-  next.log.push("🏥 ICU入室：治癒したい感染臓器を1つ選んでください");
+  next.log.push("ICU入室：治癒したい感染臓器を1つ選んでください");
   break;
 }
 
@@ -6154,14 +6252,14 @@ switch (aid) {
     case "ASSIST_PROLONGED_HOSP": {
       const n1 = opp.deck.shift(); if (n1) opp.discard.push(n1);
       const n2 = opp.deck.shift(); if (n2) opp.discard.push(n2);
-      next.log.push("🕒 入院延長：相手の山上2枚を捨て札へ");
+      next.log.push("入院延長：相手の山上2枚を捨て札へ");
       break;
     }
 
     case "ASSIST_INFECTION_CONTROL_MONTH": {
       opp.flags = opp.flags ?? ({} as any);
       opp.flags.forbidInfectionThisTurn = true;
-      next.log.push("📅 感染制御強化月間：相手は次のターンのみ感染不可");
+      next.log.push("感染制御強化月間：相手は次のターンのみ感染不可");
       break;
     }
 
@@ -6176,9 +6274,9 @@ switch (aid) {
       const selfCount = clearZone(p);
       const oppCount  = clearZone(opp);
       if (selfCount === 0 && oppCount === 0) {
-        next.log.push("💥 老師の魔素核：互いの重症化ゾーンにカードがなく、リセット対象はありませんでした");
+        next.log.push("老師の魔素核：互いの重症化ゾーンにカードが無く、効果なし");
       } else {
-        next.log.push(`💥 老師の魔素核：あなた側${selfCount}枚 / 相手側${oppCount}枚をリセットしメディカルペールへ`);
+        next.log.push(`老師の魔素核：プレイヤー側${selfCount}枚 / 相手側${oppCount}枚をリセットしメディカルペールへ`);
       }
       break;
     }
@@ -6193,14 +6291,14 @@ switch (aid) {
         pl.hand = keep;
       };
       toss(p); toss(opp);
-      next.log.push("🚫 院内感染対策：互いの手札にあるブドウ球菌/ＣＤＩカードをメディカルペールへ（場は変化なし）");
+      next.log.push("院内感染対策：互いの手札にある黄色ブドウ球菌/クロストリジオイデス（CDI）カードをメディカルペールへ");
       break;
     }
 
     case "ASSIST_HAND_WASHING": {
       const len = opp.facedown?.length ?? 0;
       if (len === 0) {
-        next.log.push("ℹ️ 手洗い：相手の伏せカードが無く、効果なし");
+        next.log.push("手洗い：相手の伏せカードが無く、効果なし");
         break;
       }
       const rndFunc = (next.rand ?? Math.random) as () => number;
@@ -6213,7 +6311,7 @@ switch (aid) {
         break;
       }
       opp.discard.push(removed);
-      next.log.push(`🧼 手洗い：相手の伏せカード『${removed.name ?? removed.id ?? "不明"}』を1枚メディカルペールへ`);
+      next.log.push(`手洗い：相手の伏せカード『${removed.name}』を1枚メディカルペールへ`);
       break;
     }
 
@@ -6237,7 +6335,7 @@ switch (aid) {
       p.discard.push(...p.hand.splice(0));
       for (let i = 0; i < n; i++) if (p.deck.length > 0) p.hand.push(p.deck.shift()!);
       if (p.deck.length === 0) next.roundDeckout = true;
-      next.log.push(`💉 針刺し事故：手札${n}枚を捨てて${n}枚ドロー`);
+      next.log.push(`針刺し事故：手札${n}枚を捨てて${n}枚ドロー`);
       break;
     }
 
@@ -6249,9 +6347,9 @@ switch (aid) {
       if (pickIdx >= 0) {
         const pick = peek.splice(pickIdx, 1)[0];
         addToHandWithLimit(p, [pick], next, "培養検査");
-        next.log.push(`🧪 培養検査：『${pick.name}』を獲得`);
+        next.log.push(`培養検査：『${pick.name}』を獲得`);
       } else {
-        next.log.push("🧪 培養検査：感染なし→不発");
+        next.log.push("培養検査：感染カードなし（不発）");
       }
       p.deck.unshift(...peek);
       shuffleInPlace(p.deck, next.rand ?? (() => Math.random()));
@@ -6271,8 +6369,8 @@ switch (aid) {
       p.deck.unshift(...rest);
       shuffleInPlace(p.deck, next.rand ?? (() => Math.random()));
 
-      if (keeps.length === 0) next.log.push("🧫 アンチバイオグラム：細菌/ウイルスがなく不発");
-      else next.log.push(`🧫 アンチバイオグラム：細菌/ウイルス候補 ${keeps.length}枚（最大5枚確認）`);
+      if (keeps.length === 0) next.log.push("アンチバイオグラム：細菌/真菌/ウイルスカードなし（不発）");
+      else next.log.push(`アンチバイオグラム：細菌/真菌/ウイルス ${keeps.length}枚`);
       break;
     }
 
@@ -6296,13 +6394,13 @@ switch (aid) {
       const oppRes  = drawOneAbxFromDeck(opp);
 
       if (!selfRes.ok && !oppRes.ok) {
-        next.log.push("ℹ️ 抗菌薬適正使用：互いの山札に抗菌薬カードが無く、効果なし");
+        next.log.push("抗菌薬適正使用：互いの山札に抗菌薬カードが無く、効果なし");
       } else {
         if (selfRes.ok) {
           addToHandWithLimit(p, [selfRes.drawn!], next, "抗菌薬適正使用");
-          next.log.push(`📚 抗菌薬適正使用：${p.name} は山札から『${selfRes.drawn?.name ?? "抗菌薬"}』を獲得`);
+          next.log.push(`抗菌薬適正使用：${p.name} は山札から『${selfRes.drawn?.name ?? "抗菌薬"}』を獲得`);
         } else {
-          next.log.push(`ℹ️ 抗菌薬適正使用：${p.name} の山札に抗菌薬カードがありません`);
+          next.log.push(`抗菌薬適正使用：${p.name} の山札に抗菌薬カードがありません`);
         }
         if (oppRes.ok) addToHandWithLimit(opp, [oppRes.drawn!], next, "抗菌薬適正使用");
       }
@@ -6312,7 +6410,7 @@ switch (aid) {
     case "ASSIST_HEALTHCARE_COLLAPSE": {
       if (!(next as any).usedOncePerGameGlobal) (next as any).usedOncePerGameGlobal = {};
       if ((next as any).usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"]) {
-        next.log.push("🏥 Assist『医療崩壊』は1ゲームに1回のみ（既に使用済み）");
+        next.log.push("『医療崩壊』は既に使用されています（1ゲームに1回のみ）");
         break;
       }
       (next as any).usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"] = true;
@@ -6325,7 +6423,7 @@ switch (aid) {
       (next.players[0].flags as any).healthcareCollapseGlobal = true;
       (next.players[1].flags as any).healthcareCollapseGlobal = true;
 
-      next.log.push("🏥 Assist『医療崩壊』発動：全プレイヤーの重症化カードは1枚につきIS+1");
+      next.log.push("『医療崩壊』発動：全プレイヤーの重症化カード1枚につきIS+1");
       recomputeIS(next.players[0]);
       recomputeIS(next.players[1]);
       break;
@@ -6341,7 +6439,7 @@ switch (aid) {
   maybeCheckIS15(next);
 
   next.log.push(
-    `💉 ステロイドパルス：${opp.name} は以後 IS -1（累計-${opp.flags.steroidISOffset}）`
+    `ステロイド治療：${opp.name}のIS -1（累計-${opp.flags.steroidISOffset}）`
   );
   break;
 }
@@ -6360,13 +6458,13 @@ switch (aid) {
       const selfRemoved = removeFaceDownAbx(p);
       const oppRemoved  = removeFaceDownAbx(opp);
 
-      if (selfRemoved === 0 && oppRemoved === 0) next.log.push("🏨 院内クラスター：伏せられた抗菌薬カードがなかったため、効果なし");
-      else next.log.push(`🏨 院内クラスター：あなたの伏せABX${selfRemoved}枚 / 相手の伏せABX${oppRemoved}枚をメディカルペールへ`);
+      if (selfRemoved === 0 && oppRemoved === 0) next.log.push("院内クラスター：伏せられた抗菌薬カードがなかったため、効果なし");
+      else next.log.push(`院内クラスター：あなたの伏せABX${selfRemoved}枚 / 相手の伏せABX${oppRemoved}枚をメディカルペールへ`);
       break;
     }
 
     case "ASSIST_REVIVE": {
-      next.log.push("💀 死者蘇生：何も起きなかった……");
+      next.log.push("死者蘇生：何も起きなかった……");
       break;
     }
 
@@ -6380,7 +6478,7 @@ switch (aid) {
     }
 
     case "ASSIST_TBCAT": {
-      next.log.push("😺 てべ猫：観賞用です（発動できません）");
+      next.log.push("てべ猫：観賞用です");
       break;
     }
 
@@ -6445,13 +6543,13 @@ function useAssistByHandIndex(handIndex: number, isAI: boolean) {
       const nowTurnNo = Math.max(1, nowTurnNoRaw);
       const entered = (c as any)._enteredHandTurn ?? 1;
       if (entered === nowTurnNo) {
-        next.log.push("⛔ ICU入室/死菌 は手札に加わったターンは使用できません（次の自分ターンから使用可）");
+        next.log.push("⛔ ICU入室/死菌 は手札に加わったターンは使用できません（次のターンから使用可）");
         return next;
       }
     }
 
     if (rawId === "ASSIST_TBCAT") {
-      next.log.push("😺 てべ猫：観賞用です（発動できません）");
+      next.log.push("てべ猫：観賞用です");
       return next;
     }
 
@@ -6516,14 +6614,14 @@ if (aid === "ASSIST_KILLED_GERM" || aid === "ASSIST_ICU") {
   const entered = (c as any)._enteredHandTurn ?? 1; // ✅ これも保険
 
   if (entered === nowTurnNo) {
-    next.log.push("⛔ ICU入室/死菌 は手札に加わったターンは使用できません（次の自分ターンから使用可）");
+    next.log.push("⛔ ICU入室/死菌 は手札に加わったターンは使用できません（次のターンから使用可）");
     return next;
   }
 }
 
     // ✅ 追加：てべ猫は発動不可（観賞用）
 if (aid === "ASSIST_TBCAT") {
-  next.log.push("😺 てべ猫：観賞用です（発動できません）");
+  next.log.push("てべ猫：観賞用です");
   return next; // ← コストも捨て札も絶対動かさない
 }
 
@@ -6568,10 +6666,10 @@ switch (aid) {
     const after = self.IS ?? 0;
 
     next.log.push(
-      `🩸 ドレナージ：条件成立（膿瘍化/胆道炎/ガス壊疽）→ IS -2（${before}→${after}）`
+      `ドレナージ：IS -2（${before}→${after}）`
     );
   } else {
-    next.log.push("🩸 ドレナージ：膿瘍化／肝胆道感染／ガス壊疽がないため、ISは変化しない");
+    next.log.push("ドレナージ：膿瘍化／肝胆道感染／ガス壊疽がないため、ISは変化しない");
   }
 
   // ② 胸膜炎/腹膜炎を捨てる（ここはそのまま）
@@ -6589,7 +6687,7 @@ switch (aid) {
   self.severityZone = kept;
 
   if (removedCount > 0) {
-    next.log.push(`🩸 ドレナージ：胸膜炎/腹膜炎 のカードを ${removedCount} 枚メディカルペールへ移した`);
+    next.log.push(`ドレナージ：胸膜炎/腹膜炎 のカードを ${removedCount} 枚メディカルペールへ移した`);
   }
 
   break;
@@ -6616,7 +6714,7 @@ switch (aid) {
   toss(opp);  // 相手
 
   next.log.push(
-    "🚫 院内感染対策：互いの手札にあるブドウ球菌/ＣＤＩカードをメディカルペールへ捨てた（場の感染は変化なし）"
+    "院内感染対策：互いの手札にある黄色ブドウ球菌/クロストリジオイデス（CDI）カードをメディカルペールへ捨てた"
   );
   break;
 }
@@ -6626,7 +6724,7 @@ switch (aid) {
         p.discard.push(...p.hand.splice(0));
         for (let i = 0; i < n; i++) if (p.deck.length > 0) p.hand.push(p.deck.shift()!);
         if (p.deck.length === 0) next.roundDeckout = true;
-        next.log.push(`💉 針刺し事故：手札${n}枚を捨てて${n}枚ドロー`);
+        next.log.push(`針刺し事故：手札${n}枚を捨てて${n}枚ドロー`);
         break;
       }
 
@@ -6649,9 +6747,9 @@ switch (aid) {
   shuffleInPlace(p.deck, next.rand ?? (() => Math.random()));
 
   if (keeps.length === 0) {
-    next.log.push("🧫 アンチバイオグラム：細菌/ウイルスがなく不発");
+    next.log.push("アンチバイオグラム：細菌/真菌/ウイルスカードなし（不発）");
   } else {
-    next.log.push(`🧫 アンチバイオグラム：細菌/ウイルス候補 ${keeps.length}枚（最大5枚確認）`);
+    next.log.push(`アンチバイオグラム：細菌/真菌/ウイルス ${keeps.length}枚`);
   }
   break;
 }
@@ -6664,14 +6762,14 @@ switch (aid) {
   const anyInfected = ORGANS.some(o => (opp.field[o]?.infections?.length ?? 0) > 0);
 
   if (!anyInfected) {
-    next.log.push("ℹ️ 死菌：相手の場に感染が無く効果なし");
+    next.log.push("死菌：相手の場に感染が無く、効果なし");
   } else {
     setPendingAssist({
       id: "ASSIST_KILLED_GERM",
       actor: actorIdx, 
       kind: "infection", // ← UI側が必要ならこの文字列で分岐させる
     });
-    next.log.push("🧫 死菌：相手の場の感染カードを1枚選択してください");
+    next.log.push("死菌：相手の場の感染カードを1枚選択してください");
   }
   break;
 }
@@ -6683,10 +6781,10 @@ case "ASSIST_HAND_WASHING": {
   const oppPlayer = next.players[oppIndex];
 
   const len = oppPlayer.facedown.length;
-  next.log.push(`🧼 手洗い：判定開始（actor=${actor} → opp=${oppIndex} / 相手伏せ=${len}）`);
+  next.log.push(`手洗い：判定開始（actor=${actor} → opp=${oppIndex} / 相手伏せ=${len}）`);
 
   if (len === 0) {
-    next.log.push("ℹ️ 手洗い：相手の伏せカードが無く、効果なし");
+    next.log.push("手洗い：相手の伏せカードが無く、効果なし");
     break;
   }
 
@@ -6706,7 +6804,7 @@ case "ASSIST_HAND_WASHING": {
   oppPlayer.discard.push(removed);
 
   next.log.push(
-    `🧼 手洗い：相手の伏せカード『${removed.name ?? removed.id ?? "不明カード"}』をランダムに1枚メディカルペールへ`
+    `手洗い：相手の伏せカード『${removed.name}』をランダムに1枚メディカルペールへ`
   );
   break;
 }
@@ -6718,7 +6816,7 @@ case "ASSIST_ALCOHOL": {
   );
 
   if (candidates.length === 0) {
-    next.log.push("🍶 アルコール消毒：相手手札に除去可能な感染カードがありません（不発）");
+    next.log.push("アルコール消毒：相手手札に除去可能な感染カードがありません（不発）");
     break;
   }
 
@@ -6728,7 +6826,7 @@ case "ASSIST_ALCOHOL": {
     kind: "opp_hand_reveal_infection", // ★ UIがこのkindを見て「相手手札公開モード」に入る
   });
 
-  next.log.push("🍶 アルコール消毒：相手の手札を公開。除去する感染カードを1枚選んでください");
+  next.log.push("アルコール消毒：相手の手札を公開。除去する感染カードを1枚選んでください");
   break;
 }
 
@@ -6742,7 +6840,7 @@ case "ASSIST_ALCOHOL": {
       });
 
       if (!hasAnyTarget) {
-        next.log.push("ℹ️ ICU入室：自分の感染している臓器がありません（効果なし）");
+        next.log.push("ICU入室：自分の感染している臓器がありません（効果なし）");
         break;
       }
 
@@ -6754,7 +6852,7 @@ case "ASSIST_ALCOHOL": {
       });
 
       next.log.push(
-        "🏥 ICU入室：治癒したい自分の感染臓器を1つ選んでください"
+        "ICU入室：治癒したい自分の感染臓器を1つ選んでください"
       );
       break;
     }
@@ -6772,9 +6870,9 @@ case "ASSIST_ALCOHOL": {
     // ✅ 上限付きで手札へ（溢れたら discard）
     addToHandWithLimit(p, [pick], next, "培養検査");
 
-    next.log.push(`🧪 培養検査：『${pick.name}』を獲得`);
+    next.log.push(`培養検査：『${pick.name}』を獲得`);
   } else {
-    next.log.push("🧪 培養検査：感染なし→不発");
+    next.log.push("培養検査：感染なく、効果なし");
   }
 
   // 残りを山の上に戻してからシャッフル
@@ -6789,13 +6887,13 @@ case "ASSIST_ALCOHOL": {
         if (n1) opp.discard.push(n1);
         const n2 = opp.deck.shift();
         if (n2) opp.discard.push(n2);
-        next.log.push("🕒 入院延長：相手の山上2枚を捨て札へ");
+        next.log.push("入院延長：相手の山上2枚を捨て札へ");
         break;
       }
 
       case "ASSIST_INFECTION_CONTROL_MONTH": {
         opp.flags.forbidInfectionThisTurn = true;
-        next.log.push("📅 感染制御強化月間：相手は次のターンのみ感染不可");
+        next.log.push("感染制御強化月間：相手は次のターンのみ感染不可");
         break;
       }
 
@@ -6825,13 +6923,13 @@ case "ASSIST_ALCOHOL": {
   const oppRes  = drawOneAbxFromDeck(opp);
 
   if (!selfRes.ok && !oppRes.ok) {
-    next.log.push("ℹ️ 抗菌薬適正使用：互いの山札に抗菌薬カードが無く、効果なし");
+    next.log.push("抗菌薬適正使用：互いの山札に抗菌薬カードが無く、効果なし");
   } else {
     if (selfRes.ok) {
       addToHandWithLimit(p, [selfRes.drawn!], next, "抗菌薬適正使用");
-      next.log.push(`📚 抗菌薬適正使用：${p.name} は山札から『${selfRes.drawn?.name ?? "抗菌薬"}』を獲得`);
+      next.log.push(`抗菌薬適正使用：${p.name} は山札から『${selfRes.drawn?.name ?? "抗菌薬"}』を獲得`);
     } else {
-      next.log.push(`ℹ️ 抗菌薬適正使用：${p.name} の山札に抗菌薬カードがありません`);
+      next.log.push(`抗菌薬適正使用：${p.name} の山札に抗菌薬カードがありません`);
     }
 
     if (oppRes.ok) {
@@ -6846,7 +6944,7 @@ case "ASSIST_HEALTHCARE_COLLAPSE": {
   // ✅ 1ゲームに1回（両プレイヤー共通）※必ず next を触る
   if (!next.usedOncePerGameGlobal) next.usedOncePerGameGlobal = {};
   if (next.usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"]) {
-    next.log.push("🏥 Assist『医療崩壊』は1ゲームに1回のみ（既に使用済み）");
+    next.log.push("『医療崩壊』は既に使用されています（1ゲームに1回のみ）");
     break;
   }
   next.usedOncePerGameGlobal["ASSIST_HEALTHCARE_COLLAPSE"] = true;
@@ -6861,7 +6959,7 @@ case "ASSIST_HEALTHCARE_COLLAPSE": {
   (next.players[0].flags as any).healthcareCollapseGlobal = true;
   (next.players[1].flags as any).healthcareCollapseGlobal = true;
 
-  next.log.push("🏥 Assist『医療崩壊』発動：以後、全プレイヤーの重症化カードは1枚につきIS+1");
+  next.log.push("『医療崩壊』発動：全プレイヤーの重症化カード1枚につきIS+1");
 
   // ✅ すぐ反映（両プレイヤー）
   recomputeIS(next.players[0]);
@@ -6879,7 +6977,7 @@ case "ASSIST_STEROID_PULSE": {
   maybeCheckIS15(next);
 
   next.log.push(
-    `💉 ステロイドパルス：${opp.name} は以後 IS -1（累計-${opp.flags.steroidISOffset}）`
+    `ステロイド治療：${opp.name} の IS -1（累計-${opp.flags.steroidISOffset}）`
   );
   break;
 }
@@ -6909,11 +7007,11 @@ case "ASSIST_STEROID_PULSE": {
 
         if (selfRemoved === 0 && oppRemoved === 0) {
           next.log.push(
-            "🏨 院内クラスター：伏せられた抗菌薬カードがなかったため、効果なし"
+            "院内クラスター：伏せられた抗菌薬カードがなかったため、効果なし"
           );
         } else {
           next.log.push(
-            `🏨 院内クラスター：あなたの伏せABX${selfRemoved}枚 / 相手の伏せABX${oppRemoved}枚をメディカルペールへ捨てた`
+            `院内クラスター：あなたの伏せABX${selfRemoved}枚 / 相手の伏せABX${oppRemoved}枚をメディカルペールへ捨てた`
           );
         }
 
@@ -6922,7 +7020,7 @@ case "ASSIST_STEROID_PULSE": {
 
         case "ASSIST_REVIVE": {
         // 死者蘇生（ロマンカード）：何も起こらない
-        next.log.push("💀 死者蘇生：何も起きなかった……");
+        next.log.push("死者蘇生：何も起きなかった……");
         break;
       }
 
@@ -6946,11 +7044,11 @@ case "ASSIST_STEROID_PULSE": {
 
         if (selfCount === 0 && oppCount === 0) {
           next.log.push(
-            "💥 老師の魔素核：互いの重症化ゾーンにカードがなく、リセット対象はありませんでした"
+            "老師の魔素核：互いの重症化ゾーンにカードが無く、効果なし"
           );
         } else {
           next.log.push(
-            `💥 老師の魔素核：あなた側の重症化ゾーン${selfCount}枚、相手側${oppCount}枚をリセットしメディカルペールへ送った`
+            `老師の魔素核：あなた側の重症化ゾーン${selfCount}枚、相手側${oppCount}枚をリセットしメディカルペールへ`
           );
         }
 
@@ -6968,7 +7066,7 @@ case "ASSIST_STEROID_PULSE": {
   addToHandWithLimit(p, drawn, next, "カンファレンス2ドロー");
 
   p.flags.forbidInfectionThisTurn = true;
-  next.log.push("🗒️ カンファレンス：2ドロー。このターンは感染を出せない");
+  next.log.push("カンファレンス：カード2枚をドロー。このターンは感染を出せない");
   break;
 }
 
@@ -7034,7 +7132,6 @@ function activateABX(index?: number) {
 // ★ ABXボタンで起動できるのは「抗菌薬カード」だけ
 if (card.type !== "antibiotic") {
   if (typeof index === "number") return next; // ✅ AIは黙って終了
-  next.log.push("ℹ️ この伏せカードは抗菌薬ではありません（ワクチン/アレルギー/トラップは自動発動専用です）");
   return next;
 }
 
@@ -7050,7 +7147,7 @@ if (isAminoglycosideABX(card)) {
 
   if (!flags.turnUsedBetaLactam) {
     next.log.push(
-      `⛔ アミノグリコシド『${card.name ?? card.id}』はβラクタム併用が必要です（このターン未使用）`
+      `⛔ アミノグリコシド『${card.name ?? card.id}』はβラクタム薬との併用が必要です`
     );
     return next; // ← コストもカードも消費しない
   }
@@ -7063,7 +7160,7 @@ if ((p.cost ?? 0) < need) {
     (p.flags as any).aiAbxFailedThisTurn = true;
   }
 
-  next.log.push(`⚠️ ABX発動コスト不足（必要:${need} / 現在:${p.cost ?? 0}）`);
+  next.log.push(`⚠️ 発動コスト不足（必要:${need} / 現在:${p.cost ?? 0}）`);
   return next;
 }
 
@@ -7094,7 +7191,7 @@ if (
   (p.flags as any).agBetaComboUsedThisTurn = true;
 
   (p.pendingEffects ??= []).push({ kind: "AG_BETA_COMBO" });
-  next.log.push(`⏳ ${p.name}: AG+βラクタム併用効果を予約（次の相手ターン終了時に解決）`);
+  next.log.push(`${p.name}: アミノグリコシド＋βラクタム併用効果を発動（次の相手ターン終了時に効果発現）`);
 }
 
 if (isAminoglycosideABX(abx)) {
@@ -7109,7 +7206,7 @@ if (isAminoglycosideABX(abx)) {
 // 遅延解決キューに積む
 (p.pendingABX ??= []).push(abx);
 next.log.push(
-  `⏳ ${p.name}: ABX『${abx.name}』発動（次の相手ターン終了時に解決）`
+  `${p.name}: 抗菌薬『${abx.name}』発動（次の相手ターン終了時に効果発現）`
 );
 
 // ★ PAE / CDI などのトラップ感染を判定してキューへ
@@ -7133,10 +7230,10 @@ function resolveTrapPlacement(indexInQueue: number, organ: Organ | null, setGame
       if (organ && item.options.includes(organ)) {
         owner.field[organ].infections.push(JSON.parse(JSON.stringify(item.card)));
         owner.IS = effectiveIS(owner);
-        next.log.push(`🪤 配置完了：『${owner.name}』が『${item.card.name}』を ${organ} に感染`);
+        next.log.push(`『${owner.name}』が『${item.card.name}』を ${organ} に感染`);
       } else {
         owner.discard.push(item.card);
-        next.log.push(`🗑️ トラップ『${item.card.name}』はメディカルペールへ`);}
+        next.log.push(`トラップカード『${item.card.name}』はメディカルペールへ`);}
 
       return next;
     });}
@@ -7213,7 +7310,7 @@ function tryConsumeAllergyForAbxBatch(
 
           const removedName = removed?.name ?? "不明カード";
           const msg =
-            `🧪 結核菌が場にいるため、ABX『${abx.name}』の副作用で` +
+            `結核菌が感染しているため、『${abx.name}』の副作用で` +
             `${controller.name}の手札から『${removedName}』を捨て札にした`;
 
           next.log.push(msg);
@@ -7290,7 +7387,7 @@ function endTurn() {
       } else {
         // 両方とも山札ゼロなら引き分け
         next.winner = { type: "DECKOUT_DRAW" };
-        next.log.push("🤝 両者とも山札を引き切ったため、引き分け");
+        next.log.push("両者とも山札を引き切ったため、引き分け");
       }
       return next;
     }
@@ -7315,7 +7412,7 @@ function endTurn() {
         return next;
       }
       next.winner = { type: "DECKOUT_DRAW" };
-      next.log.push("🤝 両者治癒：引き分け");
+      next.log.push("両者治癒：引き分け");
       return next;
     }
 
@@ -7694,7 +7791,7 @@ function scheduleAssistEffect(next: Game, me: any, card: any) {
           ) {
             me.discard.push(placed);
             me.IS = effectiveIS(me);
-            next.log.push(`🤖 ${me.name}: 『${placed.name}』は無効化された`);
+            next.log.push(`${me.name}: 『${placed.name}』は無効化された`);
             acted = true;
             return true;
           }
@@ -7709,8 +7806,8 @@ function scheduleAssistEffect(next: Game, me: any, card: any) {
 
           next.log.push(
             me.field[o].infections.filter((ic: any) => ic.id === placed.id).length > 1
-              ? `🤖 ${me.name}: 『${placed.name}』を ▶【${o}】 に重ね置き`
-              : `🤖 ${me.name}: 『${placed.name}』を ▶【${o}】 に感染`
+              ? `${me.name}: 『${placed.name}』を ▶【${o}】 に重ね置き`
+              : `${me.name}: 『${placed.name}』を ▶【${o}】 に感染`
           );
 
           acted = true;
@@ -7736,7 +7833,7 @@ function scheduleAssistEffect(next: Game, me: any, card: any) {
           me.field[o].states.push(sevOrgan);
           me.IS = effectiveIS(me);
 
-          next.log.push(`🤖 ${me.name}: 『${sevOrgan.name}（重症化）』を ${o} に設置`);
+          next.log.push(`${me.name}: 『${sevOrgan.name}（重症化）』を ${o} に設置`);
           acted = true;
           return true;
         }
@@ -7761,7 +7858,7 @@ function scheduleAssistEffect(next: Game, me: any, card: any) {
           me.severityZone.push(sevGlobal);
           me.IS = effectiveIS(me);
 
-          next.log.push(`🤖 ${me.name}: 『${sevGlobal.name}（重症化）』をゾーンへ`);
+          next.log.push(`${me.name}: 『${sevGlobal.name}（重症化）』をゾーンへ`);
           acted = true;
           return true;
         }
@@ -7781,7 +7878,7 @@ function scheduleAssistEffect(next: Game, me: any, card: any) {
       me.facedown.push(abx);
       me.hand = me.hand.filter((x: any) => x !== abx);
 
-      next.log.push(`🤖 ${me.name} は伏せカードを配置した`);
+      next.log.push(`${me.name} は伏せカードを配置した`);
       acted = true;
       return true;
     }
@@ -8165,6 +8262,7 @@ const btnStyle: React.CSSProperties = {
   fontWeight: 500,
   cursor: "pointer",
   backdropFilter: "blur(8px)",
+  touchAction: "manipulation", 
 };
 
 // =========================
@@ -8174,12 +8272,20 @@ const lastTouchTsRef = useRef(0);
 
 function markTouch(e: any) {
   lastTouchTsRef.current = Date.now();
-  // iOSで "touch → click" の順に来るのを抑える（可能なら）
-  if (e && typeof e.preventDefault === "function") e.preventDefault();
+
+  // ✅ 重要：ボタン/入力など「操作系」をタップした時は preventDefault しない
+  // （これをやると iOS で click が生成されず、ダブルタップ化する）
+  const t = e?.target as HTMLElement | null;
+  const isInteractive =
+    !!t?.closest?.("button,a,input,textarea,select,label,[role='button']");
+
+  if (!isInteractive && e && typeof e.preventDefault === "function") {
+    e.preventDefault();
+  }
 }
 
 function isGhostClick(): boolean {
-  return Date.now() - lastTouchTsRef.current < 700; // 0.7秒以内のclickは無視
+  return Date.now() - lastTouchTsRef.current < 700;
 }
 
 // =========================
@@ -8337,12 +8443,9 @@ return (
 
     {mode === "TITLE" && (
       <div
-  onClickCapture={handleAnyTitleTapUnlock}
   onTouchStart={(e) => {
     markTouch(e);
-    // ここで音解禁の保険（必要なら）
-    handleAnyTitleTapUnlock();
-    onTitleTap();
+    onTitleTapOnce();
   }}
   style={{
     position: "absolute",
@@ -8360,9 +8463,8 @@ return (
   }}
   // Ctrl+F: TITLE_ONCLICK
   onClick={() => {
-    if (isGhostClick()) return; // ★ touch直後のclickを捨てる
-    handleAnyTitleTapUnlock();
-    onTitleTap();
+    if (isGhostClick()) return;
+    onTitleTapOnce();
   }}
 >
         {/* 背景 */}
@@ -8561,6 +8663,17 @@ return (
       </button>
     )}
 
+<button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playUiTap(seVolume);
+                    setMode("KARTEKO");
+                  }}
+                >
+                  カルテ庫
+                </button>
+
     <button
       style={btnStyle}
       onClick={(e) => {
@@ -8730,14 +8843,14 @@ return (
         }}
       >
         <div style={{ width: 1800 }}>
-          <div style={{ fontSize: 60, fontWeight: 900, marginBottom: 15 }}>難易度「簡単」モードをONにしますか？</div>
+          <div style={{ fontSize: 60, fontWeight: 900, marginBottom: 15 }}>難易度を選択してください</div>
           <div style={{ fontSize: 30, opacity: 1, marginBottom: 70 }}>（あとで設定から変更できます）</div>
 
           <div style={{ display: "flex", gap: 280, justifyContent: "flex-end" }}>
             <button style={btnStyle} onClick={() => onChooseEasyMode(true)}>
-              ONにする
+              やさしい
             </button><button style={btnStyle} onClick={() => onChooseEasyMode(false)}>
-              OFFのまま
+              難しい
             </button>
           </div>
         </div>
@@ -8793,10 +8906,10 @@ return (
     {mode === "SETTINGS" && (
       <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "rgba(0,0,0,0.92)", color: "#fff", padding: 24 }}>
         <div style={{ width: 1000, margin: "0 auto" }}>
-          <div style={{ fontSize: 45, fontWeight: 900, marginBottom: 30 }}>設定</div>
+          <div style={{ fontSize: 42, fontWeight: 900, marginBottom: 30 }}>設定</div>
 
           <div style={{ marginBottom: 40 }}>
-            <div style={{ fontSize: 40, fontWeight: 500, marginBottom: 10 }}>BGM音量：{Math.round(bgmVolume * 100)}%</div>
+            <div style={{ fontSize: 36, fontWeight: 500, marginBottom: 10 }}>BGM音量：{Math.round(bgmVolume * 100)}%</div>
             <input
               type="range"
               min={0}
@@ -8813,7 +8926,7 @@ return (
           </div>
 
           <div style={{ marginBottom: 60 }}>
-            <div style={{ fontSize: 40,fontWeight: 500, marginBottom: 10 }}>SE音量：{Math.round(seVolume * 100)}%</div>
+            <div style={{ fontSize: 36,fontWeight: 500, marginBottom: 10 }}>SE音量：{Math.round(seVolume * 100)}%</div>
             <input
               type="range"
               min={0}
@@ -8829,21 +8942,61 @@ return (
             />
           </div>
 
-          <div style={{ marginBottom: 25 }}>
-            <div style={{ fontSize: 40, fontWeight: 500, marginBottom: 10 }}>難易度「簡単」モード</div>
-            <label style={{ fontSize: 40, display: "flex", gap: 20, alignItems: "center" }}>
-              <input
-  type="checkbox"
-  checked={isEasyModeOn}
-  onChange={(e) => setEasyModeOnly(e.target.checked)}
-  style={{
-    transform: "scale(2.0)", 
-    marginRight: 10,
-  }}
-/>
-              <span>{isEasyModeOn ? "ON" : "OFF"}</span>
-            </label>
-          </div>
+          <div style={{ marginBottom: 40 }}>
+  <div style={{ fontSize: 36, fontWeight: 700, marginBottom: 16 }}>
+    難易度
+  </div>
+
+  <div style={{ display: "flex", gap: 80 }}>
+    {/* やさしい */}
+    <button
+      onClick={() => {
+        playUiTap(seVolume);
+        setEasyModeOnly(true);
+      }}
+      style={{
+        flex: 2.0,
+        padding: "12px 0",
+        borderRadius: 40,
+        fontSize: 34,
+        fontWeight: 700,
+        cursor: "pointer",
+        border: "1px solid rgba(255,255,255,0.25)",
+        background: isEasyModeOn
+          ? "rgba(255,255,255,0.9)"
+          : "rgba(255,255,255,0.08)",
+        color: isEasyModeOn ? "#000" : "#fff",
+        transition: "all 0.15s ease",
+      }}
+    >
+      やさしい
+    </button>
+
+    {/* 難しい */}
+    <button
+      onClick={() => {
+        playUiTap(seVolume);
+        setEasyModeOnly(false);
+      }}
+      style={{
+        flex: 2.0,
+        padding: "12px 0",
+        borderRadius: 40,
+        fontSize: 34,
+        fontWeight: 700,
+        cursor: "pointer",
+        border: "1px solid rgba(255,255,255,0.25)",
+        background: !isEasyModeOn
+          ? "rgba(255,255,255,0.9)"
+          : "rgba(255,255,255,0.08)",
+        color: !isEasyModeOn ? "#000" : "#fff",
+        transition: "all 0.15s ease",
+      }}
+    >
+      難しい
+    </button>
+  </div>
+</div>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 0 }}>
             <button style={btnStyle} onClick={() => setMode("TITLE")}>

@@ -8958,6 +8958,43 @@ w2_after_b29_ending_0055_img: {
   kind: "EFFECT",
   ui: { bg: "ENDING_05" },
   effects: [
+    { type: "FADE_OUT", ms: 1000 }
+  ],
+  goto: "w2_after_b29_ending_006_img",
+},
+
+w2_after_b29_ending_006_img: {
+  id: "w2_after_b29_ending_006_img",
+  kind: "LINE",
+  convo: "END",
+  speaker: "てべ猫1",
+  text: "Thank you for playing.",
+  ui: {
+    bg: "BLACK",
+    left: "てべ猫1",
+    centerLeft: 1.0,
+    leftScale: 1.00,
+    leftY: -300,
+    leftWidthPct: 20,
+  },
+   effects: [
+    { type: "FADE_IN", ms: 1000 },
+  ],
+},
+"w2_after_b29_ending_006_img:GOTO": { id: "w2_after_b29_ending_006_img:GOTO", kind: "GOTO", goto: "w2_after_b29_ending_007_img" },
+
+w2_after_b29_ending_007_img: {
+  id: "w2_after_b29_ending_007_img",
+  kind: "EFFECT",
+  ui: {
+    bg: "BLACK",
+    left: "てべ猫1",
+    centerLeft: 1.0,
+    leftScale: 1.00,
+    leftY: -300,
+    leftWidthPct: 20,
+  },
+  effects: [
     { type: "FADE_OUT", ms: 1000 },
     { type: "STOP_BGM" },
   ],

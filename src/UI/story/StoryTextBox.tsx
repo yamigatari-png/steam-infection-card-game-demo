@@ -299,6 +299,7 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
 
   return (
     <div
+    data-stop-tap="1" 
       style={{
         margin: "0 24px 18px 24px",
         pointerEvents: "auto",
@@ -308,6 +309,8 @@ const fitsOneLine = !hasManualNL && requiredW <= nextAvailW + 1;
         marginRight: "auto",
       }}
       onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()} 
+      onTouchStart={(e) => e.stopPropagation()}  
     >
       <style>{`
       .icg-story-body::-webkit-scrollbar {

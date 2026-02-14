@@ -81,11 +81,13 @@ export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {
   "水夫右":"水夫",
   "てべ猫泣き2":"てべ猫",
   "勇者＋モンスター３匹":"勇者＋モンスター３匹",
+  "てべ猫1":""
 };
 
 // public/ 配下は /assets/... で参照できる
 export const SPEAKER_PORTRAIT: Partial<Record<Speaker, string>> = {
   "てべ猫": "/assets/storyavatars/tebeneko_fix.webp",
+  "てべ猫1": "/assets/storyavatars/tebeneko_fix.webp",
   "王": "/assets/storyavatars/king.webp",
   "王1": "/assets/storyavatars/king1.webp",
   "王2": "/assets/storyavatars/king2.webp",
