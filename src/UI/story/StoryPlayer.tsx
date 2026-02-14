@@ -280,6 +280,32 @@ function StoryStage(props: {
   const centerLeft = toBias(ui?.centerLeft);
   const centerRight = toBias(ui?.centerRight);
 
+// =========================
+// Ctrl+F: STORYSTAGE_TAP_HANDLER_IOS
+// =========================
+const lastTapRef = useRef(0);
+
+const handleStageTap = (e: any) => {
+  if (!props.onTap) return;
+
+  // 二重発火ガード（iOSのtouch/pointer両方が来る事故対策）
+  const now = Date.now();
+  if (now - lastTapRef.current < 250) return;
+  lastTapRef.current = now;
+
+  const t = e.target as HTMLElement | null;
+
+  // ✅ ボタン等のUI上は進行タップにしない
+  if (t?.closest?.('button, a, input, textarea, select, [data-stop-tap="1"]')) return;
+
+  // ✅ touch系だけ最小限 preventDefault（常時やるとiOSで死ぬことがある）
+  const isTouch = (e.pointerType === "touch") || (e.type === "touchend");
+  if (isTouch && e.cancelable) e.preventDefault();
+
+  e.stopPropagation();
+  props.onTap();
+};
+
 return (
   <div
     style={{
@@ -299,28 +325,8 @@ return (
       // transform は animation と競合するので入れない（重要）
       willChange: props.glitchOn ? "transform, filter" : undefined,
     }}
-    // ✅ click依存をやめる（iOSで死ぬ原因）
-// ✅ touchStart は使わない（pointerと二重になる）
-
-onPointerDown={(e) => {
-  if (!props.onTap) return;
-
-  const t = e.target as HTMLElement | null;
-
-  // ✅ ボタン等のUI上は進行タップにしない
-  if (t?.closest?.('button, a, input, textarea, select, [data-stop-tap="1"]')) return;
-
-  // ✅ “背景タップ”だけ preventDefault（UI操作を殺さない）
-  e.preventDefault();
-  e.stopPropagation();
-  props.onTap();
-}}
-
-// ❌ 削除：onTouchStart まるごと消す
-// onTouchStart={...}
-
-// ✅ clickは進行に使わない（ダブル発火の温床）
-onClick={(e) => {}}
+onPointerUp={handleStageTap}
+onTouchEnd={handleStageTap}
   >
 
         {/* ★ グリッチ用CSS（StoryStage内で1回定義） */}
@@ -1318,7 +1324,7 @@ const goNext = async () => {
   window.setTimeout(() => (tapLockRef.current = false), 180);
 
   // ✅ 先にunlock（ここが重要：弾かれて遅延するのを防ぐ）
-  await unlockAudio();
+  unlockAudio();
   playTapSE();
 
   // テキスト途中なら全文表示

@@ -2661,30 +2661,32 @@ useEffect(() => {
 
 // ✅ “ユーザー操作”として呼ばれる想定：音を解禁する
 // ✅ “ユーザー操作”として呼ばれる：音を解禁して、その場でTITLE BGMを鳴らす
-async function unlockAudioByUserGesture() {
+// ==============================
+// ✅ iOS向け：awaitを挟まず “同一ジェスチャー内” で即playを投げる
+// Ctrl+F: UNLOCK_AUDIO_BY_GESTURE_IOS
+// ==============================
+function unlockAudioByUserGesture() {
   try {
-    // ① まず unlock（無音を play して iOS の制限を解除）
+    // ① unlock用の無音（awaitしない）
     const u = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=");
     u.volume = 0;
-    await u.play();
-    u.pause();
+    (u as any).playsInline = true;
+    u.play().catch(() => {});
 
     // ② フラグ更新（永続化）
     if (!audioUnlocked) {
-      localStorage.setItem(LS_AUDIO_UNLOCKED, "1");
+      try { localStorage.setItem(LS_AUDIO_UNLOCKED, "1"); } catch {}
       setAudioUnlocked(true);
     }
 
-    // ③ ここが本丸：同じジェスチャー内で opening を鳴らす
+    // ③ ★本丸：同じジェスチャー内で opening を即play（awaitしない）
     const a = ensureOpeningBgm();
     a.volume = bgmVolume;
-    await a.play().catch(() => {}); // 失敗しても落とさない
-
+    a.play().catch(() => {});
     setBgmUnlocked(true);
 
   } catch (e) {
     console.warn("[Audio] unlockAudioByUserGesture failed:", e);
-    // 失敗しても UI は進める
   }
 }
 
