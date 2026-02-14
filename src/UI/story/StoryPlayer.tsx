@@ -356,8 +356,6 @@ return (
     }}
 
     onPointerDownCapture={(e) => {
-  // ✅ クリック合成（二重発火）を抑える
-  if ((e as any).cancelable) (e as any).preventDefault?.();
   handleStagePointerDown(e);
 }}
   >
@@ -625,14 +623,6 @@ export function StoryPlayer(props: {
 // =========================
 const sePoolRef = useRef<Record<string, HTMLAudioElement[]>>({});
 
-function ensureInline(a: HTMLAudioElement) {
-  try {
-    a.setAttribute("playsinline", "");
-    a.setAttribute("webkit-playsinline", "");
-  } catch {}
-  (a as any).playsInline = true;
-}
-
 function warmSe(key: string) {
   const src = SE_MAP[key];
   if (!src) return;
@@ -685,11 +675,20 @@ function playSeFast(key: string, vol = 0.8) {
 }
 
 // ★ その場でBGM/SEを鳴らす（タップハンドラ内で呼ぶ）
+const pickEffects = (node?: StoryNode): StoryEffect[] => {
+  if (!node) return [];
+  const a = (node as any).effects;
+  if (Array.isArray(a)) return a as StoryEffect[];
+  const b = (node as any)?.ui?.effects;
+  if (Array.isArray(b)) return b as StoryEffect[];
+  return [];
+};
+
 const runEffectsNow = (node?: StoryNode) => {
   if (!node) return;
 
-  const effects = (node as any).effects as StoryEffect[] | undefined;
-  if (!effects?.length) return;
+  const effects = pickEffects(node);
+  if (!effects.length) return;
 
   for (const ef of effects) {
     switch (ef.type) {
@@ -866,15 +865,14 @@ useEffect(() => {
 }, [props.storyId, props.loopCount]);
 
 const hasAnyAudioEffect = (node?: StoryNode) => {
-  const effects = (node as any)?.effects as any[] | undefined;
-  if (!effects?.length) return false;
-  return effects.some(
-  e =>
+  const effects = pickEffects(node);
+  if (!effects.length) return false;
+  return effects.some(e =>
     e.type === "PLAY_BGM" ||
     e.type === "PLAY_SE" ||
     e.type === "STOP_BGM" ||
     e.type === "STOP_SE"
-);
+  );
 };
 
 // ★ タップ用SE（SE_MAPにあるキー名を使う）
@@ -910,15 +908,20 @@ const stopAllSE = () => {
 // active=false で止める対象を全部まとめる
 // =========================
 const stopAllAudio = () => {
-  // BGM
-  if (bgmRef.current) {
-    try { bgmRef.current.pause(); } catch {}
-    bgmRef.current = null;
+  // BGM（グローバル実体は残す）
+  const a = GLOBAL_BGM_REF.current;
+  if (a) {
+    try {
+      a.pause();
+      a.currentTime = 0;
+      a.removeAttribute("src");
+      a.load();
+    } catch {}
   }
+
   // SE
   stopAllSE();
 
-  // 保留中の「音付きノード」も破棄
   pendingAudioNodeRef.current = null;
 };
 
@@ -1609,7 +1612,7 @@ useEffect(() => {
   if (!currentNode) return;
   if (!active) return;
 
-  applyTextFade((currentNode as any).effects as StoryEffect[] | undefined);
+  applyTextFade(pickEffects(currentNode));
 
   // ✅ 既にこのノードは「先に鳴らした」ならスキップ
   if (effectsRanForNodeIdRef.current === currentNode.id) return;
