@@ -1317,14 +1317,18 @@ useEffect(() => {
   // ★追加：親から「全文表示せよ」シグナル
   const [revealSignal, setRevealSignal] = useState(0);
 
+// =========================
+// Ctrl+F: GO_NEXT_AUDIO_SAFE
+// goNext は「必ず await unlockAudio()」＋「音の発火はタップ中に」
+// =========================
 const goNext = async () => {
   if (!active) return;
   if (tapLockRef.current) return;
   tapLockRef.current = true;
   window.setTimeout(() => (tapLockRef.current = false), 180);
 
-  // ✅ 先にunlock（ここが重要：弾かれて遅延するのを防ぐ）
-  unlockAudio();
+  // ✅ iOS対策：ユーザー操作中に必ず unlock を完了させる（await必須）
+  const ok = await unlockAudio();
   playTapSE();
 
   // テキスト途中なら全文表示
@@ -1338,7 +1342,7 @@ const goNext = async () => {
     return;
   }
 
-  // opening_title は従来通り
+  // opening_title は従来通り（フェード後に進める）
   if (currentNode?.kind === "LINE" && currentNode.convo === "opening_title") {
     const uiAny = (currentNode as any).ui as any | undefined;
     const ms = typeof uiAny?.titleTapFadeOutMs === "number" ? uiAny.titleTapFadeOutMs : 900;
@@ -1348,34 +1352,38 @@ const goNext = async () => {
     requestAnimationFrame(() => setScreenFade(1));
 
     window.setTimeout(() => {
-      setState(prev => {
-        const res = advance(graph, prev, { type: "NEXT" });
-        return res.state;
-      });
+      // ✅ 次ノード計算
+      const res = advance(graph, state, { type: "NEXT" } as any);
+      const nextNode = (graph.nodes as any)[res.state.nodeId] as StoryNode | undefined;
+
+      // ✅ 音は「今このタップ中」に発火（setStateの中ではやらない）
+      if (ok && nextNode) {
+        runEffectsOnce(nextNode);
+      } else if (!ok && nextNode && hasAnyAudioEffect(nextNode)) {
+        pendingAudioNodeRef.current = nextNode;
+      }
+
+      setState(res.state);
     }, ms);
 
     return;
   }
 
-  // ✅ 通常：次ノードを計算し、その場でeffectsを鳴らす（useEffect待ちをやめる）
-  setState(prev => {
-    const res = advance(graph, prev, { type: "NEXT" });
+  // ✅ 通常：次ノードを“この場で”確定 → 先に音 → state更新
+  const res = advance(graph, state, { type: "NEXT" } as any);
+  const nextNode = (graph.nodes as any)[res.state.nodeId] as StoryNode | undefined;
 
-    const nextNode = (graph.nodes as any)[res.state.nodeId] as StoryNode | undefined;
+  if (ok && nextNode) {
+    runEffectsOnce(nextNode);
+  } else if (!ok && nextNode && hasAnyAudioEffect(nextNode)) {
+    pendingAudioNodeRef.current = nextNode;
+  }
 
-    // 次ノードのeffectsを即時実行（ただし解禁済みのみ）
-    if (audioUnlocked && nextNode) {
-      runEffectsOnce(nextNode);
-    } else if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
-      pendingAudioNodeRef.current = nextNode;
-    }
-
-    return res.state;
-  });
+  setState(res.state);
 };
 
 // =========================
-// Ctrl+F: SKIP_CONVO
+// Ctrl+F: SKIP_CONVO_AUDIO_SAFE
 // =========================
 const skipConvo = async () => {
   if (!active) return;
@@ -1384,26 +1392,18 @@ const skipConvo = async () => {
   window.setTimeout(() => (tapLockRef.current = false), 180);
 
   playTapSE();
-  await unlockAudio();
+  const ok = await unlockAudio();
 
-  setState(prev => {
-    // ★ TypeScript の推論が壊れるので、ここは「確実に動く」方へ倒す
-    const resAny = advance(graph, prev, { type: "SKIP_CONVO" } as any) as any;
+  const resAny = advance(graph, state, { type: "SKIP_CONVO" } as any) as any;
+  const nextState = (resAny?.state ?? state) as StoryState;
+  const nextNode = (graph.nodes as any)[nextState.nodeId] as StoryNode | undefined;
 
-    const nextState = (resAny?.state ?? prev) as StoryState;
-    const nextNode = (graph.nodes as any)[nextState.nodeId] as StoryNode | undefined;
+  if (nextNode) {
+    if (ok) runEffectsOnce(nextNode);
+    else if (hasAnyAudioEffect(nextNode)) pendingAudioNodeRef.current = nextNode;
+  }
 
-    // ✅ 次ノードの音を先に鳴らす（解禁済みなら即／未解禁なら保留）
-    if (nextNode) {
-      if (audioUnlocked) {
-        runEffectsOnce(nextNode);
-      } else if (hasAnyAudioEffect(nextNode)) {
-        pendingAudioNodeRef.current = nextNode;
-      }
-    }
-
-    return nextState;
-  });
+  setState(nextState);
 };
 
 const isNoAutosaveNode = (n?: StoryNode, nodeId?: string) => {

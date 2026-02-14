@@ -716,7 +716,7 @@ const renderOrganButtons = (
   maxW="max-w-5xl"
   panelClassName="bg-white"
 >
-      <div className="grid md:grid-cols-[1fr_1.2fr] gap-4 items-start">
+      <div className="grid grid-cols-[320px_minmax(0,1fr)] gap-4 items-start">
         <div>
           <CardThumb card={card} size={300} />
           
