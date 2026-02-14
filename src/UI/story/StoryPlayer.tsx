@@ -344,7 +344,6 @@ return (
 
     // ✅ “Capture” で拾う：子が stopPropagation しても先に取れる
     onPointerDown={handleStagePointerDown}
-    onTouchStart={handleStageTouchStart}
   >
 
         {/* ★ グリッチ用CSS（StoryStage内で1回定義） */}
@@ -832,9 +831,16 @@ const hasAnyAudioEffect = (node?: StoryNode) => {
 };
 
 // ★ タップ用SE（SE_MAPにあるキー名を使う）
+const lastTapSERef = useRef(0);
+
 const playTapSE = () => {
+  const now = performance.now();
+  // ✅ 連打/多重発火でもSEが暴走しない
+  if (now - lastTapSERef.current < 80) return;
+  lastTapSERef.current = now;
+
   const key = "UI_TAP"; // ← SE_MAPに存在するキー
-  playSeFast(key, 0.8); // ✅ seRefs管理に載るので stopAllSE で止められる
+  playSeFast(key, 0.8);
 };
 
 // ★ SE管理：鳴っているSEを追跡して止められるようにする
@@ -1413,7 +1419,8 @@ const skipConvo = () => {
   if (!active) return;
   if (tapLockRef.current) return;
   tapLockRef.current = true;
-  window.setTimeout(() => (tapLockRef.current = false), 180);
+  // ✅ スキップは状態遷移が重いので少し長めにロック
+  window.setTimeout(() => (tapLockRef.current = false), 300);
 
   playTapSE();
   void unlockAudio();
@@ -2149,19 +2156,29 @@ if (currentNode.kind === "LINE") {
           </div>
         </div>
       ) : (
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 20 }}>
-          <StoryTextBox
-            speaker={currentNode.speaker}
-            text={resolveStoryText(currentNode.text)}
-            onNext={goNext}
-            onSkipConvo={skipConvo}
-            canSkip={canSkip}
-            onTapSE={playTapSE}
-            typeMs={40}
-            revealSignal={revealSignal}
-            onAllShownChange={(all) => {
-            lineAllShownRef.current = all;
-            }}
+        <div
+  data-stop-tap="1"
+  onPointerDown={(e) => e.stopPropagation()}
+  onTouchStart={(e) => e.stopPropagation()}
+  onClick={(e) => e.stopPropagation()}
+  style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 20 }}
+>
+  <StoryTextBox
+    speaker={currentNode.speaker}
+    text={resolveStoryText(currentNode.text)}
+    onNext={goNext}
+    onSkipConvo={skipConvo}
+    canSkip={canSkip}
+
+    // ✅ ここがポイント：Tap SEをStoryTextBox側からは鳴らさない
+    // （goNext/skipConvo側だけで鳴らして統一する）
+    onTapSE={() => {}}
+
+    typeMs={40}
+    revealSignal={revealSignal}
+    onAllShownChange={(all) => {
+      lineAllShownRef.current = all;
+    }}
             topRightSlot={
               <div style={{ display: "flex", gap: 8 }}>
                 <button

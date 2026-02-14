@@ -1143,6 +1143,14 @@ export default function GameBoardWithModals(props: Props) {
   // md判定（Tailwindの md=768px 想定）
   const isMd = battleVW >= 768;
 
+  // ✅ フラッシュカードの表示サイズ（画面に対して安全な比率で決める）
+const flashSize = useMemo(() => {
+  const byW = Math.floor(battleVW * (isMd ? 0.22 : 0.32));
+  const byH = Math.floor(battleVH * (isMd ? 0.38 : 0.52));
+  const s = Math.min(byW, byH);
+  return Math.max(220, Math.min(340, s));
+}, [battleVW, battleVH, isMd]);
+
     // 臓器テーブル（内部コンポーネント）
   const OrganTable: React.FC<{
     rows: { organ: Organ; infections: Card[]; states: Card[] }[];
@@ -1551,6 +1559,24 @@ const uiOppHandCount = Array.isArray((uiOpp as any)?.hand) ? (uiOpp as any).hand
 const oppName = stage.oppName ?? "相手";
 const meName = "イッチ";
 
+// ★ 追加：相手が直近に使った（または使おうとした）ABXを推定する
+const pickLastOpponentAbx = (): Card | null => {
+  const opp = game.players[uiOppIdx] as any;
+  const facedown: Card[] = Array.isArray(opp?.facedown) ? opp.facedown : [];
+  const discard: Card[] = Array.isArray(opp?.discard) ? opp.discard : [];
+
+  // 直近は末尾にいる想定：伏せ→捨て札の順で後ろから探す
+  for (let i = facedown.length - 1; i >= 0; i--) {
+    const c = facedown[i];
+    if (c && (c as any).type === "antibiotic") return c;
+  }
+  for (let i = discard.length - 1; i >= 0; i--) {
+    const c = discard[i];
+    if (c && (c as any).type === "antibiotic") return c;
+  }
+  return null;
+};
+
 // ✅ UI視点の山札枚数も合わせる（相手手札漏れ防止のため表示参照を統一）
 const uiYouDeckCount = Array.isArray((uiYou as any)?.deck) ? (uiYou as any).deck.length : 0;
 const uiOppDeckCount = Array.isArray((uiOpp as any)?.deck) ? (uiOpp as any).deck.length : 0;
@@ -1725,6 +1751,7 @@ const organsForModal: Organ[] = useMemo(() => {
 
   const infectedRows = useMemo(() => {
     const pick = (p: Player) => {
+      ensureFieldSlots(p, ORGANS);
       const out: { organ: Organ; infections: Card[]; states: Card[] }[] = [];
       ORGANS.forEach((o) => {
         const slot = p.field[o];
@@ -1819,9 +1846,21 @@ const organsForModal: Organ[] = useMemo(() => {
   const c = uiFacedown[index];
   if (!c) return;
 
-  setZoomInfo(null);        // ★ 追加：拡大モーダルを閉じる
-  setFacedownOpen(false);  // 伏せ一覧も閉じる
-  activateABX(index);
+  // ✅ ここが本丸：発動ボタン押下＝即フラッシュ（fx/logに依存しない）
+  // 伏せ一覧では表向き表示しているので faceDown:false でOK
+  triggerFlash({
+    card: c,
+    faceDown: false,
+    by: HUMAN_INDEX,
+    source: "log", // ここは表示用の区別なので log/fx どっちでも良い
+    key: `ui:abxActivate:${stageId}:${index}:${String((c as any).id ?? (c as any).name ?? "ABX")}`,
+    durationMs: 1500,
+    label: "抗菌薬：発動",
+  });
+
+  setZoomInfo(null);        // 拡大モーダルを閉じる
+  setFacedownOpen(false);   // 伏せ一覧も閉じる
+  activateABX(index);       // 実処理
 };
 
   // ===== フラッシュ用：ゲーム内の全カードプール（現/前フレーム） =====
@@ -1847,6 +1886,98 @@ const collectAllCards = (g: any): Card[] => {
 
 const cardPoolRef = useRef<Card[]>([]);
 const prevCardPoolRef = useRef<Card[]>([]);
+
+// ★ 一番下に表示する最新ログの生テキスト
+  const latestLog = game.log?.[game.log.length - 1] ?? "";
+
+  // ★ 画面に実際に表示する「タイプライター途中経過」
+  const [displayedLog, setDisplayedLog] = useState("");
+
+// ==============================
+// ✅ UIだけで「相手ABX発動カード」を特定してフラッシュする
+//  - 相手は発動ボタンを押さないのでUIイベントが無い
+//  - ログにカード名が出ないことがある
+//  - fx.abx / fx.flashCard が card/name を持たないことがある
+// → 「伏せが減った1枚」を発動カードとして扱う
+// ==============================
+const prevFacedownRef = useRef<{ 0: Card[]; 1: Card[] }>({ 0: [], 1: [] });
+
+// multiset 差分（同名/同ID重複にも耐える）
+const diffRemoved = (before: Card[], after: Card[]): Card[] => {
+  const key = (c: any) => `${String(c?.id ?? "")}@@${String(c?.name ?? "")}@@${String(c?.type ?? "")}`;
+  const m = new Map<string, number>();
+  for (const c of before ?? []) {
+    const k = key(c);
+    m.set(k, (m.get(k) ?? 0) + 1);
+  }
+  for (const c of after ?? []) {
+    const k = key(c);
+    m.set(k, (m.get(k) ?? 0) - 1);
+  }
+  const removed: Card[] = [];
+  for (const c of before ?? []) {
+    const k = key(c);
+    const n = m.get(k) ?? 0;
+    if (n > 0) {
+      removed.push(c);
+      m.set(k, n - 1);
+    }
+  }
+  return removed;
+};
+
+useEffect(() => {
+  const p0Now = (game.players?.[0]?.facedown ?? []) as Card[];
+  const p1Now = (game.players?.[1]?.facedown ?? []) as Card[];
+
+  const p0Prev = prevFacedownRef.current[0] ?? [];
+  const p1Prev = prevFacedownRef.current[1] ?? [];
+
+  // 先に更新（次回のため）
+  prevFacedownRef.current = { 0: p0Now, 1: p1Now };
+
+  // ログ条件：ABXの発動/効果系であること（あなたの既存関数を流用）
+  if (!latestLog) return;
+  if (!(latestLog.includes("抗菌薬") || latestLog.includes("ABX"))) return;
+  if (isFailedActivationLog(latestLog)) return;
+  if (isHiddenGainLog(latestLog)) return;
+  if (isAbxGrantedByAppropriateUseLog(latestLog)) return;
+
+  // 相手が何か伏せを“消費”したタイミングを拾う（減ったカードだけ）
+  const removed0 = p0Prev.length > p0Now.length ? diffRemoved(p0Prev, p0Now) : [];
+  const removed1 = p1Prev.length > p1Now.length ? diffRemoved(p1Prev, p1Now) : [];
+
+  // ABXだけに限定（伏せアレルギー等の消費と混ざるのを防ぐ）
+  const abx0 = removed0.filter((c: any) => c?.type === "antibiotic");
+  const abx1 = removed1.filter((c: any) => c?.type === "antibiotic");
+
+  // ここが肝：相手ターンで相手の伏せABXが減っていたら、それをフラッシュ
+  // ※ HUMAN_INDEX=0 前提のあなたの設計に合わせる
+  if (game.current !== HUMAN_INDEX) {
+    // 相手ターン → 相手は player 1 の想定
+    if (abx1.length > 0) {
+      abx1.forEach((card, i) => {
+        triggerFlash({
+          card,
+          faceDown: false,
+          by: 1,
+          source: "ui",
+          key: `ui:oppAbxRemoved:${Date.now()}:${i}:${String((card as any)?.id ?? "")}`,
+          durationMs: 2300,
+          label: "抗菌薬：発動",
+        } as any);
+      });
+    }
+  }
+
+  // もしホットシート/デバッグで player0 側が相手として動くケースがあるなら必要に応じて追加：
+  // if (game.current === 1 && abx0.length > 0) { ... }
+}, [
+  game.players?.[0]?.facedown?.length,
+  game.players?.[1]?.facedown?.length,
+  latestLog,
+  game.current,
+]);
 
 useEffect(() => {
   // ★ バトル切替時は前バトルのカード参照を完全破棄
@@ -1906,12 +2037,6 @@ const findCardMentionedInLog = (log: string, typeHint?: string): Card | null => 
 
   return best;
 };
-
-    // ★ 一番下に表示する最新ログの生テキスト
-  const latestLog = game.log?.[game.log.length - 1] ?? "";
-
-  // ★ 画面に実際に表示する「タイプライター途中経過」
-  const [displayedLog, setDisplayedLog] = useState("");
 
   useEffect(() => {
     // ログが空なら何も表示しない
@@ -1977,6 +2102,26 @@ useEffect(() => {
   const judge = shouldFlashFromLog(latestLog);
   if (!judge.ok) return;
 
+ // ABX発動ログは「相手の発動（発動ボタン押下ログ）」だけ拾う
+if (judge.typeHint === "antibiotic") {
+  const isActivateOnly = isAbxManualActivateOnlyLog(latestLog);
+  if (!isActivateOnly) return;
+
+  // ✅ 手番(game.current)は信用しない。ログ本文から誰の行動か推定する。
+  const inferByFromLog = (log: string): 0 | 1 | null => {
+    if (!log) return null;
+    if (log.includes("相手") || log.includes("敵") || log.includes("AI")) return 1;
+    if (log.includes("あなた") || log.includes("自分") || log.includes("イッチ")) return 0;
+    return null;
+  };
+
+  const by = inferByFromLog(latestLog);
+
+  // ✅ 自分の「発動ボタン押下」は UI 側で既にフラッシュしてるので抑止
+  //    （by が推定できない場合は “自分っぽい語が無い＝相手” として通す）
+  if (by === HUMAN_INDEX) return;
+}
+
   const now = Date.now();
   if (
     flashGuardRef.current.lastLog === latestLog &&
@@ -1994,6 +2139,14 @@ useEffect(() => {
 if (isFailedActivationLog(latestLog)) return;
 
 if (!card) return; // 
+
+// ★ 追加：ログに名前が無い相手ABX「発動」だけは、相手の直近ABXでフラッシュする
+if (!card && judge.typeHint === "antibiotic") {
+  const isOppAction = game.current !== HUMAN_INDEX; // 相手ターン中のログ想定
+  if (isOppAction && isAbxManualActivateOnlyLog(latestLog)) {
+    card = pickLastOpponentAbx();
+  }
+}
 
   if (isHiddenGainLog(latestLog)) return;
 
@@ -2022,13 +2175,14 @@ if (
   if (game.current === HUMAN_INDEX && isAbxManualActivateOnlyLog(latestLog)) return;
 
   // ✅ ここが必要：実際にフラッシュを起動
-  triggerFlash({
+    triggerFlash({
     card,
     faceDown: false,
     by: undefined,
     source: "log",
     key: `log:${game.log?.length ?? 0}:${latestLog}`,
     durationMs: 1500,
+    label: judge.typeHint === "antibiotic" ? "抗菌薬：発動" : undefined,
   });
 }, [latestLog]);
 
@@ -2223,34 +2377,56 @@ useEffect(() => {
   newLogs.forEach((log, idx) => {
     if (!log) return;
 
-    // ABX関係だけ拾う（必要ならここを広げてもOK）
-    // 「効果発現」だけを確実に拾うなら isEffect の条件を強める
-    const looksLikeAbx = log.includes("ABX") || log.includes("抗菌薬");
-    const isEffect =
-      log.includes("効果発現") || log.includes("効果") || log.includes("発現");
+    // ABX関係だけ拾う
+const looksLikeAbx = log.includes("ABX") || log.includes("抗菌薬");
 
-    if (!looksLikeAbx || !isEffect) return;
+// 「発動」系 or 「効果発現」系
+const isActivate =
+  log.includes("発動") || log.includes("起動") || log.includes("使用") || log.includes("開始");
+const isEffect =
+  log.includes("効果発現") || log.includes("効果") || log.includes("発現");
 
-    // ログからカード実体を探す（名前引用→プール検索→ログ含有検索）
-    const judge = shouldFlashFromLog(log); // typeHint: antibiotic が返る想定
-    let card: Card | null =
-      findCardFromPools(judge.name ?? null, "antibiotic") ??
-      findCardMentionedInLog(log, "antibiotic");
+// ★ここが重要：発動も拾う
+if (!looksLikeAbx || (!isActivate && !isEffect)) return;
 
-    if (isFailedActivationLog(log)) return;
+// ただし「効果発現」は fx.abx でフラッシュするのでログ側では拾わない（重複防止）
+if (isEffect) return;
 
-    if (!card) return; // ★ 不明ならフラッシュしない
+// ★ 修正：ログ文言に依存せず「その瞬間の手番」で相手/自分を判定する
+const isManualActivateOnly = isAbxManualActivateOnlyLog(log);
 
-    // フラッシュキューに積む（keyはログ位置で一意に）
-    triggerFlash({
-      card,
-      faceDown: false,
-      by: undefined,
-      source: "log",
-      key: `log:abxEffect:${prevLen + idx}:${log}`,
-      durationMs: 1500,
-      label: "抗菌薬：効果発現",
-    });
+if (isManualActivateOnly) {
+  // ログが出た瞬間に「手番が自分(HUMAN)なら自分の発動」→捨てる
+  // それ以外（AI手番など）なら相手の発動 → 許可
+  const inferByFromLog = (s: string): 0 | 1 | null => {
+  if (!s) return null;
+  if (s.includes("相手") || s.includes("敵") || s.includes("AI")) return 1;
+  if (s.includes("あなた") || s.includes("自分") || s.includes("イッチ")) return 0;
+  return null;
+};
+
+const by = inferByFromLog(log);
+
+// 自分の発動はUI側でフラッシュしてるので抑止。
+// 推定不能なら “自分っぽい語がない＝相手寄り” として通す
+if (by === HUMAN_INDEX) return;
+}
+
+const judge = shouldFlashFromLog(log);
+let card: Card | null =
+  findCardFromPools(judge.name ?? null, "antibiotic") ??
+  findCardMentionedInLog(log, "antibiotic");
+if (!card) return;
+
+triggerFlash({
+  card,
+  faceDown: false,
+  by: 1, // ここはUI表示用なら固定でも良い。厳密にやるならログの表現に合わせる
+  source: "log",
+  key: `log:abxActivate:${prevLen + idx}:${log}`,
+  durationMs: 1500,
+  label: "抗菌薬：発動",
+});
   });
 
   prevLogLenRef.current = curLen;
@@ -2639,9 +2815,20 @@ const [discardMessage, setDiscardMessage] = useState<string | null>(null);
 useEffect(() => {
   if (!fx?.flashCard) return;
 
-  const by = (fx.flashCard as any).by as 0 | 1 | undefined;
+  const rawBy = (fx.flashCard as any).by as 0 | 1 | undefined;
 
-    if (typeof by !== "number") return;
+// ✅ by が無いことがあるので推定する（ここが本丸）
+const inferByFromLog = (log: string): 0 | 1 | null => {
+  if (!log) return null;
+  if (log.includes("相手") || log.includes("敵") || log.includes("AI")) return 1;
+  if (log.includes("あなた") || log.includes("自分") || log.includes("イッチ")) return 0;
+  return null;
+};
+
+const by: 0 | 1 | undefined =
+  typeof rawBy === "number"
+    ? rawBy
+    : (inferByFromLog(latestLog) ?? (game.current as 0 | 1));
 
   const isHuman = by === HUMAN_INDEX; 
   const isMe = isHuman;
@@ -2670,6 +2857,31 @@ useEffect(() => {
       name: hintedName ?? "（不明）",
     } as any;
   }
+
+  // ✅ ABXは「基本ログ側で発動フラッシュ」だが、取りこぼし保険として
+//   fx.flashCard でも「相手の発動」だけは許可する（効果発現は fx.abx 側で出す）
+if ((card as any)?.type === "antibiotic") {
+  if (!!(fx.flashCard as any).faceDown) return;
+
+  // ★ 削除：自分ABXを捨てない（発動フラッシュ復活）
+  // if (by === HUMAN_INDEX) return;
+
+  if (
+    latestLog &&
+    (latestLog.includes("効果発現") || latestLog.includes("効果") || latestLog.includes("発現"))
+  ) return;
+
+  triggerFlash({
+    card,
+    faceDown: false,
+    by,
+    source: "fx",
+    key: `fx:abxActivate:${(fx.flashCard as any).ts ?? JSON.stringify(fx.flashCard)}`,
+    durationMs: 1500,
+    label: "抗菌薬：発動",
+  });
+  return;
+}
 
   // ✅ 伏せた瞬間は「自分/相手どちらでも」フラッシュしない
 if (!!(fx.flashCard as any).faceDown) {
@@ -2766,6 +2978,8 @@ useEffect(() => {
 useEffect(() => {
   if (!fx?.abx) return;
 
+  const by = (fx.abx as any).by as 0 | 1 | undefined;
+
   const abxCard: Card | null =
     (fx.abx as any).card ??
     findCardFromPools((fx.abx as any).name ?? null, "antibiotic");
@@ -2776,11 +2990,11 @@ useEffect(() => {
   triggerFlash({
     card: abxCard ?? null,
     faceDown: false,
-    by: (fx.abx as any).by,
+    by,
     source: "fx",
     key: `fx:abx:${abxTs}:${abxName}`,
     durationMs: 1500,
-    label: "ABX効果",
+    label: "抗菌薬：効果発現",
   });
 }, [fx?.abx?.ts]);
 
@@ -2824,7 +3038,7 @@ useEffect(() => {
            {/* キャラ */}
             <div
         className="absolute left-[15%] z-[5] pointer-events-none"
-        style={{ top: isMd ? "26%" : "40%" }}
+        style={{ top: isMd ? "26%" : "30%" }}
       >
         <img
           src={stage.meAvatar}
@@ -2837,7 +3051,7 @@ useEffect(() => {
 
             <div
         className="absolute right-[24%] z-[5] pointer-events-none"
-        style={{ top: isMd ? "12%" : "38%" }}
+        style={{ top: isMd ? "12%" : "24%" }}
       >
         <img
           src={stage.oppAvatar}
@@ -2905,7 +3119,7 @@ useEffect(() => {
             flashCard.card ??
             ({ id: "__UNKNOWN__", type: "state", name: "（不明）" } as any)
           }
-          size={400}
+          size={flashSize}
           faceDown={!!flashCard.faceDown}
         />
 
