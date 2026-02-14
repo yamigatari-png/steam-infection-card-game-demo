@@ -3062,7 +3062,7 @@ useEffect(() => {
 
             <div
         className="absolute right-[24%] z-[5] pointer-events-none"
-        style={{ top: isMd ? "12%" : "21%" }}
+        style={{ top: isMd ? "10%" : "22%" }}
       >
         <img
           src={stage.oppAvatar}

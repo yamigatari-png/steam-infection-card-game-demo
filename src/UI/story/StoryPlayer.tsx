@@ -21,6 +21,31 @@ import { SPEAKER_LABEL } from "./storyCast";
 // ✅ BGMはStoryPlayerを跨いで同じ実体を使う（最重要）
 const GLOBAL_BGM_REF: { current: HTMLAudioElement | null } = { current: null };
 
+function ensureInline(a: HTMLAudioElement) {
+  try {
+    a.setAttribute("playsinline", "");
+    a.setAttribute("webkit-playsinline", "");
+  } catch {}
+  (a as any).playsInline = true;
+}
+
+function getGlobalBgm(): HTMLAudioElement {
+  if (!GLOBAL_BGM_REF.current) {
+    const a = document.createElement("audio");
+    ensureInline(a);
+    a.preload = "auto";
+    a.loop = true;
+    a.volume = 0.6;
+    // DOMにぶら下げると iOS が安定しやすい
+    a.style.position = "fixed";
+    a.style.left = "-9999px";
+    a.style.top = "-9999px";
+    document.body.appendChild(a);
+    GLOBAL_BGM_REF.current = a;
+  }
+  return GLOBAL_BGM_REF.current;
+}
+
 // ★中央FX（渦/手など）
 const CENTER_FX_IMAGE: Record<string, string> = {
   VORTEX: "/assets/ui/vortex_fix.webp",
@@ -595,25 +620,45 @@ export function StoryPlayer(props: {
   }
 
 // =========================
-// Ctrl+F: SE_AUDIO_CACHE
+// Ctrl+F: SE_AUDIO_POOL_IOS
+// iOS対策：cloneNodeをやめてSEをプールで回す
 // =========================
-const seCacheRef = useRef<Record<string, HTMLAudioElement>>({});
+const sePoolRef = useRef<Record<string, HTMLAudioElement[]>>({});
+
+function ensureInline(a: HTMLAudioElement) {
+  try {
+    a.setAttribute("playsinline", "");
+    a.setAttribute("webkit-playsinline", "");
+  } catch {}
+  (a as any).playsInline = true;
+}
 
 function warmSe(key: string) {
   const src = SE_MAP[key];
   if (!src) return;
-  const cache = seCacheRef.current;
-  if (!cache[key]) {
+
+  const pool = sePoolRef.current;
+
+  // 既に作ってあれば何もしない
+  if (pool[key]?.length) return;
+
+  // ★同時再生枠（まず2でOK。足りなければ3に）
+  const arr: HTMLAudioElement[] = [];
+  for (let i = 0; i < 2; i++) {
     const a = new Audio(src);
+    ensureInline(a);
     a.preload = "auto";
-    (a as any).playsInline = true;
-    try { a.load(); } catch {}
-    cache[key] = a;
+    try {
+      a.load();
+    } catch {}
+    arr.push(a);
   }
+
+  pool[key] = arr;
 }
 
 function playSeFast(key: string, vol = 0.8) {
-  // ✅ iOSで「裏の間にplay()要求が溜まる」事故を防ぐ
+  // iOSで裏の間にplay要求が溜まる事故を防ぐ
   if (document.hidden || document.visibilityState !== "visible") return;
 
   const src = SE_MAP[key];
@@ -621,17 +666,22 @@ function playSeFast(key: string, vol = 0.8) {
 
   warmSe(key);
 
-  const base = seCacheRef.current[key];
-  const se = (base?.cloneNode(true) as HTMLAudioElement) || new Audio(src);
-  se.volume = vol;
-  (se as any).playsInline = true;
+  const arr = sePoolRef.current[key];
+  if (!arr?.length) return;
 
-  seRefs.current.push(se);
-  se.addEventListener("ended", () => {
-    seRefs.current = seRefs.current.filter(x => x !== se);
+  // ★空いてる枠を探す。無ければ先頭を奪う（暴走防止）
+  const a = arr.find(x => x.paused || x.ended) ?? arr[0];
+
+  try {
+    a.pause();
+    a.currentTime = 0;
+  } catch {}
+
+  a.volume = vol;
+
+  a.play().catch((err) => {
+    console.warn("[SE] play failed:", key, err?.name, err?.message, err);
   });
-
-  se.play().catch(() => {});
 }
 
 // ★ その場でBGM/SEを鳴らす（タップハンドラ内で呼ぶ）
@@ -643,40 +693,46 @@ const runEffectsNow = (node?: StoryNode) => {
 
   for (const ef of effects) {
     switch (ef.type) {
-      case "PLAY_BGM": {
+
+  case "PLAY_BGM": {
   const src = BGM_MAP[ef.key];
   if (!src) { console.warn("[BGM] unknown key:", ef.key); break; }
 
-  // ✅ 既存BGMを確実に殺す（currentTimeも戻す）
-  if (bgmRef.current) {
-    try {
-      bgmRef.current.pause();
-      bgmRef.current.currentTime = 0;
-      bgmRef.current.src = ""; // 任意：デコード解放保険
-    } catch {}
-    bgmRef.current = null;
+  const a = getGlobalBgm();
+
+  // 同じ曲なら再起動しない（任意）
+  if (a.src && a.src.includes(src)) {
+    // すでに鳴ってれば何もしない
+    if (!a.paused) break;
   }
 
-  const audio = new Audio(src);
-  audio.loop = true;
-  audio.volume = 0.6;
-  (audio as any).playsInline = true;
+  try {
+    a.pause();
+    a.currentTime = 0;
+  } catch {}
 
-  audio.play().catch(err => console.warn("[BGM] play failed:", err));
-  bgmRef.current = audio;
+  a.src = src;
+  a.loop = true;
+  a.volume = 0.6;
+  try { a.load(); } catch {}
+
+  a.play().catch((err) => {
+    console.warn("[BGM] play failed:", ef.key, err?.name, err?.message, err);
+  });
   break;
 }
 
 case "STOP_BGM": {
-  if (bgmRef.current) {
+  const a = GLOBAL_BGM_REF.current;
+  if (a) {
     try {
-      bgmRef.current.pause();
-      bgmRef.current.currentTime = 0;
-      bgmRef.current.src = ""; // 任意：保険
+      a.pause();
+      a.currentTime = 0;
+      a.removeAttribute("src");
+      a.load();
     } catch (e) {
       console.warn("[BGM] STOP_BGM failed:", e);
     }
-    bgmRef.current = null;
   }
   break;
 }
@@ -838,14 +894,14 @@ const playTapSE = () => {
 const seRefs = React.useRef<HTMLAudioElement[]>([]);
 
 const stopAllSE = () => {
-  const arr = seRefs.current;
-  seRefs.current = [];
-  for (const a of arr) {
-    try {
-      a.pause();
-      a.currentTime = 0;
-      a.src = ""; // 念のため切る（メモリ/デコード解放）
-    } catch {}
+  const pool = sePoolRef.current;
+  for (const k of Object.keys(pool)) {
+    for (const a of pool[k] ?? []) {
+      try {
+        a.pause();
+        a.currentTime = 0;
+      } catch {}
+    }
   }
 };
 
@@ -1103,21 +1159,34 @@ if (ef.type === "FADE_OUT") {
 const unlockAudio = async () => {
   if (audioUnlocked) return true;
   try {
+    // 1) 無音の短音で解錠
     const a = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=");
+    ensureInline(a);
     a.volume = 0;
     await a.play();
     a.pause();
 
+    // 2) グローバルBGMも“無音で一瞬”触っておく（iOSの保険）
+    const bgm = getGlobalBgm();
+    try {
+      const prevVol = bgm.volume;
+      bgm.volume = 0;
+      // src が空でも play は通ることがあるが、ダメなら無視
+      await bgm.play().catch(() => {});
+      bgm.pause();
+      bgm.volume = prevVol;
+    } catch {}
+
     setAudioUnlocked(true);
 
-    // ★保留してたBGM/SEをここで発火
+    // 3) 保留してた音ノードを発火
     if (pendingAudioNodeRef.current) {
       runEffectsOnce(pendingAudioNodeRef.current);
       pendingAudioNodeRef.current = null;
     }
     return true;
-  } catch (e) {
-    console.warn("[Audio] unlock failed:", e);
+  } catch (e: any) {
+    console.warn("[Audio] unlock failed:", e?.name, e?.message, e);
     return false;
   }
 };
