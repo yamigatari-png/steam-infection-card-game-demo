@@ -1145,10 +1145,21 @@ export default function GameBoardWithModals(props: Props) {
 
   // ✅ フラッシュカードの表示サイズ（画面に対して安全な比率で決める）
 const flashSize = useMemo(() => {
-  const byW = Math.floor(battleVW * (isMd ? 0.22 : 0.32));
-  const byH = Math.floor(battleVH * (isMd ? 0.38 : 0.52));
+  if (isMd) {
+    // PC/タブレットは現状維持
+    const byW = Math.floor(battleVW * 0.22);
+    const byH = Math.floor(battleVH * 0.38);
+    const s = Math.min(byW, byH);
+    return Math.max(220, Math.min(340, s));
+  }
+
+  // ✅ iPhone（md未満）だけ “ちょい小さく”
+  const byW = Math.floor(battleVW * 0.28); // ★ 0.32 → 0.28
+  const byH = Math.floor(battleVH * 0.46); // ★ 0.52 → 0.46
   const s = Math.min(byW, byH);
-  return Math.max(220, Math.min(340, s));
+
+  // ★ 下限/上限も少しだけ下げる（画面占有を減らす）
+  return Math.max(200, Math.min(300, s)); // ★ 220-340 → 200-300
 }, [battleVW, battleVH, isMd]);
 
     // 臓器テーブル（内部コンポーネント）
@@ -3038,7 +3049,7 @@ useEffect(() => {
            {/* キャラ */}
             <div
         className="absolute left-[15%] z-[5] pointer-events-none"
-        style={{ top: isMd ? "26%" : "30%" }}
+        style={{ top: isMd ? "26%" : "27%" }}
       >
         <img
           src={stage.meAvatar}
@@ -3051,7 +3062,7 @@ useEffect(() => {
 
             <div
         className="absolute right-[24%] z-[5] pointer-events-none"
-        style={{ top: isMd ? "12%" : "24%" }}
+        style={{ top: isMd ? "12%" : "21%" }}
       >
         <img
           src={stage.oppAvatar}

@@ -280,7 +280,7 @@ const guardAction = () => {
 const shouldIgnorePointerDown = (e: any) => {
   const t = e.target as HTMLElement | null;
   // ボタン/リンク/入力系/明示的に止めたい要素(data-stop-tap=1) は無視
-  return !!t?.closest?.("button, a, input, textarea, select, [data-stop-tap='1']");
+  return !!t?.closest?.("button, a, input, textarea, select");
 };
 
   // 途中タップ → 全文 / 全文後タップ → 次
@@ -314,7 +314,6 @@ const shouldIgnorePointerDown = (e: any) => {
 
   return (
     <div
-    data-stop-tap="1" 
       style={{
         margin: "0 24px 18px 24px",
         pointerEvents: "auto",
