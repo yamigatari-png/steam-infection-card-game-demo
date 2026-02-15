@@ -308,12 +308,20 @@ function StoryStage(props: {
 // =========================
 // Ctrl+F: STORYSTAGE_TAP_HANDLER_IOS
 // =========================
+// =========================
+// Ctrl+F: STORYSTAGE_TAP_HANDLER_IOS
+// =========================
 const lastTapRef = useRef(0);
 
 const shouldIgnoreTap = (e: any) => {
   const t = e.target as HTMLElement | null;
-  // 「本当にタップ進行を止めたいのは操作UIだけ」
-  return !!t?.closest?.('button, a, input, textarea, select');
+  if (!t) return false;
+
+  // ✅ 「タップ進行を止めたい領域」は data-stop-tap で完全ブロック（capture対策の本丸）
+  if (t.closest?.('[data-stop-tap="1"]')) return true;
+
+  // ✅ 操作UIは従来通りブロック
+  return !!t.closest?.("button, a, input, textarea, select, label");
 };
 
 // 「押した瞬間」で進める（iOS安定）
@@ -322,6 +330,8 @@ const handleStagePointerDown = (e: any) => {
 
   // マウス右クリック等を除外
   if (e.pointerType === "mouse" && e.button != null && e.button !== 0) return;
+
+  // ✅ ここで UI / data-stop-tap を確実に除外
   if (shouldIgnoreTap(e)) return;
 
   // ✅ここでだけ default を止める（click合成を抑えて二重発火も防ぐ）
@@ -1531,41 +1541,35 @@ const goNext = () => {
 
         // ✅ iOS対策：次ノードを先読みして gesture中に音だけ先に鳴らす
     try {
-  const peek = advance(graph, state, { type: "NEXT" } as any);
-  const steppedPeek = stepUntilRenderable(graph, peek.state, runVisualEffectsNow);
-  const peekNode = (graph.nodes as any)[steppedPeek.nodeId] as StoryNode | undefined;
-  fireAudioInGesture(peekNode);
-} catch {}
+      const peek = advance(graph, state, { type: "NEXT" } as any);
+      const peekNode = (graph.nodes as any)[peek.state.nodeId] as StoryNode | undefined;
+      fireAudioInGesture(peekNode);
+    } catch {}
 
-      window.setTimeout(() => {
-  const res = advance(graph, state, { type: "NEXT" } as any);
+        window.setTimeout(() => {
+      const res = advance(graph, state, { type: "NEXT" } as any);
+      const nextNode = (graph.nodes as any)[res.state.nodeId] as StoryNode | undefined;
 
-  const stepped = stepUntilRenderable(graph, res.state, runVisualEffectsNow);
-  const nextNode = (graph.nodes as any)[stepped.nodeId] as StoryNode | undefined;
+      if (nextNode) runVisualEffectsNow(nextNode);
 
-  if (nextNode) runVisualEffectsNow(nextNode);
-
-  setState(stepped);
-}, ms);
+      setState(res.state);
+    }, ms);
 
     return;
   }
 
-  // ✅ 通常：次ノードへ進める（GOTO/EFFECT等を踏んで renderable まで到達させる）
-const res = advance(graph, state, { type: "NEXT" } as any);
+     // ✅ 通常：次ノードへ進める
+  const res = advance(graph, state, { type: "NEXT" } as any);
+  const nextNode = (graph.nodes as any)[res.state.nodeId] as StoryNode | undefined;
 
-// ★ここが本丸：GOTO/EFFECTを踏み抜いて「表示できるノード」まで進める
-const stepped = stepUntilRenderable(graph, res.state, runVisualEffectsNow);
-const nextNode = (graph.nodes as any)[stepped.nodeId] as StoryNode | undefined;
+  // 見た目は今まで通り
+  if (nextNode) runVisualEffectsNow(nextNode);
 
-// 見た目（安全側：到達ノードに対して適用）
-if (nextNode) runVisualEffectsNow(nextNode);
+  // ✅ 重要：音は gesture中に先に鳴らす（iOS対策）
+  fireAudioInGesture(nextNode);
 
-// ✅ 音は gesture中に「到達ノード」に対して鳴らす
-fireAudioInGesture(nextNode);
-
-// 状態は最後に確定（stepped を入れる）
-setState(stepped);
+  // 状態は最後に確定
+  setState(res.state);
 };
 
 // =========================
@@ -2059,6 +2063,32 @@ if (currentNode.kind === "CHOICE") {
       blinkRight={blinkRight}
       onTap={undefined} // ★CHOICE中は画面タップで進めない
     >
+
+{/* ★音デバッグ（スマホ用：一時） */}
+<div
+  style={{
+    position: "absolute",
+    left: 12,
+    bottom: 140, // テキスト箱とかぶらない位置に
+    zIndex: 9999,
+    padding: "8px 10px",
+    borderRadius: 10,
+    background: "rgba(0,0,0,0.65)",
+    color: "#0f0",
+    fontSize: 18,
+    fontWeight: 800,
+    pointerEvents: "none",
+    whiteSpace: "pre-wrap",
+  }}
+>
+  {`audioUnlocked=${audioUnlocked ? "YES" : "NO"}
+pendingAudio=${pendingAudioNodeRef.current ? "YES" : "NO"}
+node=${String(currentNode?.id ?? "")}
+effects=${pickEffects(currentNode).map(e=>e.type).join(",")}
+bgm=${GLOBAL_BGM_REF.current ? (GLOBAL_BGM_REF.current.paused ? "paused" : "playing") : "none"}`}
+</div>
+
+
       {/* ★プロンプト（nextボタンを出さないため StoryTextBox を使わない） */}
       <div
         style={{
