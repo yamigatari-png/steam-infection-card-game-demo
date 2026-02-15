@@ -30,6 +30,18 @@ function setAudioDebug(msg: any) {
   }
 }
 
+// =========================
+// Ctrl+F: AUDIO_NODE_DEBUG_HELPER
+// 音イベントログ(__STORY_AUDIO_DEBUG__)とノード状態(__STORY_AUDIO_NODE__)を分離
+// =========================
+function setAudioNodeDebug(obj: any) {
+  try {
+    (window as any).__STORY_AUDIO_NODE__ = JSON.stringify(obj, null, 2);
+  } catch {
+    (window as any).__STORY_AUDIO_NODE__ = String(obj);
+  }
+}
+
 function withBaseUrl(p: string): string {
   const s = String(p ?? "").trim();
   if (!s) return s;
@@ -595,7 +607,10 @@ return (
     whiteSpace: "pre-wrap",
   }}
 >
-  {String((window as any).__STORY_AUDIO_DEBUG__ ?? "no debug")}
+    {String((window as any).__STORY_AUDIO_DEBUG__ ?? "no debug")}
+  {"\n"}
+  {String((window as any).__STORY_AUDIO_NODE__ ?? "")}
+
 </div>
 
       {props.children}
@@ -1182,6 +1197,21 @@ useEffect(() => {
   const [audioUnlocked, setAudioUnlocked] = useState(false);
 
   // =========================
+// Ctrl+F: AUDIO_UNLOCK_GATE_STATE
+// 初回だけ「音を有効化」を押させて iOS/Safari の unlock を確実に通す
+// =========================
+const [showAudioGate, setShowAudioGate] = useState(true);
+
+useEffect(() => {
+  if (audioUnlocked) setShowAudioGate(false);
+}, [audioUnlocked]);
+
+const doUnlockFromUserGesture = async () => {
+  const ok = await unlockAudio();
+  if (ok) setShowAudioGate(false);
+};
+
+  // =========================
 // Ctrl+F: DEBUG_BOOT_BEACON
 // 起動直後から "no debug" を消す（生存信号）
 // =========================
@@ -1473,6 +1503,26 @@ const resetToStart = () => {
   const currentNode: StoryNode | undefined = useMemo(() => {
     return graph.nodes[state.nodeId];
   }, [graph.nodes, state.nodeId]);
+
+  // =========================
+// Ctrl+F: AUDIO_NODE_DEBUG_WRITE
+// =========================
+useEffect(() => {
+  if (!currentNode) return;
+  setAudioNodeDebug({
+    kind: "NODE",
+    storyId: props.storyId,
+    nodeId: (currentNode as any).id ?? state.nodeId,
+    nodeKind: (currentNode as any).kind,
+    audioUnlocked,
+    active,
+    pendingAudio: !!pendingAudioNodeRef.current,
+    ranKey: effectsRanForNodeIdRef.current,
+    vis: document.visibilityState,
+    hidden: document.hidden,
+  });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [currentNode?.id, currentNode?.kind, audioUnlocked, active]);
 
   // =========================
 // Ctrl+F: DEBUG_ON_NODE_CHANGE
@@ -2201,6 +2251,45 @@ if (currentNode.kind === "CHOICE") {
       onTap={undefined} // ★CHOICE中は画面タップで進めない
     >
 
+      {/* =========================
+          Ctrl+F: AUDIO_UNLOCK_GATE_UI
+          ========================= */}
+      {showAudioGate && !audioUnlocked && (
+        <div
+          data-stop-tap="1"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            void doUnlockFromUserGesture();
+          }}
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 9999999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,0,0,0.55)",
+          }}
+        >
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              void doUnlockFromUserGesture();
+            }}
+            style={{
+              fontSize: 34,
+              fontWeight: 900,
+              padding: "18px 28px",
+              borderRadius: 18,
+              cursor: "pointer",
+            }}
+          >
+            【音を有効化】
+          </button>
+        </div>
+      )}
+
       {/* ★プロンプト（nextボタンを出さないため StoryTextBox を使わない） */}
       <div
         style={{
@@ -2335,8 +2424,48 @@ if (currentNode.kind === "EFFECT") {
       blinkRight={blinkRight}
       onTap={undefined}
     >
+            {/* =========================
+          Ctrl+F: AUDIO_UNLOCK_GATE_UI
+          ========================= */}
+      {showAudioGate && !audioUnlocked && (
+        <div
+          data-stop-tap="1"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            void doUnlockFromUserGesture();
+          }}
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 9999999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,0,0,0.55)",
+          }}
+        >
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              void doUnlockFromUserGesture();
+            }}
+            style={{
+              fontSize: 34,
+              fontWeight: 900,
+              padding: "18px 28px",
+              borderRadius: 18,
+              cursor: "pointer",
+            }}
+          >
+            【音を有効化】
+          </button>
+        </div>
+      )}
+
       {null}
     </StoryStage>
+    
   );
 }
 
