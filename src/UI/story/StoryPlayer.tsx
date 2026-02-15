@@ -312,8 +312,8 @@ const lastTapRef = useRef(0);
 
 const shouldIgnoreTap = (e: any) => {
   const t = e.target as HTMLElement | null;
-  // ボタン等のUI上は進行タップにしない
-  return !!t?.closest?.('button, a, input, textarea, select, [data-stop-tap="1"]');
+  // 「本当にタップ進行を止めたいのは操作UIだけ」
+  return !!t?.closest?.('button, a, input, textarea, select');
 };
 
 // 「押した瞬間」で進める（iOS安定）
@@ -674,7 +674,29 @@ function playSeFast(key: string, vol = 0.8) {
   });
 }
 
-// ★ その場でBGM/SEを鳴らす（タップハンドラ内で呼ぶ）
+// =========================
+// Ctrl+F: EFFECT_SPLIT_STABLE_ORDER
+// 参照されるref/関数を先に宣言して、TS/ESLintの「未定義/前方参照」エラーを潰す
+// =========================
+
+// =========================
+// Ctrl+F: AUDIO_NODE_KEY_FIX
+// ノードidが欠けても「state.nodeId」で確実に一意化する
+// =========================
+const getNodeKey = (node?: StoryNode, fallbackNodeId?: string) => {
+  const a = (node as any)?.id;
+  const b = (node as any)?.nodeId;
+  const k = String(a ?? b ?? fallbackNodeId ?? "").trim();
+  return k;
+};
+
+// ✅ 「このnodeのaudio effectsは既に実行した」ガード
+const effectsRanForNodeIdRef = useRef<string | null>(null);
+
+// ✅ unlock前に「音だけ」保留する
+const pendingAudioNodeRef = useRef<StoryNode | null>(null);
+
+// ★ effects 配列を安全に取得
 const pickEffects = (node?: StoryNode): StoryEffect[] => {
   if (!node) return [];
   const a = (node as any).effects;
@@ -684,186 +706,7 @@ const pickEffects = (node?: StoryNode): StoryEffect[] => {
   return [];
 };
 
-const runEffectsNow = (node?: StoryNode) => {
-  if (!node) return;
-
-  const effects = pickEffects(node);
-  if (!effects.length) return;
-
-  for (const ef of effects) {
-    switch (ef.type) {
-
-  case "PLAY_BGM": {
-  const src = BGM_MAP[ef.key];
-  if (!src) { console.warn("[BGM] unknown key:", ef.key); break; }
-
-  const a = getGlobalBgm();
-
-  // 同じ曲なら再起動しない（任意）
-  if (a.src && a.src.includes(src)) {
-    // すでに鳴ってれば何もしない
-    if (!a.paused) break;
-  }
-
-  try {
-    a.pause();
-    a.currentTime = 0;
-  } catch {}
-
-  a.src = src;
-  a.loop = true;
-  a.volume = 0.6;
-  try { a.load(); } catch {}
-
-  a.play().catch((err) => {
-    console.warn("[BGM] play failed:", ef.key, err?.name, err?.message, err);
-  });
-  break;
-}
-
-case "STOP_BGM": {
-  const a = GLOBAL_BGM_REF.current;
-  if (a) {
-    try {
-      a.pause();
-      a.currentTime = 0;
-      a.removeAttribute("src");
-      a.load();
-    } catch (e) {
-      console.warn("[BGM] STOP_BGM failed:", e);
-    }
-  }
-  break;
-}
-
- case "PLAY_SE": {
-  playSeFast(ef.key, 0.8);
-  break;
-}
-
-case "STOP_SE": {
-  stopAllSE();   // ★すでにあなたのコードにある関数
-  break;
-}
-
-      case "FADE_IN": {
-  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 350;
-  setScreenFadeMs(ms);
-
-  // 黒→透明
-  setScreenFade(1);
-  requestAnimationFrame(() => setScreenFade(0));
-
-  // 文字もやるなら（必要なら）
-  setTextOpacity(0);
-  requestAnimationFrame(() => setTextOpacity(1));
-  break;
-}
-
-case "FADE_OUT": {
-  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 350;
-  setScreenFadeMs(ms);
-
-  // 透明→黒
-  setScreenFade(0);
-  requestAnimationFrame(() => setScreenFade(1));
-
-  setTextOpacity(1);
-  requestAnimationFrame(() => setTextOpacity(0));
-  break;
-}
-
-case "GLITCH": {
-  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 300;
-  clearGlitchTimer();
-  setGlitchOn(true);
-  glitchTimerRef.current = window.setTimeout(() => setGlitchOn(false), ms);
-  break;
-}
-
-case "TWIST": {
-  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 1200;
-  clearTwistTimer();
-  setTwistOn(true);
-  twistTimerRef.current = window.setTimeout(() => setTwistOn(false), ms);
-  break;
-}
-
-case "BLINK_LEFT": {
-  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 600;
-  clearBlinkLeftTimer();
-  setBlinkLeft(true);
-  blinkLeftTimerRef.current = window.setTimeout(() => setBlinkLeft(false), ms);
-  break;
-}
-
-case "BLINK_RIGHT": {
-  const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 600;
-  clearBlinkRightTimer();
-  setBlinkRight(true);
-  blinkRightTimerRef.current = window.setTimeout(() => setBlinkRight(false), ms);
-  break;
-}
-
-case "BLINK_OFF": {
-  clearBlinkLeftTimer();
-  clearBlinkRightTimer();
-  setBlinkLeft(false);
-  setBlinkRight(false);
-  break;
-}
-
-case "WAIT": {
-  break;
-}
-
-      case "SET_FLAG": {
-        // ★ ストーリー進行フラグを state.flags に反映
-        setState(prev => ({
-          ...prev,
-          flags: {
-            ...(prev.flags ?? {}),
-            [ef.key]: ef.value,
-          },
-        }));
-
-        // ★ 永続化したい場合（WEEK1クリア判定など）
-        if (ef.key === "WEEK1_COMPLETED" && ef.value === true) {
-          try {
-            localStorage.setItem("LS_W1_COMPLETED", "1");
-          } catch {}
-        }
-        break;
-      }
-
-      default:
-        break;
-    }
-  }
-};
-
-// ✅ どの経路からでも「同じノードのeffectsは1回だけ」
-const runEffectsOnce = (node?: StoryNode) => {
-  if (!node) return;
-  if (effectsRanForNodeIdRef.current === node.id) return;
-
-  runEffectsNow(node);
-  effectsRanForNodeIdRef.current = node.id;
-};
-
-  // ✅ 「このnodeのeffectsは既に実行した」ガード
-const effectsRanForNodeIdRef = useRef<string | null>(null);
-
-const pendingAudioNodeRef = useRef<StoryNode | null>(null);
-
-// Ctrl+F: DECKBUILD_ONCE_REF
-const deckbuildOnceRef = useRef<string | null>(null);
-
-// ★追加：ストーリー切替/ループが変わったら二重発火ガードを解除
-useEffect(() => {
-  deckbuildOnceRef.current = null;
-}, [props.storyId, props.loopCount]);
-
+// ★ 音系EFFECTが含まれるか
 const hasAnyAudioEffect = (node?: StoryNode) => {
   const effects = pickEffects(node);
   if (!effects.length) return false;
@@ -874,6 +717,201 @@ const hasAnyAudioEffect = (node?: StoryNode) => {
     e.type === "STOP_SE"
   );
 };
+
+// =========================
+// 視覚系だけ（常に動かす）
+// =========================
+const runVisualEffectsNow = (node?: StoryNode) => {
+  if (!node) return;
+
+  const effects = pickEffects(node);
+  if (!effects.length) return;
+
+  for (const ef of effects) {
+    switch (ef.type) {
+      case "FADE_IN": {
+        const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 350;
+        setScreenFadeMs(ms);
+
+        setScreenFade(1);
+        requestAnimationFrame(() => setScreenFade(0));
+
+        setTextOpacity(0);
+        requestAnimationFrame(() => setTextOpacity(1));
+        break;
+      }
+
+      case "FADE_OUT": {
+        const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 350;
+        setScreenFadeMs(ms);
+
+        setScreenFade(0);
+        requestAnimationFrame(() => setScreenFade(1));
+
+        setTextOpacity(1);
+        requestAnimationFrame(() => setTextOpacity(0));
+        break;
+      }
+
+      case "GLITCH": {
+        const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 300;
+        clearGlitchTimer();
+        setGlitchOn(true);
+        glitchTimerRef.current = window.setTimeout(() => setGlitchOn(false), ms);
+        break;
+      }
+
+      case "TWIST": {
+        const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 1200;
+        clearTwistTimer();
+        setTwistOn(true);
+        twistTimerRef.current = window.setTimeout(() => setTwistOn(false), ms);
+        break;
+      }
+
+      case "BLINK_LEFT": {
+        const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 600;
+        clearBlinkLeftTimer();
+        setBlinkLeft(true);
+        blinkLeftTimerRef.current = window.setTimeout(() => setBlinkLeft(false), ms);
+        break;
+      }
+
+      case "BLINK_RIGHT": {
+        const ms = typeof (ef as any).ms === "number" ? (ef as any).ms : 600;
+        clearBlinkRightTimer();
+        setBlinkRight(true);
+        blinkRightTimerRef.current = window.setTimeout(() => setBlinkRight(false), ms);
+        break;
+      }
+
+      case "BLINK_OFF": {
+        clearBlinkLeftTimer();
+        clearBlinkRightTimer();
+        setBlinkLeft(false);
+        setBlinkRight(false);
+        break;
+      }
+
+      case "SET_FLAG": {
+        setState(prev => ({
+          ...prev,
+          flags: {
+            ...(prev.flags ?? {}),
+            [(ef as any).key]: (ef as any).value,
+          },
+        }));
+        if ((ef as any).key === "WEEK1_COMPLETED" && (ef as any).value === true) {
+          try { localStorage.setItem("LS_W1_COMPLETED", "1"); } catch {}
+        }
+        break;
+      }
+
+      default:
+        break;
+    }
+  }
+};
+
+// =========================
+// 音系だけ（unlock後に動かす）
+// =========================
+const runAudioEffectsNow = (node?: StoryNode) => {
+  if (!node) return;
+
+  const effects = pickEffects(node);
+  if (!effects.length) return;
+
+  for (const ef of effects) {
+    switch (ef.type) {
+      case "PLAY_BGM": {
+        // ✅ unlock中の競合を避ける（保険）
+if (unlockPromiseRef.current) {
+  pendingAudioNodeRef.current = node;
+  return;
+}
+
+        const key = (ef as any).key;
+        const src = (BGM_MAP as any)?.[key];
+        if (!src) { console.warn("[BGM] unknown key:", key); break; }
+
+        const a = getGlobalBgm();
+
+        if (a.src && a.src.includes(src) && !a.paused) break;
+
+        try { a.pause(); a.currentTime = 0; } catch {}
+        a.src = src;
+        a.loop = true;
+        a.volume = 0.6;
+        try { a.load(); } catch {}
+
+        a.play().then(() => {
+  console.log("[BGM] started", { key, src, readyState: a.readyState });
+}).catch((err: any) => {
+  console.warn("[BGM] play failed", {
+    key, src,
+    name: err?.name,
+    message: err?.message,
+    paused: a.paused,
+    readyState: a.readyState,
+  });
+});
+        break;
+      }
+
+      case "STOP_BGM": {
+        const a = GLOBAL_BGM_REF.current;
+        if (a) {
+          try {
+            a.pause();
+            a.currentTime = 0;
+            a.removeAttribute("src");
+            a.load();
+          } catch (e) {
+            console.warn("[BGM] STOP_BGM failed:", e);
+          }
+        }
+        break;
+      }
+
+      case "PLAY_SE": {
+        const key = (ef as any).key;
+        playSeFast(String(key), 0.8);
+        break;
+      }
+
+      case "STOP_SE": {
+        stopAllSE();
+        break;
+      }
+
+      default:
+        break;
+    }
+  }
+};
+
+// ✅ 「音だけ」1回実行（nodeId単位）
+const runAudioEffectsOnce = (node?: StoryNode, fallbackNodeId?: string) => {
+  if (!node) return;
+  const key = getNodeKey(node, fallbackNodeId);
+  if (!key) {
+    // 万一キーが取れないならガードしない（音を殺さない）
+    runAudioEffectsNow(node);
+    return;
+  }
+  if (effectsRanForNodeIdRef.current === key) return;
+  runAudioEffectsNow(node);
+  effectsRanForNodeIdRef.current = key;
+};
+
+// Ctrl+F: DECKBUILD_ONCE_REF
+const deckbuildOnceRef = useRef<string | null>(null);
+
+// ★追加：ストーリー切替/ループが変わったら二重発火ガードを解除
+useEffect(() => {
+  deckbuildOnceRef.current = null;
+}, [props.storyId, props.loopCount]);
 
 // ★ タップ用SE（SE_MAPにあるキー名を使う）
 const lastTapSERef = useRef(0);
@@ -891,17 +929,14 @@ const playTapSE = () => {
 // ★ SE管理：鳴っているSEを追跡して止められるようにする
 const seRefs = React.useRef<HTMLAudioElement[]>([]);
 
-const stopAllSE = () => {
+function stopAllSE() {
   const pool = sePoolRef.current;
   for (const k of Object.keys(pool)) {
     for (const a of pool[k] ?? []) {
-      try {
-        a.pause();
-        a.currentTime = 0;
-      } catch {}
+      try { a.pause(); a.currentTime = 0; } catch {}
     }
   }
-};
+}
 
 // =========================
 // Ctrl+F: STORY_STOP_ALL_AUDIO
@@ -1159,39 +1194,47 @@ if (ef.type === "FADE_OUT") {
   }
 };
 
+// ✅ unlockの多重起動を防ぐ
+const unlockPromiseRef = useRef<Promise<boolean> | null>(null);
+
 const unlockAudio = async () => {
   if (audioUnlocked) return true;
-  try {
-    // 1) 無音の短音で解錠
-    const a = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=");
-    ensureInline(a);
-    a.volume = 0;
-    await a.play();
-    a.pause();
 
-    // 2) グローバルBGMも“無音で一瞬”触っておく（iOSの保険）
-    const bgm = getGlobalBgm();
+  // ✅ すでにunlock処理が走っているならそれに相乗り
+  if (unlockPromiseRef.current) return unlockPromiseRef.current;
+
+  unlockPromiseRef.current = (async () => {
     try {
-      const prevVol = bgm.volume;
-      bgm.volume = 0;
-      // src が空でも play は通ることがあるが、ダメなら無視
-      await bgm.play().catch(() => {});
-      bgm.pause();
-      bgm.volume = prevVol;
-    } catch {}
+      // 1) 無音の短音で解錠（これだけで十分）
+      const a = new Audio(
+        "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="
+      );
+      ensureInline(a);
+      a.volume = 0;
+      await a.play();
+      a.pause();
 
-    setAudioUnlocked(true);
+      setAudioUnlocked(true);
 
-    // 3) 保留してた音ノードを発火
-    if (pendingAudioNodeRef.current) {
-      runEffectsOnce(pendingAudioNodeRef.current);
+      // ✅ 保留してた音ノード or 現在ノードを1回だけ発火
+      const nodeToFire = pendingAudioNodeRef.current ?? currentNode;
+      if (nodeToFire) {
+        effectsRanForNodeIdRef.current = null;
+        runAudioEffectsOnce(nodeToFire, (nodeToFire as any)?.id ?? state.nodeId);
+      }
       pendingAudioNodeRef.current = null;
+
+      return true;
+    } catch (e: any) {
+      console.warn("[Audio] unlock failed:", e?.name, e?.message, e);
+      return false;
+    } finally {
+      // ✅ 次のunlockを許可
+      unlockPromiseRef.current = null;
     }
-    return true;
-  } catch (e: any) {
-    console.warn("[Audio] unlock failed:", e?.name, e?.message, e);
-    return false;
-  }
+  })();
+
+  return unlockPromiseRef.current;
 };
 
   const [state, setState] = useState<StoryState>(() => {
@@ -1419,10 +1462,17 @@ useEffect(() => {
   // ★追加：親から「全文表示せよ」シグナル
   const [revealSignal, setRevealSignal] = useState(0);
 
+  // =========================
+// Ctrl+F: REVEAL_SIGNAL_RESET_ON_NODE
+// ノードが変わったら「全文表示シグナル」を必ずリセット（持ち越し防止）
 // =========================
-// Ctrl+F: GO_NEXT_AUDIO_SAFE
-// goNext は「必ず await unlockAudio()」＋「音の発火はタップ中に」
-// =========================
+useEffect(() => {
+  setRevealSignal(0);
+  // 安全策：新しい行では「まだ全文じゃない」側に倒す（1タップでスキップ事故防止）
+  lineAllShownRef.current = false;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [currentNode?.id]);
+
 // =========================
 // Ctrl+F: GO_NEXT_AUDIO_SAFE
 // =========================
@@ -1464,10 +1514,11 @@ const goNext = () => {
 
       // ✅ unlocked前なら保留、unlocked後なら実行（設計維持）
       if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
-        pendingAudioNodeRef.current = nextNode;
-      } else if (nextNode) {
-        runEffectsOnce(nextNode);
-      }
+  pendingAudioNodeRef.current = nextNode;
+} else if (nextNode) {
+  runVisualEffectsNow(nextNode);
+  if (audioUnlocked) runAudioEffectsOnce(nextNode);
+}
 
       setState(res.state);
     }, ms);
@@ -1480,10 +1531,11 @@ const goNext = () => {
   const nextNode = (graph.nodes as any)[res.state.nodeId] as StoryNode | undefined;
 
   if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
-    pendingAudioNodeRef.current = nextNode;
-  } else if (nextNode) {
-    runEffectsOnce(nextNode);
-  }
+  pendingAudioNodeRef.current = nextNode;
+} else if (nextNode) {
+  runVisualEffectsNow(nextNode);
+  if (audioUnlocked) runAudioEffectsOnce(nextNode);
+}
 
   setState(res.state);
 };
@@ -1497,21 +1549,41 @@ const skipConvo = () => {
   tapLockRef.current = true;
   window.setTimeout(() => (tapLockRef.current = false), 300);
 
+  clearEffectWait(); // ✅ 旧EFFECT待機が残ってSKIPを邪魔する事故を潰す
+
   playTapSE();
   void unlockAudio();
 
   const resAny = advance(graph, state, { type: "SKIP_CONVO" } as any) as any;
   const rawNextState = (resAny?.state ?? state) as StoryState;
 
-  // ✅ ここが本丸：GOTO/EFFECTなどを踏んで「表示できるノード」まで進める
-  const stepped = stepUntilRenderable(graph, rawNextState, runEffectsNow);
+  // ✅ まず renderable まで踏む（GOTO等）
+  let stepped = stepUntilRenderable(graph, rawNextState, runVisualEffectsNow);
 
+  // ✅ 本丸：SKIP時は EFFECT を「待たずに」踏み抜く
+  //   - WAIT/FADE/GLITCH等で足止めしない
+  for (let i = 0; i < 40; i++) {
+    const n = (graph.nodes as any)[stepped.nodeId] as StoryNode | undefined;
+    if (!n) break;
+    if (n.kind !== "EFFECT") break;
+
+    // 見た目だけは即時反映（任意：ここはあなたの好みでOK）
+    runVisualEffectsNow(n);
+
+    // 音は「unlock済みなら」その場で1回だけ
+    if (audioUnlocked) runAudioEffectsOnce(n, stepped.nodeId);
+    else if (hasAnyAudioEffect(n)) pendingAudioNodeRef.current = n;
+
+    const r = advance(graph, stepped, { type: "NEXT" } as any) as any;
+    stepped = stepUntilRenderable(graph, (r?.state ?? stepped) as StoryState, runVisualEffectsNow);
+  }
+
+  // 最終到達ノードに対して、入場効果を適用
   const nextNode = (graph.nodes as any)[stepped.nodeId] as StoryNode | undefined;
-
-  if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
-    pendingAudioNodeRef.current = nextNode;
-  } else if (nextNode) {
-    runEffectsOnce(nextNode);
+  if (nextNode) {
+    runVisualEffectsNow(nextNode);
+    if (audioUnlocked) runAudioEffectsOnce(nextNode, stepped.nodeId);
+    else if (hasAnyAudioEffect(nextNode)) pendingAudioNodeRef.current = nextNode;
   }
 
   setState(stepped);
@@ -1603,7 +1675,7 @@ useEffect(() => {
   //    ※App 側が DECKBUILD 中は mode !== STORY なので battle は開始されない
   setState(prev => {
     const res = advance(graph, prev, { type: "NEXT" } as any);
-    return stepUntilRenderable(graph, res.state, runEffectsNow);
+    return stepUntilRenderable(graph, res.state, runVisualEffectsNow);
   });
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [currentNode?.id, active]);
@@ -1612,17 +1684,16 @@ useEffect(() => {
   if (!currentNode) return;
   if (!active) return;
 
+  // 1) 視覚系は常に
   applyTextFade(pickEffects(currentNode));
 
-  // ✅ 既にこのノードは「先に鳴らした」ならスキップ
-  if (effectsRanForNodeIdRef.current === currentNode.id) return;
-
+  // 2) 音系はunlock後にだけ
   if (!audioUnlocked) {
     if (hasAnyAudioEffect(currentNode)) pendingAudioNodeRef.current = currentNode;
     return;
   }
 
-  runEffectsOnce(currentNode);
+  runAudioEffectsOnce(currentNode, state.nodeId);
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [currentNode?.id, audioUnlocked, active]);
 
@@ -1677,15 +1748,16 @@ if (currentNode.kind === "EFFECT") {
   }
 
   // ✅ 通常のEFFECT処理
+// 見た目は即時（安全）
+runVisualEffectsNow(currentNode);
+// 音はunlock後だけ
 if (!audioUnlocked && hasAnyAudioEffect(currentNode)) {
-  // 音はユーザー操作（unlock）後に鳴らす
-  pendingAudioNodeRef.current = currentNode;
-  // ✅ 「実行済み」にはしない（ここが本丸）
-  effectsRanForNodeIdRef.current = null;
-} else {
-  runEffectsOnce(currentNode);
-}
-
+   pendingAudioNodeRef.current = currentNode;
+  effectsRanForNodeIdRef.current = null; // 復帰時に1回鳴らすため
+ } else {
+   runAudioEffectsOnce(currentNode);
+ }
+ 
 // ※ 見た目系（FADE/GLITCH/TWIST/BLINK）は今まで通り動かしたいなら、
 // runEffectsOnce を呼ぶ前に applyTextFade や setGlitchOn 等は別途実行してOK。
 // 今のあなたの構造だと、見た目系は runEffectsOnce に入っているので、
@@ -1718,7 +1790,7 @@ if (!audioUnlocked && hasAnyAudioEffect(currentNode)) {
   setState(prev => {
     const res = advance(graph, prev, { type: "NEXT" } as any);
     // ✅ GOTO/EFFECTなどを踏んで「表示できるノード」まで進める
-    return stepUntilRenderable(graph, res.state, runEffectsNow);
+    return stepUntilRenderable(graph, res.state, runVisualEffectsNow);
   });
 }, waitMs);
 
@@ -1730,7 +1802,7 @@ if (!audioUnlocked && hasAnyAudioEffect(currentNode)) {
 if (
   currentNode.kind === "GOTO"
 ) {
-  setState((prev) => stepUntilRenderable(graph, prev, runEffectsNow));
+  setState((prev) => stepUntilRenderable(graph, prev, runVisualEffectsNow));
 }
 
   return () => clearEffectWait();
@@ -1853,7 +1925,7 @@ useEffect(() => {
     if (!didWin) {
       clearLog();
       lastLoggedNodeIdRef.current = null;
-      setState(stepUntilRenderable(graph, afterState, runEffectsNow));
+      setState(stepUntilRenderable(graph, afterState, runVisualEffectsNow));
       return;
     }
 
@@ -1877,7 +1949,7 @@ if (targetNodeId) {
 
     clearLog();
     lastLoggedNodeIdRef.current = null;
-    setState(stepUntilRenderable(graph, afterState, runEffectsNow));
+    setState(stepUntilRenderable(graph, afterState, runVisualEffectsNow));
   });
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2034,7 +2106,7 @@ if (currentNode.kind === "CHOICE") {
               // ★同一週内の通常分岐：GOTO/EFFECTも含めて「表示できるノード」まで踏む
               try {
                 const next = applyChoice(graph, state, currentNode.id, idx);
-                const stepped = stepUntilRenderable(graph, next, runEffectsNow);
+                const stepped = stepUntilRenderable(graph, next, runVisualEffectsNow);
 
                 setState(stepped);
 
@@ -2264,7 +2336,7 @@ if (currentNode.kind === "LINE") {
 
     // ✅ ここがポイント：Tap SEをStoryTextBox側からは鳴らさない
     // （goNext/skipConvo側だけで鳴らして統一する）
-    onTapSE={() => {}}
+    onTapSE={playTapSE}
 
     typeMs={40}
     revealSignal={revealSignal}
