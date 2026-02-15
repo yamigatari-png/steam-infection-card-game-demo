@@ -390,9 +390,6 @@ const handleStagePointerDown = (e: any) => {
   // ✅ ここで UI / data-stop-tap を確実に除外
   if (shouldIgnoreTap(e)) return;
 
-  // ✅ここでだけ default を止める（click合成を抑えて二重発火も防ぐ）
-  if ((e as any).cancelable) (e as any).preventDefault?.();
-
   const now = Date.now();
   if (now - lastTapRef.current < 250) return;
   lastTapRef.current = now;
@@ -2488,6 +2485,45 @@ if (currentNode.kind === "LINE") {
       blinkLeft={blinkLeft}
       blinkRight={blinkRight}
     >
+            {/* =========================
+          Ctrl+F: AUDIO_UNLOCK_GATE_UI
+          ========================= */}
+      {showAudioGate && !audioUnlocked && (
+        <div
+          data-stop-tap="1"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            // ✅ iOSのuser gestureを殺さないため、ここでは preventDefault しない
+            void doUnlockFromUserGesture();
+          }}
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 9999999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,0,0,0.55)",
+          }}
+        >
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              void doUnlockFromUserGesture();
+            }}
+            style={{
+              fontSize: 34,
+              fontWeight: 900,
+              padding: "18px 28px",
+              borderRadius: 18,
+              cursor: "pointer",
+            }}
+          >
+            【音を有効化】
+          </button>
+        </div>
+      )}
+
       {/* ★ログパネル（画面上） */}
       {logOpen && (
         <div
