@@ -1474,6 +1474,27 @@ useEffect(() => {
 }, [currentNode?.id]);
 
 // =========================
+// Ctrl+F: FIRE_AUDIO_IN_GESTURE
+// iOS対策：タップ（gesture）中に次ノードの音を先に鳴らす
+// =========================
+const fireAudioInGesture = (node?: StoryNode) => {
+  if (!node) return;
+  if (!hasAnyAudioEffect(node)) return;
+
+  // すでに解錠済みなら、その場で鳴らす
+  if (audioUnlocked && !unlockPromiseRef.current) {
+    effectsRanForNodeIdRef.current = null;
+    runAudioEffectsNow(node);
+    return;
+  }
+
+  // 未解錠なら「次に鳴らす」だけ（gesture外再生は諦めてOK）
+  pendingAudioNodeRef.current = node;
+  effectsRanForNodeIdRef.current = null;
+  void unlockAudio();
+};
+
+// =========================
 // Ctrl+F: GO_NEXT_AUDIO_SAFE
 // =========================
 const goNext = () => {
@@ -1508,17 +1529,18 @@ const goNext = () => {
     setScreenFade(0);
     requestAnimationFrame(() => setScreenFade(1));
 
-    window.setTimeout(() => {
+        // ✅ iOS対策：次ノードを先読みして gesture中に音だけ先に鳴らす
+    try {
+      const peek = advance(graph, state, { type: "NEXT" } as any);
+      const peekNode = (graph.nodes as any)[peek.state.nodeId] as StoryNode | undefined;
+      fireAudioInGesture(peekNode);
+    } catch {}
+
+        window.setTimeout(() => {
       const res = advance(graph, state, { type: "NEXT" } as any);
       const nextNode = (graph.nodes as any)[res.state.nodeId] as StoryNode | undefined;
 
-      // ✅ unlocked前なら保留、unlocked後なら実行（設計維持）
-      if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
-  pendingAudioNodeRef.current = nextNode;
-} else if (nextNode) {
-  runVisualEffectsNow(nextNode);
-  if (audioUnlocked) runAudioEffectsOnce(nextNode);
-}
+      if (nextNode) runVisualEffectsNow(nextNode);
 
       setState(res.state);
     }, ms);
@@ -1526,17 +1548,17 @@ const goNext = () => {
     return;
   }
 
-  // ✅ 通常：進行を先に確定
+     // ✅ 通常：次ノードへ進める
   const res = advance(graph, state, { type: "NEXT" } as any);
   const nextNode = (graph.nodes as any)[res.state.nodeId] as StoryNode | undefined;
 
-  if (!audioUnlocked && nextNode && hasAnyAudioEffect(nextNode)) {
-  pendingAudioNodeRef.current = nextNode;
-} else if (nextNode) {
-  runVisualEffectsNow(nextNode);
-  if (audioUnlocked) runAudioEffectsOnce(nextNode);
-}
+  // 見た目は今まで通り
+  if (nextNode) runVisualEffectsNow(nextNode);
 
+  // ✅ 重要：音は gesture中に先に鳴らす（iOS対策）
+  fireAudioInGesture(nextNode);
+
+  // 状態は最後に確定
   setState(res.state);
 };
 
@@ -2108,7 +2130,10 @@ if (currentNode.kind === "CHOICE") {
                 const next = applyChoice(graph, state, currentNode.id, idx);
                 const stepped = stepUntilRenderable(graph, next, runVisualEffectsNow);
 
-                setState(stepped);
+const nextNode = (graph.nodes as any)[stepped.nodeId] as StoryNode | undefined;
+fireAudioInGesture(nextNode);
+
+setState(stepped);
 
                 // 必要なら保存（CHOICE後に復帰しても同じ選択画面に戻らない）
                 try {
