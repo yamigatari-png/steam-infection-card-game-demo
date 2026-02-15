@@ -21,6 +21,9 @@ import { SPEAKER_LABEL } from "./storyCast";
 // ✅ BGMはStoryPlayerを跨いで同じ実体を使う（最重要）
 const GLOBAL_BGM_REF: { current: HTMLAudioElement | null } = { current: null };
 
+// ★ Ctrl+F: BUILD_STAMP
+const BUILD_STAMP = "2026-02-15_storyplayer_001"; // ←あなたが毎回手で変える印
+
 function setAudioDebug(msg: any) {
   try {
     (window as any).__STORY_AUDIO_DEBUG__ =
@@ -1208,6 +1211,53 @@ const doUnlockFromUserGesture = async () => {
   if (ok) setShowAudioGate(false);
 };
 
+// =========================
+// Ctrl+F: AUDIO_GATE_OVERLAY_COMPONENT
+// LINEでも必ず出す（iOS確実unlock）
+// =========================
+const AudioGateOverlay = () => {
+  if (!showAudioGate || audioUnlocked) return null;
+
+  return (
+    <div
+      data-stop-tap="1"
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        void doUnlockFromUserGesture();
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        void doUnlockFromUserGesture();
+      }}
+      style={{
+        position: "absolute",
+        inset: 0,
+        zIndex: 9999999,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "rgba(0,0,0,0.55)",
+      }}
+    >
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          void doUnlockFromUserGesture();
+        }}
+        style={{
+          fontSize: 34,
+          fontWeight: 900,
+          padding: "18px 28px",
+          borderRadius: 18,
+          cursor: "pointer",
+        }}
+      >
+        【音を有効化】
+      </button>
+    </div>
+  );
+};
+
   // =========================
 // Ctrl+F: DEBUG_BOOT_BEACON
 // 起動直後から "no debug" を消す（生存信号）
@@ -1215,6 +1265,7 @@ const doUnlockFromUserGesture = async () => {
 useEffect(() => {
   setAudioDebug({
     kind: "DEBUG_BOOT",
+    stamp: BUILD_STAMP, 
     storyId: props.storyId,
     loopCount: props.loopCount,
     active,
@@ -1532,6 +1583,7 @@ useEffect(() => {
   if (!currentNode) return;
   setAudioNodeDebug({
     kind: "NODE",
+    stamp: BUILD_STAMP,
     storyId: props.storyId,
     nodeId: (currentNode as any).id ?? state.nodeId,
     nodeKind: (currentNode as any).kind,
@@ -2272,43 +2324,7 @@ if (currentNode.kind === "CHOICE") {
       onTap={undefined} // ★CHOICE中は画面タップで進めない
     >
 
-      {/* =========================
-          Ctrl+F: AUDIO_UNLOCK_GATE_UI
-          ========================= */}
-      {showAudioGate && !audioUnlocked && (
-        <div
-          data-stop-tap="1"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            void doUnlockFromUserGesture();
-          }}
-          style={{
-            position: "absolute",
-            inset: 0,
-            zIndex: 9999999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(0,0,0,0.55)",
-          }}
-        >
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              void doUnlockFromUserGesture();
-            }}
-            style={{
-              fontSize: 34,
-              fontWeight: 900,
-              padding: "18px 28px",
-              borderRadius: 18,
-              cursor: "pointer",
-            }}
-          >
-            【音を有効化】
-          </button>
-        </div>
-      )}
+            <AudioGateOverlay />
 
       {/* ★プロンプト（nextボタンを出さないため StoryTextBox を使わない） */}
       <div
@@ -2444,43 +2460,7 @@ if (currentNode.kind === "EFFECT") {
       blinkRight={blinkRight}
       onTap={undefined}
     >
-            {/* =========================
-          Ctrl+F: AUDIO_UNLOCK_GATE_UI
-          ========================= */}
-      {showAudioGate && !audioUnlocked && (
-        <div
-          data-stop-tap="1"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            void doUnlockFromUserGesture();
-          }}
-          style={{
-            position: "absolute",
-            inset: 0,
-            zIndex: 9999999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(0,0,0,0.55)",
-          }}
-        >
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              void doUnlockFromUserGesture();
-            }}
-            style={{
-              fontSize: 34,
-              fontWeight: 900,
-              padding: "18px 28px",
-              borderRadius: 18,
-              cursor: "pointer",
-            }}
-          >
-            【音を有効化】
-          </button>
-        </div>
-      )}
+      <AudioGateOverlay />
 
       {null}
     </StoryStage>
