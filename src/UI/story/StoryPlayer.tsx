@@ -21,6 +21,15 @@ import { SPEAKER_LABEL } from "./storyCast";
 // ✅ BGMはStoryPlayerを跨いで同じ実体を使う（最重要）
 const GLOBAL_BGM_REF: { current: HTMLAudioElement | null } = { current: null };
 
+function setAudioDebug(msg: any) {
+  try {
+    (window as any).__STORY_AUDIO_DEBUG__ =
+      typeof msg === "string" ? msg : JSON.stringify(msg, null, 2);
+  } catch {
+    (window as any).__STORY_AUDIO_DEBUG__ = String(msg);
+  }
+}
+
 function withBaseUrl(p: string): string {
   const s = String(p ?? "").trim();
   if (!s) return s;
@@ -54,6 +63,28 @@ function getGlobalBgm(): HTMLAudioElement {
     a.style.left = "-9999px";
     a.style.top = "-9999px";
     document.body.appendChild(a);
+
+        // ★BGMデバッグイベント（1回だけ）
+    a.addEventListener("error", () => {
+      const err = (a as any).error;
+      setAudioDebug({
+        kind: "BGM_EVENT_error",
+        src: a.src,
+        code: err?.code,
+        message: err?.message,
+        networkState: a.networkState,
+        readyState: a.readyState,
+      });
+    });
+
+    a.addEventListener("stalled", () => {
+      setAudioDebug({ kind: "BGM_EVENT_stalled", src: a.src, readyState: a.readyState });
+    });
+
+    a.addEventListener("canplay", () => {
+      setAudioDebug({ kind: "BGM_EVENT_canplay", src: a.src, readyState: a.readyState });
+    });
+
     GLOBAL_BGM_REF.current = a;
   }
   return GLOBAL_BGM_REF.current;
@@ -714,6 +745,15 @@ function playSeFast(key: string, vol = 0.8) {
   a.volume = vol;
 
   a.play().catch((err) => {
+
+    setAudioDebug({
+      kind: "PLAY_SE_FAIL",
+      key,
+      src,
+      name: err?.name,
+      message: err?.message,
+    });
+    
     console.warn("[SE] play failed:", key, err?.name, err?.message, err);
   });
 }
@@ -889,9 +929,30 @@ if (unlockPromiseRef.current) {
         a.volume = 0.6;
         try { a.load(); } catch {}
 
+                setAudioDebug({
+          kind: "PLAY_BGM_TRY",
+          key,
+          src,
+          audioUnlocked,
+          hidden: document.hidden,
+          vis: document.visibilityState,
+        });
+
         a.play().then(() => {
   console.log("[BGM] started", { key, src, readyState: a.readyState });
 }).catch((err: any) => {
+  
+  setAudioDebug({
+            kind: "PLAY_BGM_FAIL",
+            key,
+            src,
+            name: err?.name,
+            message: err?.message,
+            paused: a.paused,
+            readyState: a.readyState,
+            networkState: a.networkState,
+          });
+
   console.warn("[BGM] play failed", {
     key, src,
     name: err?.name,
@@ -1256,6 +1317,9 @@ const unlockAudio = async () => {
       ensureInline(a);
       a.volume = 0;
       await a.play();
+
+            setAudioDebug({ kind: "UNLOCK_OK" });
+
       a.pause();
 
       setAudioUnlocked(true);
@@ -1271,6 +1335,9 @@ const unlockAudio = async () => {
       return true;
     } catch (e: any) {
       console.warn("[Audio] unlock failed:", e?.name, e?.message, e);
+
+            setAudioDebug({ kind: "UNLOCK_FAIL", name: e?.name, message: e?.message });
+
       return false;
     } finally {
       // ✅ 次のunlockを許可
