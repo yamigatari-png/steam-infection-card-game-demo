@@ -21,30 +21,6 @@ import { SPEAKER_LABEL } from "./storyCast";
 // ✅ BGMはStoryPlayerを跨いで同じ実体を使う（最重要）
 const GLOBAL_BGM_REF: { current: HTMLAudioElement | null } = { current: null };
 
-// ★ Ctrl+F: BUILD_STAMP
-const BUILD_STAMP = "2026-02-15_storyplayer_001"; // ←あなたが毎回手で変える印
-
-function setAudioDebug(msg: any) {
-  try {
-    (window as any).__STORY_AUDIO_DEBUG__ =
-      typeof msg === "string" ? msg : JSON.stringify(msg, null, 2);
-  } catch {
-    (window as any).__STORY_AUDIO_DEBUG__ = String(msg);
-  }
-}
-
-// =========================
-// Ctrl+F: AUDIO_NODE_DEBUG_HELPER
-// 音イベントログ(__STORY_AUDIO_DEBUG__)とノード状態(__STORY_AUDIO_NODE__)を分離
-// =========================
-function setAudioNodeDebug(obj: any) {
-  try {
-    (window as any).__STORY_AUDIO_NODE__ = JSON.stringify(obj, null, 2);
-  } catch {
-    (window as any).__STORY_AUDIO_NODE__ = String(obj);
-  }
-}
-
 function withBaseUrl(p: string): string {
   const s = String(p ?? "").trim();
   if (!s) return s;
@@ -78,28 +54,6 @@ function getGlobalBgm(): HTMLAudioElement {
     a.style.left = "-9999px";
     a.style.top = "-9999px";
     document.body.appendChild(a);
-
-        // ★BGMデバッグイベント（1回だけ）
-    a.addEventListener("error", () => {
-      const err = (a as any).error;
-      setAudioDebug({
-        kind: "BGM_EVENT_error",
-        src: a.src,
-        code: err?.code,
-        message: err?.message,
-        networkState: a.networkState,
-        readyState: a.readyState,
-      });
-    });
-
-    a.addEventListener("stalled", () => {
-      setAudioDebug({ kind: "BGM_EVENT_stalled", src: a.src, readyState: a.readyState });
-    });
-
-    a.addEventListener("canplay", () => {
-      setAudioDebug({ kind: "BGM_EVENT_canplay", src: a.src, readyState: a.readyState });
-    });
-
     GLOBAL_BGM_REF.current = a;
   }
   return GLOBAL_BGM_REF.current;
@@ -589,30 +543,6 @@ return (
 
     {/* 前景（ログ等） */}
     <div style={{ position: "absolute", inset: 0, zIndex: 10 }}>
-
-      {/* ★DEBUG HUD（常設・一時） */}
-<div
-  style={{
-    position: "absolute",
-    left: 12,
-    top: 12,
-    zIndex: 1000000,
-    padding: "8px 10px",
-    borderRadius: 10,
-    background: "rgba(0,0,0,0.70)",
-    color: "#0f0",
-    fontSize: 18,
-    fontWeight: 900,
-    pointerEvents: "none",
-    whiteSpace: "pre-wrap",
-  }}
->
-    {String((window as any).__STORY_AUDIO_DEBUG__ ?? "no debug")}
-  {"\n"}
-  {String((window as any).__STORY_AUDIO_NODE__ ?? "")}
-
-</div>
-
       {props.children}
 
       {/* 黒オーバーレイ（画面全体のフェード） */}
@@ -677,7 +607,6 @@ export function StoryPlayer(props: {
   onJumpStory?: (to: "WEEK1" | "WEEK2", nodeId: string, opts?: StoryJumpOptions) => void;
 }) {
   const active = props.active !== false; 
-  const bgmRef = GLOBAL_BGM_REF;
 
     type StoryLogItem = {
     t: number;
@@ -760,15 +689,6 @@ function playSeFast(key: string, vol = 0.8) {
   a.volume = vol;
 
   a.play().catch((err) => {
-
-    setAudioDebug({
-      kind: "PLAY_SE_FAIL",
-      key,
-      src,
-      name: err?.name,
-      message: err?.message,
-    });
-
     console.warn("[SE] play failed:", key, err?.name, err?.message, err);
   });
 }
@@ -925,9 +845,9 @@ const runAudioEffectsNow = (node?: StoryNode) => {
     switch (ef.type) {
       case "PLAY_BGM": {
         // ✅ unlock中の競合を避ける（保険）
-if (unlockPromiseRef.current) {
+if (unlockingRef.current) {
   pendingAudioNodeRef.current = node;
-  return;
+  break; // ✅ runAudioEffectsNow 全体を止めない
 }
 
         const key = (ef as any).key;
@@ -944,30 +864,9 @@ if (unlockPromiseRef.current) {
         a.volume = 0.6;
         try { a.load(); } catch {}
 
-                setAudioDebug({
-          kind: "PLAY_BGM_TRY",
-          key,
-          src,
-          audioUnlocked,
-          hidden: document.hidden,
-          vis: document.visibilityState,
-        });
-
         a.play().then(() => {
-  console.log("[BGM] started", { key, src, readyState: a.readyState });
 }).catch((err: any) => {
   
-  setAudioDebug({
-            kind: "PLAY_BGM_FAIL",
-            key,
-            src,
-            name: err?.name,
-            message: err?.message,
-            paused: a.paused,
-            readyState: a.readyState,
-            networkState: a.networkState,
-          });
-
   console.warn("[BGM] play failed", {
     key, src,
     name: err?.name,
@@ -1260,23 +1159,6 @@ const AudioGateOverlay = () => {
   );
 };
 
-  // =========================
-// Ctrl+F: DEBUG_BOOT_BEACON
-// 起動直後から "no debug" を消す（生存信号）
-// =========================
-useEffect(() => {
-  setAudioDebug({
-    kind: "DEBUG_BOOT",
-    stamp: BUILD_STAMP, 
-    storyId: props.storyId,
-    loopCount: props.loopCount,
-    active,
-    ua: navigator.userAgent,
-    vis: document.visibilityState,
-  });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, []);
-
     const [logOpen, setLogOpen] = useState(false);
   const [storyLog, setStoryLog] = useState<StoryLogItem[]>(() => {
     try {
@@ -1461,35 +1343,36 @@ const unlockAudio = () => {
     }
 
     // 2) HTMLAudio 側も併用（これで通る環境もある）
-    const a = new Audio(
-      "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="
-    );
-    ensureInline(a);
-    a.volume = 0;
+const a = new Audio(
+  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="
+);
+ensureInline(a);
+a.volume = 0;
 
-    // ✅ await しない：gesture判定を壊す最大の原因になる
-    a.play().then(() => {
-      try { a.pause(); } catch {}
-    }).catch((e: any) => {
-      // ここが出るなら「まだgesture外」扱い or iOS制約
-      setAudioDebug({ kind: "UNLOCK_FAIL_HTMLAUDIO", name: e?.name, message: e?.message });
-    });
+// ✅ await しない：gesture判定を壊す最大の原因になる
+a.play()
+  .then(() => {
+    try { a.pause(); } catch {}
+  })
+  .catch(() => {
+    // gesture外 or iOS制約。握りつぶしてOK
+  });
 
-    // ✅ ここも await しない（同期でフラグを上げる）
-    setAudioUnlocked(true);
-    setAudioDebug({ kind: "UNLOCK_OK_SYNC" });
+// ✅ ここも await しない（同期でフラグを上げる）
+setAudioUnlocked(true);
 
-    // ✅ 保留してた音ノード or 現在ノードを1回だけ発火
-    const nodeToFire = pendingAudioNodeRef.current ?? currentNode;
-    if (nodeToFire) {
-      effectsRanForNodeIdRef.current = null;
-      runAudioEffectsOnce(nodeToFire, (nodeToFire as any)?.id ?? state.nodeId);
-    }
-    pendingAudioNodeRef.current = null;
+// ✅ 保留してた音ノード or 現在ノードを1回だけ発火
+const nodeToFire = pendingAudioNodeRef.current ?? currentNode;
+if (nodeToFire) {
+  effectsRanForNodeIdRef.current = null;
+  runAudioEffectsOnce(nodeToFire, (nodeToFire as any)?.id ?? state.nodeId);
+}
+pendingAudioNodeRef.current = null;
 
-    return true;
+return true;
+
   } catch (e: any) {
-    setAudioDebug({ kind: "UNLOCK_FAIL_THROW", name: e?.name, message: e?.message });
+    
     return false;
   } finally {
     // 少し待ってから解除（連打で暴走しない）
@@ -1609,48 +1492,7 @@ const resetToStart = () => {
     return graph.nodes[state.nodeId];
   }, [graph.nodes, state.nodeId]);
 
-  // =========================
-// Ctrl+F: AUDIO_NODE_DEBUG_WRITE
 // =========================
-useEffect(() => {
-  if (!currentNode) return;
-  setAudioNodeDebug({
-    kind: "NODE",
-    stamp: BUILD_STAMP,
-    storyId: props.storyId,
-    nodeId: (currentNode as any).id ?? state.nodeId,
-    nodeKind: (currentNode as any).kind,
-    audioUnlocked,
-    active,
-    pendingAudio: !!pendingAudioNodeRef.current,
-    ranKey: effectsRanForNodeIdRef.current,
-    vis: document.visibilityState,
-    hidden: document.hidden,
-  });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [currentNode?.id, currentNode?.kind, audioUnlocked, active]);
-
-  // =========================
-// Ctrl+F: DEBUG_ON_NODE_CHANGE
-// ノード遷移するたびに必ずHUDを更新（no debug撲滅）
-// =========================
-useEffect(() => {
-  setAudioDebug({
-    kind: "NODE",
-    storyId: props.storyId,
-    nodeId: currentNode?.id ?? state.nodeId,
-    nodeKind: currentNode?.kind,
-    audioUnlocked,
-    active,
-    pendingAudio: !!pendingAudioNodeRef.current,
-    ranKey: effectsRanForNodeIdRef.current,
-    vis: document.visibilityState,
-    hidden: document.hidden,
-  });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [currentNode?.id, currentNode?.kind, audioUnlocked, active]);
-
-  // =========================
 // ノード入場時：背景/立ち絵/中央FX/SE を先読みして遅延を減らす
 // =========================
 useEffect(() => {
