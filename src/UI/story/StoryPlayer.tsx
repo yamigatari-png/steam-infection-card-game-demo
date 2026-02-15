@@ -753,7 +753,7 @@ function playSeFast(key: string, vol = 0.8) {
       name: err?.name,
       message: err?.message,
     });
-    
+
     console.warn("[SE] play failed:", key, err?.name, err?.message, err);
   });
 }
@@ -1181,6 +1181,22 @@ useEffect(() => {
 
   const [audioUnlocked, setAudioUnlocked] = useState(false);
 
+  // =========================
+// Ctrl+F: DEBUG_BOOT_BEACON
+// 起動直後から "no debug" を消す（生存信号）
+// =========================
+useEffect(() => {
+  setAudioDebug({
+    kind: "DEBUG_BOOT",
+    storyId: props.storyId,
+    loopCount: props.loopCount,
+    active,
+    ua: navigator.userAgent,
+    vis: document.visibilityState,
+  });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
+
     const [logOpen, setLogOpen] = useState(false);
   const [storyLog, setStoryLog] = useState<StoryLogItem[]>(() => {
     try {
@@ -1457,6 +1473,26 @@ const resetToStart = () => {
   const currentNode: StoryNode | undefined = useMemo(() => {
     return graph.nodes[state.nodeId];
   }, [graph.nodes, state.nodeId]);
+
+  // =========================
+// Ctrl+F: DEBUG_ON_NODE_CHANGE
+// ノード遷移するたびに必ずHUDを更新（no debug撲滅）
+// =========================
+useEffect(() => {
+  setAudioDebug({
+    kind: "NODE",
+    storyId: props.storyId,
+    nodeId: currentNode?.id ?? state.nodeId,
+    nodeKind: currentNode?.kind,
+    audioUnlocked,
+    active,
+    pendingAudio: !!pendingAudioNodeRef.current,
+    ranKey: effectsRanForNodeIdRef.current,
+    vis: document.visibilityState,
+    hidden: document.hidden,
+  });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [currentNode?.id, currentNode?.kind, audioUnlocked, active]);
 
   // =========================
 // ノード入場時：背景/立ち絵/中央FX/SE を先読みして遅延を減らす
