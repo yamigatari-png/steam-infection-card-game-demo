@@ -1345,6 +1345,30 @@ if (ef.type === "FADE_OUT") {
 // ✅ unlockの多重起動を防ぐ
 const unlockPromiseRef = useRef<Promise<boolean> | null>(null);
 
+// =========================
+// Ctrl+F: GLOBAL_GESTURE_UNLOCK_HOOK
+// どこをタップしても（stopPropagationされても）iOS解錠を必ず拾う
+// =========================
+useEffect(() => {
+  const onAnyPointerDown = (e: any) => {
+    // 右クリック等は無視
+    if (e?.pointerType === "mouse" && e?.button != null && e.button !== 0) return;
+
+    // すでに解錠済みなら何もしない
+    if (audioUnlocked) return;
+
+    // ★重要：preventDefaultしない（user gestureを殺すので）
+    void unlockAudio();
+  };
+
+  // capture=true で stopPropagation を貫通
+  window.addEventListener("pointerdown", onAnyPointerDown, { capture: true, passive: true } as any);
+
+  return () => {
+    window.removeEventListener("pointerdown", onAnyPointerDown, { capture: true } as any);
+  };
+}, [audioUnlocked]); // unlockAudio は内部で ref を使って多重起動を防いでるのでこれでOK
+
 const unlockAudio = async () => {
   if (audioUnlocked) return true;
 
@@ -2256,7 +2280,6 @@ if (currentNode.kind === "CHOICE") {
           data-stop-tap="1"
           onPointerDown={(e) => {
             e.stopPropagation();
-            e.preventDefault();
             void doUnlockFromUserGesture();
           }}
           style={{
@@ -2429,7 +2452,6 @@ if (currentNode.kind === "EFFECT") {
           data-stop-tap="1"
           onPointerDown={(e) => {
             e.stopPropagation();
-            e.preventDefault();
             void doUnlockFromUserGesture();
           }}
           style={{
@@ -2485,45 +2507,6 @@ if (currentNode.kind === "LINE") {
       blinkLeft={blinkLeft}
       blinkRight={blinkRight}
     >
-            {/* =========================
-          Ctrl+F: AUDIO_UNLOCK_GATE_UI
-          ========================= */}
-      {showAudioGate && !audioUnlocked && (
-        <div
-          data-stop-tap="1"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            // ✅ iOSのuser gestureを殺さないため、ここでは preventDefault しない
-            void doUnlockFromUserGesture();
-          }}
-          style={{
-            position: "absolute",
-            inset: 0,
-            zIndex: 9999999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(0,0,0,0.55)",
-          }}
-        >
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              void doUnlockFromUserGesture();
-            }}
-            style={{
-              fontSize: 34,
-              fontWeight: 900,
-              padding: "18px 28px",
-              borderRadius: 18,
-              cursor: "pointer",
-            }}
-          >
-            【音を有効化】
-          </button>
-        </div>
-      )}
-
       {/* ★ログパネル（画面上） */}
       {logOpen && (
         <div
