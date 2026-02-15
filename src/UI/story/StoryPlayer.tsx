@@ -1223,11 +1223,13 @@ const AudioGateOverlay = () => {
       data-stop-tap="1"
       onPointerDown={(e) => {
         e.stopPropagation();
-        void doUnlockFromUserGesture();
+        unlockAudio();          // ✅ awaitしない
+        setShowAudioGate(false); // 表示は即消し
       }}
       onClick={(e) => {
         e.stopPropagation();
-        void doUnlockFromUserGesture();
+        unlockAudio();
+        setShowAudioGate(false);
       }}
       style={{
         position: "absolute",
@@ -1401,69 +1403,100 @@ const unlockPromiseRef = useRef<Promise<boolean> | null>(null);
 // どこをタップしても（stopPropagationされても）iOS解錠を必ず拾う
 // =========================
 useEffect(() => {
-  const onAnyPointerDown = (e: any) => {
-    // 右クリック等は無視
+  const onAnyDown = (e: any) => {
     if (e?.pointerType === "mouse" && e?.button != null && e.button !== 0) return;
-
-    // すでに解錠済みなら何もしない
     if (audioUnlocked) return;
 
-    // ★重要：preventDefaultしない（user gestureを殺すので）
-    void unlockAudio();
+    // preventDefault しない（gesture殺す）
+    unlockAudio(); // ✅ 同期で叩く（awaitしない）
   };
 
-  // capture=true で stopPropagation を貫通
-  window.addEventListener("pointerdown", onAnyPointerDown, { capture: true, passive: true } as any);
+  // ✅ iOSは pointerdown が怪しい環境があるので touchstart も併用
+  window.addEventListener("pointerdown", onAnyDown, { capture: true, passive: false } as any);
+  window.addEventListener("touchstart", onAnyDown, { capture: true, passive: false } as any);
 
   return () => {
-    window.removeEventListener("pointerdown", onAnyPointerDown, { capture: true } as any);
+    window.removeEventListener("pointerdown", onAnyDown, { capture: true } as any);
+    window.removeEventListener("touchstart", onAnyDown, { capture: true } as any);
   };
-}, [audioUnlocked]); // unlockAudio は内部で ref を使って多重起動を防いでるのでこれでOK
+}, [audioUnlocked]);
 
-const unlockAudio = async () => {
+// ✅ unlockの多重起動を防ぐ（Promise依存をやめる）
+const unlockingRef = useRef(false);
+
+// ✅ AudioContext を併用（iOSでHTMLAudioだけだと死ぬ環境がある）
+const audioCtxRef = useRef<AudioContext | null>(null);
+
+function ensureAudioContext(): AudioContext | null {
+  try {
+    const Ctx = (window.AudioContext || (window as any).webkitAudioContext) as typeof AudioContext | undefined;
+    if (!Ctx) return null;
+    if (!audioCtxRef.current) audioCtxRef.current = new Ctx();
+    return audioCtxRef.current;
+  } catch {
+    return null;
+  }
+}
+
+const unlockAudio = () => {
   if (audioUnlocked) return true;
+  if (unlockingRef.current) return false;
 
-  // ✅ すでにunlock処理が走っているならそれに相乗り
-  if (unlockPromiseRef.current) return unlockPromiseRef.current;
+  unlockingRef.current = true;
 
-  unlockPromiseRef.current = (async () => {
-    try {
-      // 1) 無音の短音で解錠（これだけで十分）
-      const a = new Audio(
-        "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="
-      );
-      ensureInline(a);
-      a.volume = 0;
-      await a.play();
-
-            setAudioDebug({ kind: "UNLOCK_OK" });
-
-      a.pause();
-
-      setAudioUnlocked(true);
-
-      // ✅ 保留してた音ノード or 現在ノードを1回だけ発火
-      const nodeToFire = pendingAudioNodeRef.current ?? currentNode;
-      if (nodeToFire) {
-        effectsRanForNodeIdRef.current = null;
-        runAudioEffectsOnce(nodeToFire, (nodeToFire as any)?.id ?? state.nodeId);
-      }
-      pendingAudioNodeRef.current = null;
-
-      return true;
-    } catch (e: any) {
-      console.warn("[Audio] unlock failed:", e?.name, e?.message, e);
-
-            setAudioDebug({ kind: "UNLOCK_FAIL", name: e?.name, message: e?.message });
-
-      return false;
-    } finally {
-      // ✅ 次のunlockを許可
-      unlockPromiseRef.current = null;
+  try {
+    // 1) WebAudio 側の解錠（最重要）
+    const ctx = ensureAudioContext();
+    if (ctx && ctx.state !== "running") {
+      // resume を gesture 内で叩く
+      ctx.resume().catch(() => {});
+      // 無音のバッファを1発鳴らす（環境によって resume だけだと足りない）
+      try {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch {}
     }
-  })();
 
-  return unlockPromiseRef.current;
+    // 2) HTMLAudio 側も併用（これで通る環境もある）
+    const a = new Audio(
+      "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="
+    );
+    ensureInline(a);
+    a.volume = 0;
+
+    // ✅ await しない：gesture判定を壊す最大の原因になる
+    a.play().then(() => {
+      try { a.pause(); } catch {}
+    }).catch((e: any) => {
+      // ここが出るなら「まだgesture外」扱い or iOS制約
+      setAudioDebug({ kind: "UNLOCK_FAIL_HTMLAUDIO", name: e?.name, message: e?.message });
+    });
+
+    // ✅ ここも await しない（同期でフラグを上げる）
+    setAudioUnlocked(true);
+    setAudioDebug({ kind: "UNLOCK_OK_SYNC" });
+
+    // ✅ 保留してた音ノード or 現在ノードを1回だけ発火
+    const nodeToFire = pendingAudioNodeRef.current ?? currentNode;
+    if (nodeToFire) {
+      effectsRanForNodeIdRef.current = null;
+      runAudioEffectsOnce(nodeToFire, (nodeToFire as any)?.id ?? state.nodeId);
+    }
+    pendingAudioNodeRef.current = null;
+
+    return true;
+  } catch (e: any) {
+    setAudioDebug({ kind: "UNLOCK_FAIL_THROW", name: e?.name, message: e?.message });
+    return false;
+  } finally {
+    // 少し待ってから解除（連打で暴走しない）
+    window.setTimeout(() => {
+      unlockingRef.current = false;
+    }, 250);
+  }
 };
 
   const [state, setState] = useState<StoryState>(() => {
@@ -2487,6 +2520,9 @@ if (currentNode.kind === "LINE") {
       blinkLeft={blinkLeft}
       blinkRight={blinkRight}
     >
+      
+            <AudioGateOverlay />
+
       {/* ★ログパネル（画面上） */}
       {logOpen && (
         <div
