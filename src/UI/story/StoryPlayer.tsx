@@ -21,6 +21,19 @@ import { SPEAKER_LABEL } from "./storyCast";
 // ✅ BGMはStoryPlayerを跨いで同じ実体を使う（最重要）
 const GLOBAL_BGM_REF: { current: HTMLAudioElement | null } = { current: null };
 
+function withBaseUrl(p: string): string {
+  const s = String(p ?? "").trim();
+  if (!s) return s;
+
+  // すでに絶対URLならそのまま
+  if (/^https?:\/\//i.test(s) || s.startsWith("data:") || s.startsWith("blob:")) return s;
+
+  // Viteの base を考慮して絶対URL化
+  const base = (import.meta as any)?.env?.BASE_URL ?? "/";
+  const u = new URL(s.replace(/^\//, ""), new URL(base, window.location.origin));
+  return u.toString();
+}
+
 function ensureInline(a: HTMLAudioElement) {
   try {
     a.setAttribute("playsinline", "");
@@ -533,6 +546,27 @@ return (
 
     {/* 前景（ログ等） */}
     <div style={{ position: "absolute", inset: 0, zIndex: 10 }}>
+
+      {/* ★DEBUG HUD（常設・一時） */}
+<div
+  style={{
+    position: "absolute",
+    left: 12,
+    top: 12,
+    zIndex: 1000000,
+    padding: "8px 10px",
+    borderRadius: 10,
+    background: "rgba(0,0,0,0.70)",
+    color: "#0f0",
+    fontSize: 18,
+    fontWeight: 900,
+    pointerEvents: "none",
+    whiteSpace: "pre-wrap",
+  }}
+>
+  {String((window as any).__STORY_AUDIO_DEBUG__ ?? "no debug")}
+</div>
+
       {props.children}
 
       {/* 黒オーバーレイ（画面全体のフェード） */}
@@ -634,7 +668,7 @@ export function StoryPlayer(props: {
 const sePoolRef = useRef<Record<string, HTMLAudioElement[]>>({});
 
 function warmSe(key: string) {
-  const src = SE_MAP[key];
+  const src = withBaseUrl(SE_MAP[key]);
   if (!src) return;
 
   const pool = sePoolRef.current;
@@ -661,7 +695,7 @@ function playSeFast(key: string, vol = 0.8) {
   // iOSで裏の間にplay要求が溜まる事故を防ぐ
   if (document.hidden || document.visibilityState !== "visible") return;
 
-  const src = SE_MAP[key];
+  const src = withBaseUrl(SE_MAP[key]);
   if (!src) return;
 
   warmSe(key);
@@ -842,7 +876,7 @@ if (unlockPromiseRef.current) {
 }
 
         const key = (ef as any).key;
-        const src = (BGM_MAP as any)?.[key];
+        const src = withBaseUrl((BGM_MAP as any)?.[key]);
         if (!src) { console.warn("[BGM] unknown key:", key); break; }
 
         const a = getGlobalBgm();
@@ -2063,31 +2097,6 @@ if (currentNode.kind === "CHOICE") {
       blinkRight={blinkRight}
       onTap={undefined} // ★CHOICE中は画面タップで進めない
     >
-
-{/* ★音デバッグ（スマホ用：一時） */}
-<div
-  style={{
-    position: "absolute",
-    left: 12,
-    bottom: 140, // テキスト箱とかぶらない位置に
-    zIndex: 9999,
-    padding: "8px 10px",
-    borderRadius: 10,
-    background: "rgba(0,0,0,0.65)",
-    color: "#0f0",
-    fontSize: 18,
-    fontWeight: 800,
-    pointerEvents: "none",
-    whiteSpace: "pre-wrap",
-  }}
->
-  {`audioUnlocked=${audioUnlocked ? "YES" : "NO"}
-pendingAudio=${pendingAudioNodeRef.current ? "YES" : "NO"}
-node=${String(currentNode?.id ?? "")}
-effects=${pickEffects(currentNode).map(e=>e.type).join(",")}
-bgm=${GLOBAL_BGM_REF.current ? (GLOBAL_BGM_REF.current.paused ? "paused" : "playing") : "none"}`}
-</div>
-
 
       {/* ★プロンプト（nextボタンを出さないため StoryTextBox を使わない） */}
       <div
