@@ -832,40 +832,45 @@ const mainAreaStyle: React.CSSProperties = {
         }}
       >
         {/* 画像（ここが最大領域） */}
-        <div
-          style={{
-            flex: "1 1 80%",
-            minHeight: 0,
-            borderRadius: 12,
-            overflow: "hidden",
-            border: "1px solid #2a2a2a",
-            background: "#0b0b0b",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {previewImg ? (
-            <img
-              src={previewImg}
-              alt={previewCard?.name ?? previewId}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "contain", // ★見切れゼロ
-                display: "block",
-              }}
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
-              }}
-            />
-          ) : (
-            <div style={{ opacity: 0.6 }}>NO IMAGE</div>
-          )}
-        </div>
+<div
+  style={{
+    // ✅ スマホは画像が残りを全部取る。%指定っぽいflexはやめる
+    flex: "1 1 auto",
+    minHeight: 0,
+
+    borderRadius: isNarrow ? 10 : 12,
+    overflow: "hidden",
+    border: "1px solid #2a2a2a",
+    background: "#0b0b0b",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  }}
+>
+  {previewImg ? (
+    <img
+      src={previewImg}
+      alt={previewCard?.name ?? previewId}
+      style={{
+        // ✅ 画像そのものも「画面内で最大」へ寄せる
+        width: "100%",
+        height: "100%",
+        maxWidth: "100%",
+        maxHeight: "100%",
+        objectFit: "contain",
+        display: "block",
+      }}
+      onError={(e) => {
+        (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
+      }}
+    />
+  ) : (
+    <div style={{ opacity: 0.6 }}>NO IMAGE</div>
+  )}
+</div>
 
         {/* 下部：情報 + ボタン（画像を押し上げない固定ブロック） */}
-        <div style={{ flex: "0 0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ flex: "0 0 auto", flexShrink: 0, display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ fontSize: 18, opacity: 0.9 }}>
             デッキ <b>{previewInDeck}</b> / 上限 <b>{previewLimit}</b>
           </div>

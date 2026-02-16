@@ -8609,6 +8609,7 @@ return (
     style={btnStyle}
     onClick={(e) => {
       e.stopPropagation();
+      unlockAudioByUserGesture();
       playUiTap(seVolume);
       continueWeek(continueTarget);
     }}
@@ -8672,6 +8673,7 @@ return (
                   style={btnStyle}
                   onClick={(e) => {
                     e.stopPropagation();
+                    unlockAudioByUserGesture();
                     playUiTap(seVolume);
                     setMode("KARTEKO");
                   }}

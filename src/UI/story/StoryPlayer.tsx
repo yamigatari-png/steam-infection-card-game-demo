@@ -34,6 +34,7 @@ declare global {
 // ✅ lastBgmKey も StoryPlayer を跨いで保持（Hook禁止なので plain ref で）
 const LAST_BGM_KEY_REF: { current: string | null } = { current: null };
 
+
 function withBaseUrl(p: string): string {
   const s = String(p ?? "").trim();
   if (!s) return s;
@@ -41,10 +42,14 @@ function withBaseUrl(p: string): string {
   // すでに絶対URLならそのまま
   if (/^https?:\/\//i.test(s) || s.startsWith("data:") || s.startsWith("blob:")) return s;
 
-  // Viteの base を考慮して絶対URL化
+  // ✅ 重要：先頭 "/" のパスは「origin基準の絶対パス」なので base を掛けない
+  if (s.startsWith("/")) {
+    return new URL(s, window.location.origin).toString();
+  }
+
+  // 相対パスだけ Vite の base を考慮して絶対URL化
   const base = (import.meta as any)?.env?.BASE_URL ?? "/";
-  const u = new URL(s.replace(/^\//, ""), new URL(base, window.location.origin));
-  return u.toString();
+  return new URL(s, new URL(base, window.location.origin)).toString();
 }
 
 function ensureInline(a: HTMLAudioElement) {
@@ -801,8 +806,18 @@ const getNodeKey = (node?: StoryNode, fallbackNodeId?: string) => {
 // ✅ 「このnodeのaudio effectsは既に実行した」ガード
 const effectsRanForNodeIdRef = useRef<string | null>(null);
 
+// ✅ fireAudioInGesture で「先に鳴らした」ノードを記録して、入場useEffectの二重発火を潰す
+const preFiredAudioKeyRef = useRef<string | null>(null);
+const preFiredAudioAtRef = useRef<number>(0);
+
 // ✅ unlock前に「音だけ」保留する
 const pendingAudioNodeRef = useRef<StoryNode | null>(null);
+
+// =========================
+// Ctrl+F: NEED_RESUME_BGM_REF
+// 表に戻った後「次のgestureでBGM復帰」が必要か
+// =========================
+const needResumeBgmRef = useRef(false);
 
 // ★ effects 配列を安全に取得
 const pickEffects = (node?: StoryNode): StoryEffect[] => {
@@ -817,6 +832,19 @@ const pickEffects = (node?: StoryNode): StoryEffect[] => {
 // ★ 音系EFFECTが含まれるか
 const hasAnyAudioEffect = (node?: StoryNode) => {
   const effects = pickEffects(node);
+  const typesArr = effects.map(e => String((e as any)?.type ?? "").trim());
+console.log("[AUDIO] runAudioEffectsNow", {
+  active,
+  nodeId: (node as any)?.id ?? state.nodeId,
+  effectsCount: effects.length,
+  typesText: typesArr.join("|"),              // ✅ 確定で見える（本命）
+  typesJson: JSON.stringify(typesArr),        // ✅ これも確定で見える
+});
+
+// ✅ ついでに「生配列」も別ログで吐く（consoleの癖対策）
+console.log("[AUDIO] typesArr =", typesArr);
+
+
   if (!effects.length) return false;
   return effects.some(e =>
     e.type === "PLAY_BGM" ||
@@ -931,13 +959,10 @@ const runAudioEffectsNow = (node?: StoryNode) => {
   if (!effects.length) return;
 
   for (const ef of effects) {
-    switch (ef.type) {
-      case "PLAY_BGM": {
-  if (unlockingRef.current) {
-    pendingAudioNodeRef.current = node;
-    break;
-  }
+  const t = String((ef as any)?.type ?? "").trim(); // ✅ type汚れ対策（本丸）
+  switch (t) {
 
+      case "PLAY_BGM": {
   const key = (ef as any).key;
 
   // ✅ 追加：最後に鳴らしたBGMを記憶
@@ -1081,16 +1106,36 @@ const stopAllAudio = () => {
 
 // =========================
 // Ctrl+F: RESUME_BGM_ON_FOREGROUND
-// 表に戻ったら「最後に鳴ってたBGM」を復帰させる
+// ✅ BGM復帰は「次のユーザー操作（gesture）」でのみ行う
 // =========================
 const resumeBgmIfNeeded = (reason: string) => {
+  // ✅ gesture以外では絶対に再生しない（表に戻っただけでは鳴らさない）
+  if (reason !== "gesture") {
+    needResumeBgmRef.current = true;
+    return;
+  }
+
   if (document.hidden || document.visibilityState !== "visible") return;
-  if (!audioUnlocked) return;
+
+  // ✅ AudioContext が suspend してたら gesture 中に起こす
+  try {
+    const ctx = ensureAudioContext();
+    if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+  } catch {}
+
+  // ✅ unlockがまだなら、ここでは再生せず「必要フラグ」だけ維持
+  if (!audioUnlocked) {
+    needResumeBgmRef.current = true;
+    return;
+  }
 
   const a = getGlobalBgm();
 
   // すでに鳴ってるならOK
-  if (a.src && !a.paused) return;
+  if (a.src && !a.paused) {
+    needResumeBgmRef.current = false;
+    return;
+  }
 
   // src が消えていたら「最後のkey」から復元
   if (!a.src) {
@@ -1107,12 +1152,22 @@ const resumeBgmIfNeeded = (reason: string) => {
     }
   }
 
-  // ここまで来たら play を試す
-  if (a.src) {
-    a.play().catch((err: any) => {
-      console.warn("[BGM] resume failed", { reason, name: err?.name, message: err?.message });
-    });
+  if (!a.src) {
+    needResumeBgmRef.current = false;
+    return;
   }
+
+  a.play()
+    .then(() => {
+      needResumeBgmRef.current = false;
+    })
+    .catch((err: any) => {
+      console.warn("[BGM] resume failed (gesture)", {
+        name: err?.name,
+        message: err?.message,
+      });
+      needResumeBgmRef.current = true;
+    });
 };
 
 // ==============================
@@ -1128,9 +1183,9 @@ useEffect(() => {
     if (document.hidden || document.visibilityState !== "visible") {
       stopOnlyAudio();
     } else {
-      // ✅ 追加：表に戻ったら復帰
-      resumeBgmIfNeeded("visibilitychange");
-    }
+  // ✅ 表に戻ったら「次のgestureで復帰」だけ予約
+  needResumeBgmRef.current = true;
+}
   };
 
   const onWebkitVisibilityChange = () => {
@@ -1139,20 +1194,19 @@ useEffect(() => {
     if (hidden || (vis && vis !== "visible")) {
       stopOnlyAudio();
     } else {
-      // ✅ 追加
-      resumeBgmIfNeeded("webkitvisibilitychange");
-    }
+  needResumeBgmRef.current = true;
+}
   };
 
   const onPageHide = () => stopOnlyAudio();
 
   // ✅ 追加：BFCache復帰 / iOSの復帰で効く
-  const onPageShow = () => resumeBgmIfNeeded("pageshow");
+  const onPageShow = () => { needResumeBgmRef.current = true; };
 
   const onWindowBlur = () => stopOnlyAudio();
 
   // ✅ 追加：focusで戻る端末がある
-  const onWindowFocus = () => resumeBgmIfNeeded("focus");
+  const onWindowFocus = () => { needResumeBgmRef.current = true; };
 
   document.addEventListener("visibilitychange", onVisibilityChange);
   document.addEventListener("webkitvisibilitychange", onWebkitVisibilityChange as any);
@@ -1422,12 +1476,20 @@ if (ef.type === "FADE_OUT") {
 // =========================
 useEffect(() => {
   const onAnyDown = (e: any) => {
-    if (e?.pointerType === "mouse" && e?.button != null && e.button !== 0) return;
-    if (audioUnlocked) return;
+  // ✅ TITLE/非表示中は StoryPlayer 由来の unlock を走らせない
+  if (!active) return;
 
-    // preventDefault しない（gesture殺す）
-    unlockAudio(); // ✅ 同期で叩く（awaitしない）
-  };
+  if (e?.pointerType === "mouse" && e?.button != null && e.button !== 0) return;
+
+  if (!audioUnlocked) {
+    unlockAudio(); // awaitしない
+  }
+
+  if (needResumeBgmRef.current) {
+    resumeBgmIfNeeded("gesture");
+  }
+};
+
 
   // ✅ iOSは pointerdown が怪しい環境があるので touchstart も併用
   window.addEventListener("pointerdown", onAnyDown, { capture: true, passive: false } as any);
@@ -1437,7 +1499,7 @@ useEffect(() => {
     window.removeEventListener("pointerdown", onAnyDown, { capture: true } as any);
     window.removeEventListener("touchstart", onAnyDown, { capture: true } as any);
   };
-}, [audioUnlocked]);
+}, [audioUnlocked, active]);
 
 // ✅ unlockの多重起動を防ぐ（Promise依存をやめる）
 const unlockingRef = useRef(false);
@@ -1500,13 +1562,24 @@ setAudioUnlocked(true);
 // ✅ unlock直後に最低限のSEを温める（遅延対策）
 void warmSe("UI_TAP");
 
-// ✅ 保留してた音ノード or 現在ノードを1回だけ発火
-const nodeToFire = pendingAudioNodeRef.current ?? currentNode;
-if (nodeToFire) {
-  effectsRanForNodeIdRef.current = null;
-  runAudioEffectsOnce(nodeToFire, (nodeToFire as any)?.id ?? state.nodeId);
+// ✅ TITLE/非表示中は「勝手にBGMを鳴らさない」
+//    （unlockは通すが、ノード音の自動発火はしない）
+if (active) {
+  const nodeToFire = pendingAudioNodeRef.current ?? currentNode;
+  if (nodeToFire) {
+    const k = getNodeKey(nodeToFire, (nodeToFire as any)?.id ?? state.nodeId);
+
+    preFiredAudioKeyRef.current = k;
+    preFiredAudioAtRef.current = Date.now();
+
+    runAudioEffectsNow(nodeToFire);
+    effectsRanForNodeIdRef.current = k;
+  }
+  pendingAudioNodeRef.current = null;
+} else {
+  // 非active中は保留だけ残す（復帰時に入場useEffectが拾う）
+  // pendingAudioNodeRef.current は触らない
 }
-pendingAudioNodeRef.current = null;
 
 return true;
 
@@ -1765,14 +1838,23 @@ const fireAudioInGesture = (node?: StoryNode) => {
   if (!node) return;
   if (!hasAnyAudioEffect(node)) return;
 
-  // すでに解錠済みなら、その場で鳴らす
-  if (audioUnlocked) {
-    effectsRanForNodeIdRef.current = null;
-    runAudioEffectsNow(node);
-    return;
-  }
+  // 「このnodeの一意キー」
+  const key = getNodeKey(node, (node as any)?.id ?? state.nodeId);
 
-  // 未解錠なら「次に鳴らす」だけ（gesture外再生は諦めてOK）
+  // ✅ すでに解錠済みなら「先に鳴らす」ただし入場側と二重にならないよう印を付ける
+  if (audioUnlocked) {
+  preFiredAudioKeyRef.current = key;
+  preFiredAudioAtRef.current = Date.now();
+
+  // ✅ gesture中に「今すぐ」鳴らす
+  runAudioEffectsNow(node);
+
+  // ✅ 入場useEffect側を確実に黙らせる
+  effectsRanForNodeIdRef.current = key;
+  return;
+}
+
+  // 未解錠なら「次に鳴らす」だけ
   pendingAudioNodeRef.current = node;
   effectsRanForNodeIdRef.current = null;
   void unlockAudio();
@@ -1993,12 +2075,24 @@ useEffect(() => {
   // 視覚は常に
   runVisualEffectsNow(currentNode);
 
-  // 音
+    // 音
   if (audioUnlocked) {
-    runAudioEffectsOnce(currentNode, state.nodeId);
+    const k = getNodeKey(currentNode, state.nodeId);
+
+    // ✅ fireAudioInGesture で「先に鳴らした」直後の入場なら、ここでは鳴らさない
+    const preK = preFiredAudioKeyRef.current;
+    const preAt = preFiredAudioAtRef.current;
+    if (preK && preK === k && Date.now() - preAt < 1200) {
+      // 使い切り
+      preFiredAudioKeyRef.current = null;
+      preFiredAudioAtRef.current = 0;
+    } else {
+      runAudioEffectsOnce(currentNode, state.nodeId);
+    }
   } else if (hasAnyAudioEffect(currentNode)) {
     pendingAudioNodeRef.current = currentNode;
   }
+
 }, [currentNode?.id, audioUnlocked, active]);
 
 useEffect(() => {
