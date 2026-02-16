@@ -21,6 +21,9 @@ import { SPEAKER_LABEL } from "./storyCast";
 // ✅ BGMはStoryPlayerを跨いで同じ実体を使う（最重要）
 const GLOBAL_BGM_REF: { current: HTMLAudioElement | null } = { current: null };
 
+// Ctrl+F: BGM_LAST_KEY_REF
+const lastBgmKeyRef = useRef<string | null>(null);
+
 function withBaseUrl(p: string): string {
   const s = String(p ?? "").trim();
   if (!s) return s;
@@ -638,65 +641,141 @@ export function StoryPlayer(props: {
 
 // =========================
 // Ctrl+F: SE_AUDIO_POOL_IOS
-// iOS対策：cloneNodeをやめてSEをプールで回す
+// 改善：SEはWebAudio優先（低レイテンシ）＋ HTMLAudioフォールバック
 // =========================
 const sePoolRef = useRef<Record<string, HTMLAudioElement[]>>({});
+const seBufRef = useRef<Record<string, AudioBuffer | null>>({});
+const seDecodeInFlightRef = useRef<Record<string, Promise<void> | null>>({});
 
-function warmSe(key: string) {
-  const src = withBaseUrl(SE_MAP[key]);
-  if (!src) return;
+// 既存の audioCtxRef / ensureAudioContext() を使う前提
+const seMasterGainRef = useRef<GainNode | null>(null);
 
-  const pool = sePoolRef.current;
+function ensureSeGain(ctx: AudioContext) {
+  if (!seMasterGainRef.current) {
+    const g = ctx.createGain();
+    g.gain.value = 1.0;
+    g.connect(ctx.destination);
+    seMasterGainRef.current = g;
+  }
+  return seMasterGainRef.current!;
+}
 
-  // 既に作ってあれば何もしない
-  if (pool[key]?.length) return;
+async function warmSe(key: string) {
+  const raw = (SE_MAP as any)?.[key];
+  const srcUrl = withBaseUrl(raw);
+  if (!srcUrl) return;
 
-  // ★同時再生枠（まず2でOK。足りなければ3に）
-  const arr: HTMLAudioElement[] = [];
-  for (let i = 0; i < 2; i++) {
-    const a = new Audio(src);
-    ensureInline(a);
-    a.preload = "auto";
-    try {
-      a.load();
-    } catch {}
-    arr.push(a);
+  // 1) WebAudio: 既にデコード済ならOK
+  if (seBufRef.current[key]) return;
+
+  // AudioContext が無い環境は HTMLAudio だけ warm
+  const ctx = ensureAudioContext();
+  if (!ctx) {
+    // ---- HTMLAudio warm only ----
+    const pool = sePoolRef.current;
+    if (pool[key]?.length) return;
+
+    const arr: HTMLAudioElement[] = [];
+    for (let i = 0; i < 2; i++) {
+      const a = new Audio(srcUrl);
+      ensureInline(a);
+      a.preload = "auto";
+      try { a.load(); } catch {}
+      arr.push(a);
+    }
+    pool[key] = arr;
+    return;
   }
 
-  pool[key] = arr;
+  // 2) WebAudio: 同時に何回も fetch/decode しない
+  if (seDecodeInFlightRef.current[key]) return;
+  seDecodeInFlightRef.current[key] = (async () => {
+    try {
+      // ctx が suspend のままでも decode 自体はできることが多い
+      const res = await fetch(srcUrl, { cache: "force-cache" as any });
+      const ab = await res.arrayBuffer();
+      const buf = await ctx.decodeAudioData(ab.slice(0));
+      seBufRef.current[key] = buf;
+    } catch (e) {
+      console.warn("[SE] warm/decode failed -> fallback to HTMLAudio:", key, e);
+
+      // WebAudioが死んだらHTMLAudioへフォールバック（保険）
+      const pool = sePoolRef.current;
+      if (!pool[key]?.length) {
+        const arr: HTMLAudioElement[] = [];
+        for (let i = 0; i < 2; i++) {
+          const a = new Audio(srcUrl);
+          ensureInline(a);
+          a.preload = "auto";
+          try { a.load(); } catch {}
+          arr.push(a);
+        }
+        pool[key] = arr;
+      }
+    } finally {
+      seDecodeInFlightRef.current[key] = null;
+    }
+  })();
+
+  await seDecodeInFlightRef.current[key];
 }
 
 function playSeFast(key: string, vol = 0.8) {
-  // iOSで裏の間にplay要求が溜まる事故を防ぐ
   if (document.hidden || document.visibilityState !== "visible") return;
 
-  const src = withBaseUrl(SE_MAP[key]);
-  if (!src) return;
+  const raw = (SE_MAP as any)?.[key];
+  const srcUrl = withBaseUrl(raw);
+  if (!srcUrl) return;
 
-  warmSe(key);
+  const ctx = ensureAudioContext();
+
+  // ✅ WebAudio 優先：遅延が一番減る
+  const buf = ctx ? seBufRef.current[key] : null;
+  if (ctx && buf && ctx.state === "running") {
+    try {
+      const gain = ensureSeGain(ctx);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const g = ctx.createGain();
+      g.gain.value = Math.max(0, Math.min(1, vol));
+
+      src.connect(g);
+      g.connect(gain);
+
+      // ★ “今すぐ”開始（0）
+      src.start(0);
+      return;
+    } catch (e) {
+      console.warn("[SE] WebAudio play failed -> fallback:", key, e);
+      // 失敗しても下のHTMLAudioへ落ちる
+    }
+  }
+
+  // ---- HTMLAudio fallback ----
+  // warmは同期的に最低限だけ
+  if (!sePoolRef.current[key]?.length) {
+    const arr: HTMLAudioElement[] = [];
+    for (let i = 0; i < 2; i++) {
+      const a = new Audio(srcUrl);
+      ensureInline(a);
+      a.preload = "auto";
+      try { a.load(); } catch {}
+      arr.push(a);
+    }
+    sePoolRef.current[key] = arr;
+  }
 
   const arr = sePoolRef.current[key];
-  if (!arr?.length) return;
-
-  // ★空いてる枠を探す。無ければ先頭を奪う（暴走防止）
   const a = arr.find(x => x.paused || x.ended) ?? arr[0];
 
-  try {
-    a.pause();
-    a.currentTime = 0;
-  } catch {}
-
-  a.volume = vol;
+  try { a.pause(); a.currentTime = 0; } catch {}
+  a.volume = Math.max(0, Math.min(1, vol));
 
   a.play().catch((err) => {
-    console.warn("[SE] play failed:", key, err?.name, err?.message, err);
+    console.warn("[SE] HTMLAudio play failed:", key, err?.name, err?.message, err);
   });
 }
-
-// =========================
-// Ctrl+F: EFFECT_SPLIT_STABLE_ORDER
-// 参照されるref/関数を先に宣言して、TS/ESLintの「未定義/前方参照」エラーを潰す
-// =========================
 
 // =========================
 // Ctrl+F: AUDIO_NODE_KEY_FIX
@@ -844,14 +923,18 @@ const runAudioEffectsNow = (node?: StoryNode) => {
   for (const ef of effects) {
     switch (ef.type) {
       case "PLAY_BGM": {
-        // ✅ unlock中の競合を避ける（保険）
-if (unlockingRef.current) {
-  pendingAudioNodeRef.current = node;
-  break; // ✅ runAudioEffectsNow 全体を止めない
-}
+  if (unlockingRef.current) {
+    pendingAudioNodeRef.current = node;
+    break;
+  }
 
-        const key = (ef as any).key;
-        const src = withBaseUrl((BGM_MAP as any)?.[key]);
+  const key = (ef as any).key;
+
+  // ✅ 追加：最後に鳴らしたBGMを記憶
+  lastBgmKeyRef.current = String(key ?? "").trim() || null;
+
+  const src = withBaseUrl((BGM_MAP as any)?.[key]);
+
         if (!src) { console.warn("[BGM] unknown key:", key); break; }
 
         const a = getGlobalBgm();
@@ -890,6 +973,7 @@ if (unlockingRef.current) {
             console.warn("[BGM] STOP_BGM failed:", e);
           }
         }
+        lastBgmKeyRef.current = null;
         break;
       }
 
@@ -945,6 +1029,12 @@ const playTapSE = () => {
   playSeFast(key, 0.8);
 };
 
+useEffect(() => {
+  // UIタップSEだけは最優先で先読み（初回の遅延対策）
+  void warmSe("UI_TAP");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
+
 // ★ SE管理：鳴っているSEを追跡して止められるようにする
 const seRefs = React.useRef<HTMLAudioElement[]>([]);
 
@@ -979,60 +1069,97 @@ const stopAllAudio = () => {
   pendingAudioNodeRef.current = null;
 };
 
+// =========================
+// Ctrl+F: RESUME_BGM_ON_FOREGROUND
+// 表に戻ったら「最後に鳴ってたBGM」を復帰させる
+// =========================
+const resumeBgmIfNeeded = (reason: string) => {
+  if (document.hidden || document.visibilityState !== "visible") return;
+  if (!audioUnlocked) return;
+
+  const a = getGlobalBgm();
+
+  // すでに鳴ってるならOK
+  if (a.src && !a.paused) return;
+
+  // src が消えていたら「最後のkey」から復元
+  if (!a.src) {
+    const key = lastBgmKeyRef.current;
+    if (key) {
+      const src = withBaseUrl((BGM_MAP as any)?.[key]);
+      if (src) {
+        try { a.pause(); a.currentTime = 0; } catch {}
+        a.src = src;
+        a.loop = true;
+        a.volume = 0.6;
+        try { a.load(); } catch {}
+      }
+    }
+  }
+
+  // ここまで来たら play を試す
+  if (a.src) {
+    a.play().catch((err: any) => {
+      console.warn("[BGM] resume failed", { reason, name: err?.name, message: err?.message });
+    });
+  }
+};
+
 // ==============================
 // Ctrl+F: BACKGROUND_STOP_BGM_STORY
-// ストーリー中に「裏へ回ったら」BGM/SEを止める（StoryPlayer側）
-// ※既存の進行/セーブ/active設計は壊さない。音だけ止める。
 // ==============================
 useEffect(() => {
   const stopOnlyAudio = () => {
-    // StoryPlayer内で鳴らしてる音だけ止める
     stopAllAudio();
-
-    // 念のため：App側BGMが鳴ってた場合も止めたいなら（既存propsを利用）
-    // ※これを入れても「元の設計」を壊さない（止めるだけ）
     try { props.onStopBgm?.(); } catch {}
   };
 
-  // 1) 標準：タブ裏 / 画面OFF / PWAバックグラウンド
   const onVisibilityChange = () => {
     if (document.hidden || document.visibilityState !== "visible") {
       stopOnlyAudio();
+    } else {
+      // ✅ 追加：表に戻ったら復帰
+      resumeBgmIfNeeded("visibilitychange");
     }
   };
 
-  // 2) iOS保険
   const onWebkitVisibilityChange = () => {
     const hidden = (document as any).webkitHidden;
     const vis = (document as any).webkitVisibilityState;
     if (hidden || (vis && vis !== "visible")) {
       stopOnlyAudio();
+    } else {
+      // ✅ 追加
+      resumeBgmIfNeeded("webkitvisibilitychange");
     }
   };
 
-  // 3) iOS Safari / BFCache / PWA保険
   const onPageHide = () => stopOnlyAudio();
 
-  // 4) 端末操作で別アプリへ：blur が入ることがある（保険）
+  // ✅ 追加：BFCache復帰 / iOSの復帰で効く
+  const onPageShow = () => resumeBgmIfNeeded("pageshow");
+
   const onWindowBlur = () => stopOnlyAudio();
 
-  // 5) Chrome系 Page Lifecycle（効く環境だけ）
-  const onFreeze = () => stopOnlyAudio();
+  // ✅ 追加：focusで戻る端末がある
+  const onWindowFocus = () => resumeBgmIfNeeded("focus");
 
   document.addEventListener("visibilitychange", onVisibilityChange);
   document.addEventListener("webkitvisibilitychange", onWebkitVisibilityChange as any);
 
   window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("pageshow", onPageShow);
   window.addEventListener("blur", onWindowBlur);
-  window.addEventListener("freeze", onFreeze as any);
+  window.addEventListener("focus", onWindowFocus);
 
   return () => {
     document.removeEventListener("visibilitychange", onVisibilityChange);
     document.removeEventListener("webkitvisibilitychange", onWebkitVisibilityChange as any);
 
     window.removeEventListener("pagehide", onPageHide);
+    window.removeEventListener("pageshow", onPageShow);
     window.removeEventListener("blur", onWindowBlur);
-    window.removeEventListener("freeze", onFreeze as any);
+    window.removeEventListener("focus", onWindowFocus);
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, []);
@@ -1040,9 +1167,6 @@ useEffect(() => {
 // =========================
 // Ctrl+F: STORY_ACTIVE_GUARD_EFFECT
 // 裏に回った瞬間に「完全停止」
-// =========================
-// =========================
-// Ctrl+F: STORY_ACTIVE_GUARD_EFFECT
 // =========================
 useEffect(() => {
   if (!active) {
@@ -1073,15 +1197,18 @@ useEffect(() => {
     return;
   }
 
-  // ✅ ここを追加：復帰した瞬間に「今のノードの音」を次のタップで確実に再開できるようにする
-  if (currentNode && hasAnyAudioEffect(currentNode)) {
-    // いきなり再生は弾かれやすいので pending に積む
-    pendingAudioNodeRef.current = currentNode;
-
-    // 同一nodeIdでeffectsが「実行済み」判定だと再発火できないので解除
+   if (currentNode && hasAnyAudioEffect(currentNode)) {
     effectsRanForNodeIdRef.current = null;
+
+    if (audioUnlocked) {
+      // ✅ unlock済なら即再生
+      runAudioEffectsOnce(currentNode, state.nodeId);
+    } else {
+      // ✅ 未unlockなら保留
+      pendingAudioNodeRef.current = currentNode;
+    }
   }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+
 }, [active]);
 
   const graph: StoryGraph | undefined = (stories as any)?.[props.storyId];
@@ -1099,7 +1226,7 @@ useEffect(() => {
 // Ctrl+F: AUDIO_UNLOCK_GATE_STATE
 // 初回だけ「音を有効化」を押させて iOS/Safari の unlock を確実に通す
 // =========================
-const [showAudioGate, setShowAudioGate] = useState(true);
+const [showAudioGate, setShowAudioGate] = useState(false);
 
 useEffect(() => {
   if (audioUnlocked) setShowAudioGate(false);
@@ -1277,9 +1404,6 @@ if (ef.type === "FADE_OUT") {
   }
 };
 
-// ✅ unlockの多重起動を防ぐ
-const unlockPromiseRef = useRef<Promise<boolean> | null>(null);
-
 // =========================
 // Ctrl+F: GLOBAL_GESTURE_UNLOCK_HOOK
 // どこをタップしても（stopPropagationされても）iOS解錠を必ず拾う
@@ -1360,6 +1484,9 @@ a.play()
 
 // ✅ ここも await しない（同期でフラグを上げる）
 setAudioUnlocked(true);
+
+// ✅ unlock直後に最低限のSEを温める（遅延対策）
+void warmSe("UI_TAP");
 
 // ✅ 保留してた音ノード or 現在ノードを1回だけ発火
 const nodeToFire = pendingAudioNodeRef.current ?? currentNode;
@@ -1627,7 +1754,7 @@ const fireAudioInGesture = (node?: StoryNode) => {
   if (!hasAnyAudioEffect(node)) return;
 
   // すでに解錠済みなら、その場で鳴らす
-  if (audioUnlocked && !unlockPromiseRef.current) {
+  if (audioUnlocked) {
     effectsRanForNodeIdRef.current = null;
     runAudioEffectsNow(node);
     return;
@@ -1851,17 +1978,15 @@ useEffect(() => {
   if (!currentNode) return;
   if (!active) return;
 
-  // 1) 視覚系は常に
-  applyTextFade(pickEffects(currentNode));
+  // 視覚は常に
+  runVisualEffectsNow(currentNode);
 
-  // 2) 音系はunlock後にだけ
-  if (!audioUnlocked) {
-    if (hasAnyAudioEffect(currentNode)) pendingAudioNodeRef.current = currentNode;
-    return;
+  // 音
+  if (audioUnlocked) {
+    runAudioEffectsOnce(currentNode, state.nodeId);
+  } else if (hasAnyAudioEffect(currentNode)) {
+    pendingAudioNodeRef.current = currentNode;
   }
-
-  runAudioEffectsOnce(currentNode, state.nodeId);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [currentNode?.id, audioUnlocked, active]);
 
 useEffect(() => {

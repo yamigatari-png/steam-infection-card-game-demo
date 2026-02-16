@@ -97,13 +97,15 @@ useEffect(() => {
   return () => window.removeEventListener("resize", onResize);
 }, []);
 
-  const { owned, decks } = useMemo(() => {
-    let ownedSafe: OwnedMap = {};
-    let decksSafe: DeckDef[] = [];
-    try { ownedSafe = props.loadOwned?.() ?? {}; } catch { ownedSafe = {}; }
-    try { decksSafe = props.loadDecks?.() ?? []; } catch { decksSafe = []; }
-    return { owned: ownedSafe, decks: decksSafe };
-  }, [props]);
+  const [owned] = useState<OwnedMap>(() => {
+  try { return props.loadOwned?.() ?? {}; }
+  catch { return {}; }
+});
+
+const [decks, setDecks] = useState<DeckDef[]>(() => {
+  try { return props.loadDecks?.() ?? []; }
+  catch { return []; }
+});
 
   // ✅ デッキ最大数（最低3まで）…要件より「最低でも3」なので、ここでは上限3を強制
   const MAX_DECKS = 3;
@@ -281,36 +283,41 @@ function addToLimit(id: string) {
 
   // ✅ 新規デッキ（最大3）
   function createNewDeck() {
-    if (decks.length >= MAX_DECKS) {
-      alert(`デッキは最大${MAX_DECKS}個までです`);
-      return;
-    }
-    const baseName = `Deck${decks.length + 1}`;
-    const nextList = [...decks, { name: baseName, ids: [] }];
-    props.saveDecks(nextList);
-
-    // 反映：今画面は loadDecks を再読込しない設計なので、最小限に状態を合わせる
-const newIdx = nextList.length - 1;
-setDeckIndex(newIdx);
-localStorage.setItem(LS_ACTIVE_DECK_INDEX, String(newIdx)); // ✅ 追加
+  if (decks.length >= MAX_DECKS) {
+    alert(`デッキは最大${MAX_DECKS}個までです`);
+    return;
   }
+
+  const baseName = `Deck${decks.length + 1}`;
+  const nextList = [...decks, { name: baseName, ids: [] }];
+
+  setDecks(nextList);          // ← 追加（これが重要）
+  props.saveDecks(nextList);
+
+  const newIdx = nextList.length - 1;
+  setDeckIndex(newIdx);
+  localStorage.setItem(LS_ACTIVE_DECK_INDEX, String(newIdx));
+}
 
   function deleteCurrentDeck() {
-    if (decks.length <= 1) {
-      alert("最後のデッキは削除できません");
-      return;
-    }
-    const nextList = decks.filter((_, i) => i !== deckIndex);
-    props.saveDecks(nextList);
-    const nextIndex = Math.max(0, deckIndex - 1);
-    // 状態合わせ
-    const d = nextList[nextIndex];
-    setDeckIndex(nextIndex);
-localStorage.setItem(LS_ACTIVE_DECK_INDEX, String(nextIndex)); // ✅ 追加
-    setDeckName(d?.name ?? "Deck1");
-    setDeckIds(Array.isArray(d?.ids) ? [...(d!.ids)] : []);
-    setPreviewId(null);
+  if (decks.length <= 1) {
+    alert("最後のデッキは削除できません");
+    return;
   }
+
+  const nextList = decks.filter((_, i) => i !== deckIndex);
+
+  setDecks(nextList);          // ← 追加
+  props.saveDecks(nextList);
+
+  const nextIndex = Math.max(0, deckIndex - 1);
+  const d = nextList[nextIndex];
+
+  setDeckIndex(nextIndex);
+  localStorage.setItem(LS_ACTIVE_DECK_INDEX, String(nextIndex));
+  setDeckName(d?.name ?? "Deck1");
+  setDeckIds(Array.isArray(d?.ids) ? [...(d!.ids)] : []);
+}
 
   // Ctrl+F: function save()
 function save(): boolean {
@@ -336,6 +343,7 @@ function save(): boolean {
   else next.push(def);
 
   props.saveDecks(next);
+  setDecks(next); 
   localStorage.setItem(LS_ACTIVE_DECK_INDEX, String(deckIndex)); // ✅ 追加
   return true;
 }
@@ -579,10 +587,6 @@ const mainAreaStyle: React.CSSProperties = {
             >
               －
             </button>
-          </div>
-
-          <div style={{ fontSize: 11, opacity: 0.6, marginTop: 6 }}>
-            {p.id}
           </div>
         </div>
       </div>
@@ -830,7 +834,7 @@ const mainAreaStyle: React.CSSProperties = {
         {/* 画像（ここが最大領域） */}
         <div
           style={{
-            flex: "1 1 auto",
+            flex: "1 1 80%",
             minHeight: 0,
             borderRadius: 12,
             overflow: "hidden",

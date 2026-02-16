@@ -100,6 +100,8 @@ export type PlayerFlags = {
   everAbxResolvedFromOpponent:boolean;
   fx?: FX;
   drainageISOffset?: number;
+  turnNo?: number;
+  forbidInfectionUntilTurn?: number;
 };
 
 export type Player = {

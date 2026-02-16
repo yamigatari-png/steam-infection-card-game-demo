@@ -164,6 +164,10 @@ export const BG_IMAGE = {
   ENDING_03: "/assets/bg/ENDING_03.webp",
   ENDING_04: "/assets/bg/ENDING_04.webp",
   ENDING_05: "/assets/bg/ENDING_05.webp",
+  THRONE1: "/assets/bg/THRONE1.webp",
+  DECK: "/assets/bg/DECK.webp",
+  DECK2: "/assets/bg/DECK2.webp",
+  DECK3: "/assets/bg/DECK3.webp",
 } as const;
 
 export type BgKey = keyof typeof BG_IMAGE;

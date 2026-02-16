@@ -4699,10 +4699,12 @@ function playInfection(organ: Organ, opts?: { ignoreCost?: boolean }) {
     const actorIndex = next.current as PlayerIndex;
     const allowIgnoreCost = (next.phase === "init") || !!opts?.ignoreCost;
 
-    // ★ 感染禁止フラグが立っている場合は即無効化
- const flags = (p.flags ??= {} as any);
+  // ★ 感染禁止（ターン番号で管理）
+const flags = (p.flags ??= {} as any);
+const nowTurnNo = Math.max(1, Number(flags.turnNo ?? 1)); // 念のため
 
-if (flags.forbidInfectionThisTurn && !allowIgnoreCost) {
+// forbidInfectionUntilTurn === nowTurnNo の間だけ感染禁止（= そのターン限定）
+if (Number(flags.forbidInfectionUntilTurn ?? 0) === nowTurnNo && !allowIgnoreCost) {
   next.log.push("⛔ このターンは感染禁止（感染制御強化月間）");
   return next;
 }
@@ -6260,8 +6262,12 @@ case "ASSIST_DRAINAGE": {
 
     case "ASSIST_INFECTION_CONTROL_MONTH": {
       opp.flags = opp.flags ?? ({} as any);
-      opp.flags.forbidInfectionThisTurn = true;
-      next.log.push("感染制御強化月間：相手は次のターンのみ感染不可");
+// 相手の「次の自ターン」を禁止にする
+const oppTurn = Math.max(1, Number(opp.flags.turnNo ?? 1));
+opp.flags.forbidInfectionUntilTurn = oppTurn + 1;
+
+next.log.push("感染制御強化月間：相手は次のターンのみ感染不可");
+
       break;
     }
 
@@ -8260,7 +8266,7 @@ const btnStyle: React.CSSProperties = {
   border: "1px solid rgba(255,255,255,0.18)",
   background: "rgba(0,0,0,0.28)",   // ✅ 透過を強める（薄め）
   color: "#fff",
-  fontSize: 50,
+  fontSize: 42,
   fontWeight: 500,
   cursor: "pointer",
   backdropFilter: "blur(8px)",
@@ -8284,10 +8290,6 @@ function markTouch(e: any) {
   if (!isInteractive && e && typeof e.preventDefault === "function") {
     e.preventDefault();
   }
-}
-
-function isGhostClick(): boolean {
-  return Date.now() - lastTouchTsRef.current < 700;
 }
 
 // =========================
@@ -8444,31 +8446,32 @@ return (
     )}
 
     {mode === "TITLE" && (
-      <div
-  onTouchStart={(e) => {
-    markTouch(e);
-    onTitleTapOnce();
-  }}
-  style={{
-    position: "absolute",
-    inset: 0,
-    zIndex: 11000,
-    background: "#000",
-    color: "#fff",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 18,
-    overflow: "hidden",
-    isolation: "isolate",
-  }}
-  // Ctrl+F: TITLE_ONCLICK
-  onClick={() => {
-    if (isGhostClick()) return;
-    onTitleTapOnce();
-  }}
->
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      zIndex: 11000,
+      background: "#000",
+      color: "#fff",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 18,
+      overflow: "hidden",
+      isolation: "isolate",
+      touchAction: "manipulation", // ★追加
+    }}
+    onTouchStart={(e) => {
+      e.stopPropagation();
+      tapOnce(() => onTitleTap());
+    }}
+    onClick={(e) => {
+      e.stopPropagation();
+      tapOnce(() => onTitleTap());
+    }}
+  >
+
         {/* 背景 */}
         <img
           src={IMG_TITLE_BG}
@@ -9138,42 +9141,51 @@ return (
 
         {/* ✅ 勝敗タップ層：BATTLE時だけ／最前面で必ず拾う */}
         {mode === "BATTLE" && battleResultWinner && (
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              zIndex: 99999, // ★最大級（Portal勢にも勝つ）
-              background: "transparent",
-              pointerEvents: "auto",
-              cursor: "pointer",
-            }}
-            onTouchStart={(e) => {
-  markTouch(e);
-  onBattleResultTap();
-}}
-onClick={() => {
-  if (isGhostClick()) return;
-  onBattleResultTap();
-}}
-          />
-        )}
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      zIndex: 99999,
+      background: "transparent",
+      pointerEvents: "auto",
+      cursor: "pointer",
+      touchAction: "manipulation", // ★重要
+    }}
+    onTouchStart={(e) => {
+      e.stopPropagation();
+      tapOnce(() => onBattleResultTap());
+    }}
+    onClick={(e) => {
+      e.stopPropagation();
+      tapOnce(() => onBattleResultTap());
+    }}
+  />
+)}
 
         {mode === "REWARD" && (
-          <div
-            onTouchStart={(e) => { markTouch(e); applyRewardsAndContinue(); }}
-            onClick={() => { if (isGhostClick()) return; applyRewardsAndContinue(); }}
-            style={{
-              position: "absolute",
-              inset: 0,
-              zIndex: 2147483646, // ★勝敗タップ層の1つ下
-              background: "rgba(0,0,0,0.55)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: 24,
-              cursor: "pointer",
-            }}
-          >
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      zIndex: 2147483646,
+      background: "rgba(0,0,0,0.55)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 24,
+      cursor: "pointer",
+      touchAction: "manipulation", // ★追加
+    }}
+    onTouchStart={(e) => {
+      e.stopPropagation();
+      tapOnce(() => applyRewardsAndContinue());
+    }}
+    onClick={(e) => {
+      e.stopPropagation();
+      tapOnce(() => applyRewardsAndContinue());
+    }}
+  >
+
             <div style={{ width: 980 }}>
               <div style={{ display: "flex", gap: 24, justifyContent: "center", flexWrap: "wrap" }}>
                 {(rewardCards ?? []).map((r) => {
@@ -9414,7 +9426,6 @@ onClick={() => {
   return (
     <div
       onTouchStart={onAdvance}
-      onClick={onAdvance}
       style={{
         position: "absolute",
         inset: 0,
