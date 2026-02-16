@@ -21,6 +21,16 @@ import { SPEAKER_LABEL } from "./storyCast";
 // ✅ BGMはStoryPlayerを跨いで同じ実体を使う（最重要）
 const GLOBAL_BGM_REF: { current: HTMLAudioElement | null } = { current: null };
 
+// ✅ Audio unlock 状態を StoryPlayer の remount を跨いで保持
+const GLOBAL_AUDIO_UNLOCKED_REF: { current: boolean } = { current: false };
+
+// ✅ App側とも共有できるよう window にも逃がす（任意だが強い）
+declare global {
+  interface Window {
+    __ICG_AUDIO_UNLOCKED__?: boolean;
+  }
+}
+
 // ✅ lastBgmKey も StoryPlayer を跨いで保持（Hook禁止なので plain ref で）
 const LAST_BGM_KEY_REF: { current: string | null } = { current: null };
 
@@ -1220,9 +1230,11 @@ useEffect(() => {
     );
   }
 
-  const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [audioUnlocked, setAudioUnlocked] = useState(() => {
+  return !!GLOBAL_AUDIO_UNLOCKED_REF.current || !!window.__ICG_AUDIO_UNLOCKED__;
+});
 
-  // =========================
+// =========================
 // Ctrl+F: AUDIO_UNLOCK_GATE_STATE
 // 初回だけ「音を有効化」を押させて iOS/Safari の unlock を確実に通す
 // =========================
