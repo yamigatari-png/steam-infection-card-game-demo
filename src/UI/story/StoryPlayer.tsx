@@ -21,8 +21,8 @@ import { SPEAKER_LABEL } from "./storyCast";
 // ✅ BGMはStoryPlayerを跨いで同じ実体を使う（最重要）
 const GLOBAL_BGM_REF: { current: HTMLAudioElement | null } = { current: null };
 
-// Ctrl+F: BGM_LAST_KEY_REF
-const lastBgmKeyRef = useRef<string | null>(null);
+// ✅ lastBgmKey も StoryPlayer を跨いで保持（Hook禁止なので plain ref で）
+const LAST_BGM_KEY_REF: { current: string | null } = { current: null };
 
 function withBaseUrl(p: string): string {
   const s = String(p ?? "").trim();
@@ -931,7 +931,7 @@ const runAudioEffectsNow = (node?: StoryNode) => {
   const key = (ef as any).key;
 
   // ✅ 追加：最後に鳴らしたBGMを記憶
-  lastBgmKeyRef.current = String(key ?? "").trim() || null;
+  LAST_BGM_KEY_REF.current = String(key ?? "").trim() || null;
 
   const src = withBaseUrl((BGM_MAP as any)?.[key]);
 
@@ -973,7 +973,7 @@ const runAudioEffectsNow = (node?: StoryNode) => {
             console.warn("[BGM] STOP_BGM failed:", e);
           }
         }
-        lastBgmKeyRef.current = null;
+        LAST_BGM_KEY_REF.current = null;
         break;
       }
 
@@ -1084,7 +1084,7 @@ const resumeBgmIfNeeded = (reason: string) => {
 
   // src が消えていたら「最後のkey」から復元
   if (!a.src) {
-    const key = lastBgmKeyRef.current;
+    const key = LAST_BGM_KEY_REF.current;
     if (key) {
       const src = withBaseUrl((BGM_MAP as any)?.[key]);
       if (src) {
