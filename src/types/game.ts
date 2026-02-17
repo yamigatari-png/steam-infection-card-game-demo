@@ -102,6 +102,7 @@ export type PlayerFlags = {
   drainageISOffset?: number;
   turnNo?: number;
   forbidInfectionUntilTurn?: number;
+  aiAbxFailedThisTurn?: boolean;
 };
 
 export type Player = {

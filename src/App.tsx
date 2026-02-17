@@ -4069,6 +4069,19 @@ function hasHCAP(p: Player): boolean {
   return !!(p.flags as any)?.hcap;
 }
 
+// Ctrl+F: INFECTION_FORBID_HELPER
+function isInfectionForbiddenThisTurn(pl: any): boolean {
+  const flags = pl?.flags ?? {};
+  const turnNo = Math.max(1, Number(flags.turnNo ?? 1));
+
+  if (flags.forbidInfectionThisTurn) return true;
+
+  const until = Number(flags.forbidInfectionUntilTurn ?? 0);
+  if (Number.isFinite(until) && until === turnNo) return true;
+
+  return false;
+}
+
 // === 置ける/置けない（感染）— コストはここでは減らさない（判定のみ） ===
 function canPlaceInfection(
   p: Player,
@@ -4076,6 +4089,11 @@ function canPlaceInfection(
   organJP: Organ,
   opts?: { ignoreCost?: boolean }
 ): { ok: boolean; reason?: string } {
+  // Ctrl+F: CAN_PLACE_INFECTION_FORBID
+  if (isInfectionForbiddenThisTurn(p)) {
+    return { ok: false, reason: "感染制御強化月間のため、このターンは感染カードを出せません" };
+  }
+
   if (!chosen) return { ok: false, reason: "手札から感染カードを選んでください" };
   if (chosen.type !== "infection") return { ok: false, reason: "感染カードを選んでください" };
 
@@ -5081,7 +5099,7 @@ function peekUntilPlaceableInfection(
 const TRAP_INFECTION_IDS = new Set<string>([]);
 
 // FQクラスだけここで新規定義（他のクラス/ターゲットは上の共通定義を使う）
-const ABX_FQ_CLASS   = new Set(["LVFX", "STFX", "CPFX"]);
+const ABX_FQ_CLASS   = new Set(["LVFX", "CPFX"]);
 
   const ALLERGY_PEN_ID  = "ALLERGY_PCN";
   const ALLERGY_CEPH_ID = "ALLERGY_CEPH";
@@ -6261,15 +6279,14 @@ case "ASSIST_DRAINAGE": {
     }
 
     case "ASSIST_INFECTION_CONTROL_MONTH": {
-      opp.flags = opp.flags ?? ({} as any);
-// 相手の「次の自ターン」を禁止にする
-const oppTurn = Math.max(1, Number(opp.flags.turnNo ?? 1));
-opp.flags.forbidInfectionUntilTurn = oppTurn + 1;
+  opp.flags = opp.flags ?? ({} as any);
 
-next.log.push("感染制御強化月間：相手は次のターンのみ感染不可");
+  const oppTurnNo = Math.max(1, Number(opp.flags.turnNo ?? 1));
+  opp.flags.forbidInfectionUntilTurn = oppTurnNo + 1;
 
-      break;
-    }
+  next.log.push("感染制御強化月間：相手は次のターンのみ感染不可");
+  break;
+}
 
     case "ASSIST_MASTER_CORE": {
       const clearZone = (pl: Player): number => {
@@ -6900,10 +6917,14 @@ case "ASSIST_ALCOHOL": {
       }
 
       case "ASSIST_INFECTION_CONTROL_MONTH": {
-        opp.flags.forbidInfectionThisTurn = true;
-        next.log.push("感染制御強化月間：相手は次のターンのみ感染不可");
-        break;
-      }
+  opp.flags = opp.flags ?? ({} as any);
+
+  const oppTurnNo = Math.max(1, Number(opp.flags.turnNo ?? 1));
+  opp.flags.forbidInfectionUntilTurn = oppTurnNo + 1;
+
+  next.log.push("感染制御強化月間：相手は次のターンのみ感染不可");
+  break;
+}
 
       case "ASSIST_ABX_STEWARDSHIP": {
   const rnd = (next.rand ?? Math.random) as () => number;
@@ -7120,16 +7141,23 @@ function activateABX(index?: number) {
 
     const useIdx = (typeof index === "number" ? index : selectedFacedownIndex);
 
-    if (p.facedown.length === 0) {
-  // ✅ AI(= index指定) からの呼び出しは黙って終了（手番ズレ等のノイズ除去）
-  if (typeof index === "number") return next;
+     const markAiAbxFailThisTurn = () => {
+  if (typeof index === "number") {
+    p.flags ??= {} as any;
+    (p.flags as any).aiAbxFailedThisTurn = true;
+  }
+};
 
+    if (p.facedown.length === 0) {
+  markAiAbxFailThisTurn(); // ✅ 追加
+  if (typeof index === "number") return next;
   next.log.push("⚠️ 起動できる伏せカードがありません");
   return next;
 }
 
     if (useIdx === null || useIdx === undefined || useIdx < 0 || useIdx >= p.facedown.length) {
-  if (typeof index === "number") return next; // ✅ AIは黙って終了
+  markAiAbxFailThisTurn(); // ✅ 追加
+  if (typeof index === "number") return next;
   next.log.push("⚠️ 発動する伏せカードを選んでください");
   return next;
 }
@@ -7139,7 +7167,8 @@ function activateABX(index?: number) {
 
 // ★ ABXボタンで起動できるのは「抗菌薬カード」だけ
 if (card.type !== "antibiotic") {
-  if (typeof index === "number") return next; // ✅ AIは黙って終了
+  markAiAbxFailThisTurn(); // ✅ 追加（AIが同じ非ABXを連打するのを止める）
+  if (typeof index === "number") return next;
   return next;
 }
 
@@ -7154,20 +7183,16 @@ if (isAminoglycosideABX(card)) {
   const flags = (p.flags ??= {} as any);
 
   if (!flags.turnUsedBetaLactam) {
+    markAiAbxFailThisTurn(); // ✅ 追加：これが無いせいで無限再試行してた
     next.log.push(
       `⛔ アミノグリコシド『${card.name ?? card.id}』はβラクタム薬との併用が必要です`
     );
-    return next; // ← コストもカードも消費しない
+    return next; // コストもカードも消費しない
   }
 }
 
 if ((p.cost ?? 0) < need) {
-  // ✅ AIが同じコスト不足を連打して止まるのを防ぐ
-  if (typeof index === "number") {
-    p.flags = p.flags ?? ({} as any);
-    (p.flags as any).aiAbxFailedThisTurn = true;
-  }
-
+  markAiAbxFailThisTurn(); // ✅ 統一
   next.log.push(`⚠️ 発動コスト不足（必要:${need} / 現在:${p.cost ?? 0}）`);
   return next;
 }
@@ -7296,12 +7321,7 @@ function tryConsumeAllergyForAbxBatch(
     target.flags ??= {} as any;
     (target.flags as any).everAbxResolvedFromOpponent = true;
 
-    // ✅ ここで「この解決タイミングのABX列」を一括でブロックするか判定（1回だけ）
-    const batchBlockedByAllergy = tryConsumeAllergyForAbxBatch(
-      target,
-      abxs,
-      next.log
-    );
+    
 
     for (const abx of abxs) {
       // ★ LVFX / CPFX / LSFX 使用時の「結核が場にいるとき」ペナルティ
@@ -7324,13 +7344,6 @@ function tryConsumeAllergyForAbxBatch(
           next.log.push(msg);
           triggerDiscardFX(`『${removedName}』をメディカルペールに捨てた`);
         }
-      }
-
-      // ✅ 一括ブロックされているなら、今回のABXは全部スキップ
-      if (batchBlockedByAllergy) {
-        // ここで演出だけ出したいなら triggerAbxFX する／しないは好み
-        // triggerAbxFX(abx.name);
-        continue;
       }
 
       // ✅ ★ここを追加：解決時に「クラス別アレルギー」で単体キャンセル
@@ -7452,6 +7465,8 @@ if (youWinByIS || oppWinByIS) {
 
     if (next.winner) return next;
 
+    next.players[endedIdx].flags = next.players[endedIdx].flags ?? ({} as any);
+
     // ==== ③ 各種フラグリセット ==== 
     next.players[endedIdx].flags.bacteremiaActive = false;
     next.players[endedIdx].flags.forbidInfectionThisTurn = false;
@@ -7462,6 +7477,31 @@ if (youWinByIS || oppWinByIS) {
     const nextIdx: PlayerIndex = endedIdx === 0 ? 1 : 0;
     next.current = nextIdx;
     next.phase = "start";
+
+    // ✅ ターン切替時：ABX失敗フラグは毎ターンリセット
+for (const pl of next.players) {
+  (pl.flags ??= {} as any).aiAbxFailedThisTurn = false;
+}
+
+    // Ctrl+F: TURNNO_INCREMENT_ON_START
+const starter = next.players[nextIdx];
+starter.flags = starter.flags ?? ({} as any);
+starter.flags.turnNo = Math.max(0, Number(starter.flags.turnNo ?? 0)) + 1;
+
+// ==============================
+// ✅ 感染制御強化月間：forbidInfectionUntilTurn を「このターン禁止」に昇格
+// - ASSIST_INFECTION_CONTROL_MONTH がセットするのは forbidInfectionUntilTurn
+// - 実際の禁止判定は forbidInfectionThisTurn を使う（既存の会議と整合）
+// ==============================
+const until = Number((starter.flags as any).forbidInfectionUntilTurn ?? 0);
+if (until > 0 && until === Number(starter.flags.turnNo ?? 0)) {
+  (starter.flags as any).forbidInfectionThisTurn = true;  // ← ここが効く
+  (starter.flags as any).forbidInfectionUntilTurn = 0;    // ← 予約を消す（次ターンに残さない）
+  next.log.push("🚫 感染制御強化月間：このターンは感染カードを出せない");
+}
+
+// （任意）AIの同ターン失敗フラグをターン開始で戻す
+(starter.flags as any).aiAbxFailedThisTurn = false;
 
     // ✅ ラウンドカウンタ：HUMAN(0) のターン開始に合わせて進める
 if (next.current === 0) {
@@ -8144,7 +8184,7 @@ if (!acted && wantsEndTurn && pendingAssistHandIndex === null && !pendingAbxActi
 }
     return acted || pendingAssistHandIndex !== null || pendingAbxActivate !== null || wantsEndTurn;
 
-    // ==============================
+// ==============================
 // AI: 盤面評価（超簡易）
 // ==============================
 function evaluateGameForAI(g: Game, meIdx: PlayerIndex): number {

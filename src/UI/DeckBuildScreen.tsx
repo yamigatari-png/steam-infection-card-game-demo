@@ -1,6 +1,7 @@
 // src/UI/DeckBuildScreen.tsx
 import React, { useEffect, useMemo, useState, useRef, useLayoutEffect } from "react";
 import { cardImageCandidatesByType, cardImagePathByType, MISSING_REL, BACK_REL, withBase } from "./assets";
+import { createPortal } from "react-dom";
 
 type OwnedMap = Record<string, number>;
 type DeckDef = { name: string; ids: string[] };
@@ -759,155 +760,156 @@ const mainAreaStyle: React.CSSProperties = {
   </div>
 </div>
 
-{/* 拡大モーダル（スマホはフルスクリーン） */}
-{previewId && (
-  <div
-    onClick={() => setPreviewId(null)}
-    style={{
-      position: "fixed",
-      inset: 0,
-      background: "rgba(0,0,0,0.80)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: isNarrow ? 0 : 16,
-      zIndex: 9999,
-    }}
-  >
+{/* 拡大モーダル（transformの外＝document.bodyに出す） */}
+{previewId &&
+  createPortal(
     <div
-      onClick={(e) => e.stopPropagation()}
+      onClick={() => setPreviewId(null)}
       style={{
-        width: isNarrow ? "100vw" : "min(900px, 96vw)",
-        height: isNarrow ? "100dvh" : "min(760px, 92dvh)",
-        borderRadius: isNarrow ? 0 : 16,
-        border: isNarrow ? "none" : "1px solid #333",
-        background: "#101010",
-        overflow: "hidden",
-        boxSizing: "border-box",
+        position: "fixed",
+        inset: 0,
+        background: "rgba(0,0,0,0.80)",
         display: "flex",
-        flexDirection: "column",
-        paddingTop: isNarrow ? "env(safe-area-inset-top)" : undefined,
-        paddingBottom: isNarrow ? "env(safe-area-inset-bottom)" : undefined,
+        alignItems: "center",
+        justifyContent: "center",
+        padding: isNarrow ? 0 : 16,
+
+        // ✅ transformスケール配下でも最前面を保証
+        zIndex: 2147483647,
+
+        // ✅ iOSで変な挙動を抑える（任意だが強い）
+        touchAction: "none",
       }}
     >
-      {/* ヘッダ（固定高） */}
       <div
+        onClick={(e) => e.stopPropagation()}
         style={{
-          display: "flex",
-          alignItems: "center",
-          padding: 12,
-          gap: 10,
-          height: 56,
-          boxSizing: "border-box",
-          flex: "0 0 auto",
-        }}
-      >
-        <div
-          style={{
-            fontWeight: 900,
-            flex: 1,
-            minWidth: 0,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {previewCard?.name ?? previewId}
-        </div>
-        <button onClick={() => setPreviewId(null)} style={{ whiteSpace: "nowrap" }}>
-          閉じる
-        </button>
-      </div>
-
-      {/* 本体：スマホは縦1カラムで「画像が最大」 */}
-      <div
-        style={{
-          flex: "1 1 auto",
-          minHeight: 0,
-          padding: isNarrow ? 10 : 12,
+          width: isNarrow ? "100vw" : "min(900px, 96vw)",
+          height: isNarrow ? "100dvh" : "min(760px, 92dvh)",
+          borderRadius: isNarrow ? 0 : 16,
+          border: isNarrow ? "none" : "1px solid #333",
+          background: "#101010",
+          overflow: "hidden",
           boxSizing: "border-box",
           display: "flex",
           flexDirection: "column",
-          gap: 12,
+          color: "#fff",
+
+          paddingTop: isNarrow ? "env(safe-area-inset-top)" : undefined,
+          paddingBottom: isNarrow ? "env(safe-area-inset-bottom)" : undefined,
         }}
       >
-        {/* 画像（ここが最大領域） */}
-<div
-  style={{
-    // ✅ スマホは画像が残りを全部取る。%指定っぽいflexはやめる
-    flex: "1 1 auto",
-    minHeight: 0,
+        {/* ヘッダ */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            padding: 12,
+            gap: 10,
+            height: 56,
+            boxSizing: "border-box",
+            flex: "0 0 auto",
+            color: "#fff",
+          }}
+        >
+          <div
+            style={{
+              fontWeight: 900,
+              flex: 1,
+              minWidth: 0,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {previewCard?.name ?? previewId}
+          </div>
+          <button onClick={() => setPreviewId(null)} style={{ whiteSpace: "nowrap" }}>
+            閉じる
+          </button>
+        </div>
 
-    borderRadius: isNarrow ? 10 : 12,
-    overflow: "hidden",
-    border: "1px solid #2a2a2a",
-    background: "#0b0b0b",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  }}
->
-  {previewImg ? (
-    <img
-      src={previewImg}
-      alt={previewCard?.name ?? previewId}
-      style={{
-        // ✅ 画像そのものも「画面内で最大」へ寄せる
-        width: "100%",
-        height: "100%",
-        maxWidth: "100%",
-        maxHeight: "100%",
-        objectFit: "contain",
-        display: "block",
-      }}
-      onError={(e) => {
-        (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
-      }}
-    />
-  ) : (
-    <div style={{ opacity: 0.6 }}>NO IMAGE</div>
-  )}
-</div>
-
-        {/* 下部：情報 + ボタン（画像を押し上げない固定ブロック） */}
-        <div style={{ flex: "0 0 auto", flexShrink: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ fontSize: 18, opacity: 0.9 }}>
-            デッキ <b>{previewInDeck}</b> / 上限 <b>{previewLimit}</b>
+        {/* 本体 */}
+        <div
+          style={{
+            flex: "1 1 auto",
+            minHeight: 0,
+            padding: isNarrow ? 10 : 12,
+            boxSizing: "border-box",
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
+          }}
+        >
+          {/* 画像（最大領域） */}
+          <div
+            style={{
+              flex: "1 1 auto",
+              minHeight: 0,
+              borderRadius: isNarrow ? 10 : 12,
+              overflow: "hidden",
+              border: "1px solid #2a2a2a",
+              background: "#0b0b0b",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {previewImg ? (
+              <img
+                src={previewImg}
+                alt={previewCard?.name ?? previewId}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                  display: "block",
+                }}
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
+                }}
+              />
+            ) : (
+              <div style={{ opacity: 0.6 }}>NO IMAGE</div>
+            )}
           </div>
 
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <button
-              disabled={!previewAddable.ok}
-              title={previewAddable.reason ?? ""}
-              onClick={() => addOne(previewId)}
-              style={{ fontSize: 22, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
-            >
-              ＋
-            </button>
-            <button
-              disabled={!previewAddable.ok}
-              onClick={() => addToLimit(previewId)}
-              style={{ fontSize: 20, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
-            >
-              MAX
-            </button>
-            <button
-              disabled={previewInDeck <= 0}
-              onClick={() => removeOne(previewId)}
-              style={{ fontSize: 22, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
-            >
-              －
-            </button>
-          </div>
+          {/* 下部（固定） */}
+          <div style={{ flex: "0 0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ fontSize: 20, opacity: 0.9 }}>
+              デッキ <b>{previewInDeck}</b> / 上限 <b>{previewLimit}</b>
+            </div>
 
-          <div style={{ fontSize: 12, opacity: 0.65 }}>
-            ※ 背景クリックでも閉じます（右上「閉じる」でもOK）
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <button
+                disabled={!previewAddable.ok}
+                title={previewAddable.reason ?? ""}
+                onClick={() => addOne(previewId)}
+                style={{ fontSize: 25, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
+              >
+                ＋
+              </button>
+              <button
+                disabled={!previewAddable.ok}
+                onClick={() => addToLimit(previewId)}
+                style={{ fontSize: 23, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
+              >
+                MAX
+              </button>
+              <button
+                disabled={previewInDeck <= 0}
+                onClick={() => removeOne(previewId)}
+                style={{ fontSize: 25, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
+              >
+                －
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
-)}
+    </div>,
+    document.body
+  )}
 
       {/* Ctrl+F: battle_confirm_overlay */}
 {battleConfirmOpen && (

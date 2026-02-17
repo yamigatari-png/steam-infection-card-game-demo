@@ -8,6 +8,7 @@
     "is": 0,
     "face_down": true,
     "once": true,
+    "deckLimit": 1,
     "cancel_abx": ["AMP", "SBT_ABPC", "PIPC", "TAZ_PIPC"],
     "effect": "ペニシリン系抗菌薬（アンピシリン、スルバクタム/アンピシリン、ピペラシリン、タゾバクタム/ピペラシリン）を1度だけ無効化する。"
   },
@@ -20,6 +21,7 @@
     "is": 0,
     "face_down": true,
     "once": true,
+    "deckLimit": 1,
     "cancel_abx": ["CEZ", "CMZ", "CTRX", "CAZ", "CFPM"],
     "effect": "セファロスポリン系抗菌薬（セファゾリン、セフメタゾール、セフトリアキソン、セフタジジム、セフェピム）を1度だけ無効化する。"
   },
@@ -32,6 +34,7 @@
     "is": 0,
     "face_down": true,
     "once": true,
+    "deckLimit": 1,
     "cancel_abx": ["MEPM"],
     "effect": "カルバペネム系抗菌薬（メロペネム）を1度だけ無効化する。"
   },
@@ -44,6 +47,7 @@
     "is": 0,
     "face_down": true,
     "once": true,
+    "deckLimit": 1,
     "cancel_abx": ["LVFX", "CTFX", "LSFX"],
     "effect": "ニューキノロン系抗菌薬（レボフロキサシン、ガレノキサシン）を1度だけ無効化する。"
   }
