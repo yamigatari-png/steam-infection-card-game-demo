@@ -652,7 +652,7 @@ const renderOrganButtons = (
     // “縦が埋まったら次の列” を grid で再現するための高さ設計
     const COL_MAX_H = 280;      // ボタン群の表示上限（縦スクロール禁止）
     const ROW_GAP = 8;          // 行間
-    const BTN_H = 44;           // ボタン高さ（概算でOK：padding込み想定）
+    const BTN_H = 46;           // ボタン高さ（概算でOK：padding込み想定）
     const rowsPerCol = Math.max(
       1,
       Math.floor((COL_MAX_H + ROW_GAP) / (BTN_H + ROW_GAP))
@@ -3049,7 +3049,7 @@ useEffect(() => {
            {/* キャラ */}
             <div
         className="absolute left-[15%] z-[5] pointer-events-none"
-        style={{ top: isMd ? "26%" : "27%" }}
+        style={{ top: isMd ? "26%" : "26%" }}
       >
         <img
           src={stage.meAvatar}
@@ -3062,7 +3062,7 @@ useEffect(() => {
 
             <div
         className="absolute right-[24%] z-[5] pointer-events-none"
-        style={{ top: isMd ? "10%" : "22%" }}
+        style={{ top: isMd ? "10%" : "12%" }}
       >
         <img
           src={stage.oppAvatar}

@@ -5728,7 +5728,7 @@ if (traits?.includes("HCAP_state")) {
 if (actorIndex === 1) {
   next.log.push("相手：伏せカードを配置");
 } else {
-  next.log.push(`🃏 ${p.name}: 『${card.name ?? "不明"}』を伏せカードとして配置`);
+  next.log.push(`${p.name}: 『${card.name ?? "不明"}』を伏せカードとして配置`);
 }
 
     // ★ 相手プレイヤーが伏せたときだけ、カード裏面を2秒フラッシュ
@@ -7916,20 +7916,22 @@ function scheduleAssistEffect(next: Game, me: any, card: any) {
     }
 
     function tryPlaceAbxFacedownOnce(next: Game, me: any): boolean {
-      const abx = me.hand.find((c: any) => c.type === "antibiotic");
-      if (!abx) return false;
+  const abx = me.hand.find((c: any) => c.type === "antibiotic");
+  if (!abx) return false;
 
-      const need = (abx as any).cost ?? 1;
-      if ((me.cost ?? 0) < need) return false;
+  // ✅ 仕様：伏せコストは一律 1
+  const NEED_FACEDOWN = 1;
 
-      me.cost -= need;
-      me.facedown.push(abx);
-      me.hand = me.hand.filter((x: any) => x !== abx);
+  if ((me.cost ?? 0) < NEED_FACEDOWN) return false;
 
-      next.log.push(`${me.name} は伏せカードを配置した`);
-      acted = true;
-      return true;
-    }
+  me.cost -= NEED_FACEDOWN;
+  me.facedown.push(abx);
+  me.hand = me.hand.filter((x: any) => x !== abx);
+
+  next.log.push(`${me.name} は伏せカードを配置した`);
+  acted = true;
+  return true;
+}
 
     // ==============================
     // setGame 本体（ここはこの1つだけ）
@@ -9441,16 +9443,38 @@ return (
     if (typeof f === "number") startBattleFromBabel(f);
   };
 
-  return (
+    return (
     <div
-      onTouchStart={onAdvance}
-      style={{
-        position: "absolute",
-        inset: 0,
-        zIndex: 14000,
-        cursor: "pointer",
-      }}
-    >
+  style={{
+    position: "absolute",
+    inset: 0,
+    zIndex: 14000,
+    cursor: "pointer",
+    pointerEvents: "auto",
+    touchAction: "manipulation", // ✅ 既存方針に合わせる
+  }}
+  onTouchStart={(e) => {
+    e.stopPropagation();
+    markTouch(e);                 // ✅ 既存ガードに乗せる
+    tapOnce(() => onAdvance());   // ✅ 既存ガードに乗せる
+  }}
+  onClick={(e) => {
+    e.stopPropagation();
+
+    // ✅ 既存方針：タッチ直後に生成される click を捨てる（＝二重タップ化の根本）
+    if (Date.now() - lastTouchTsRef.current < 350) return;
+
+    tapOnce(() => onAdvance());   // ✅ 既存ガード
+  }}
+  role="button"
+  tabIndex={0}
+  onKeyDown={(e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      tapOnce(() => onAdvance());
+    }
+  }}
+>
       {/* ✅ 背景を“カットシーンでも”確実に出す（BABEL画面の背景とは独立して安全） */}
       <img
         src={getBabelCutsceneBg(babelCutscene)}
