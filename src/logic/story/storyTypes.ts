@@ -165,6 +165,7 @@ export const BG_IMAGE = {
   ENDING_04: "/assets/bg/ENDING_04.webp",
   ENDING_05: "/assets/bg/ENDING_05.webp",
   THRONE1: "/assets/bg/THRONE1.webp",
+  THRONE2: "/assets/bg/THRONE2.webp",
   DECK: "/assets/bg/DECK.webp",
   DECK2: "/assets/bg/DECK2.webp",
   DECK3: "/assets/bg/DECK3.webp",

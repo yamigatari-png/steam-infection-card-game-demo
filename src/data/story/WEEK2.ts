@@ -8261,7 +8261,7 @@ w2_after_b13_003: {
   kind: "LINE",
   convo: "after_b13",
   speaker: "ナレーション",
-  text: "てべ猫、お前はやりすぎた……",
+  text: "てべ猫、お前はやりすぎた。",
   ui: { bg: "TWIST_SPACE1", left: "てべ猫泣き2", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_after_b13_003:GOTO": { id: "w2_after_b13_003:GOTO", kind: "GOTO", goto: "w2_after_b13_004" },
