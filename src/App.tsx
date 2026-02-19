@@ -8643,31 +8643,7 @@ return (
 >
   はじめから
 </button>
-
-                {hasAnySave && (
-  <button
-    style={btnStyle}
-    onClick={(e) => {
-      e.stopPropagation();
-      unlockAudioByUserGesture();
-      playUiTap(seVolume);
-      continueWeek(continueTarget);
-    }}
-  >
-    つづきから
-  </button>
-)}
-
-                <button
-                  style={btnStyle}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playUiTap(seVolume);
-                    setMode("KARTEKO");
-                  }}
-                >
-                  カルテ庫
-                </button>
+               
 
                 <button
                   style={btnStyle}
