@@ -928,7 +928,7 @@ w1_opening_title: {
       kind: "LINE",
       convo: "tutorial",
       speaker: "ナレーション",
-      text: "勝利条件は、①相手のIS（ｲﾝﾌｪｸｼｮﾝｽｺｱ）15以上\n　　　　　　②自分に感染したカードを全て除去する\n　　　　　　③相手の山札を0にする　　　のいずれかを達成",
+      text: "勝利条件は、①相手のIS（ｲﾝﾌｪｸｼｮﾝｽｺｱ）15以上\n　　　　　 ②自分に感染したカードを全て除去する\n　　　　　 ③相手の山札を0にする　　　のいずれかを達成",
       ui: { bg: "TUTORIAL3" },
     },
     "w1_tutorial_003:GOTO": { id: "w1_tutorial_003:GOTO", kind: "GOTO", goto: "w1_tutorial_004" },
@@ -1005,7 +1005,7 @@ w1_opening_title: {
       kind: "LINE",
       convo: "tutorial9",
       speaker: "ナレーション",
-      text: "【注意】感染可能臓器は、特に問題となりやすい臓器を中心に設定\n　　　　抗菌薬の感受性(効果の有無)は、各菌に対する推奨薬を基準に\n　　　　「効果あり」としている（実際の感受性とは異なる場合がある）",
+      text: "【注意】感染可能臓器は、特に問題となりやすい臓器を中心に設定\n　　　 抗菌薬の感受性(効果の有無)は、各菌に対する推奨薬を基準に\n　　　 「効果あり」としている（実際の感受性とは異なる場合がある）",
       ui: { bg: "TUTORIAL10" },
     },
     "w1_tutorial_009:GOTO": { id: "w1_tutorial_009:GOTO", kind: "GOTO", goto: "w1_tutorial_010" },
@@ -1089,7 +1089,17 @@ w1_after_b1_0025: {
       text: "抗菌薬感受性についての注意",
       ui: { bg: "THRONE2"},
     },
-    "w1_after_b1_0027:GOTO": { id: "w1_after_b1_0027:GOTO", kind: "GOTO", goto: "w1_end_title_001" },
+    "w1_after_b1_0027:GOTO": { id: "w1_after_b1_0027:GOTO", kind: "GOTO", goto: "w1_after_b1_003" },
+
+    w1_after_b1_003: {
+      id: "w1_after_b1_003",
+      kind: "LINE",
+      convo: "throne",
+       speaker: "てべ猫喜び",
+      text: "つづきは製品版をお楽しみに！\n※実施のゲーム画面と異なる可能性があります",
+      ui: { bg: "THRONE", left: "てべ猫喜び",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, },
+    },
+    "w1_after_b1_003:GOTO": { id: "w1_after_b1_003:GOTO", kind: "GOTO", goto: "w1_end_title_001" },
 
     w1_end_title_001: {
   id: "w1_end_title_001",

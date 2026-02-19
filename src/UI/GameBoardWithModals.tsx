@@ -714,7 +714,7 @@ const renderOrganButtons = (
     <ModalBase
   open={open}
   onClose={onClose}
-  maxW="max-w-5xl"
+  maxW="max-w-3xl"
   panelClassName="bg-white"
 >
       <div className="grid grid-cols-[320px_minmax(0,1fr)] gap-4 items-start">
