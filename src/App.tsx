@@ -52,6 +52,8 @@ const BABEL_SPECIAL_31 = "ASSIST_DR";
 const IMG_BABEL_BG_ENTER = withBase("assets/ui/babel_enter.webp");
 const IMG_BABEL_BG_30    = withBase("assets/ui/stage-B2.webp");
 const IMG_BABEL_BG_31    = withBase("assets/ui/stage-B3.webp");
+const IMG_BABEL_BG_30_back = withBase("assets/ui/stage-B2a.webp");
+const IMG_BABEL_BG_31_back = withBase("assets/ui/stage-B3a.webp");
 const IMG_BABEL_BG_LIST  = IMG_BABEL_BG_ENTER;
 
 // ===== Babel progress (end content) =====
@@ -1815,10 +1817,12 @@ const [audioUnlocked, setAudioUnlocked] = useState<boolean>(() => {
 // BABEL専用BGM（BGM_MAP.babel）
 // ==============================
 const babelBgmRef = useRef<HTMLAudioElement | null>(null);
+const babelBgmKeyRef = useRef<string | null>(null); // ✅ 追加：今鳴らしてるBABEL BGMキー
 
 function ensureBabelBgm() {
   if (babelBgmRef.current) return babelBgmRef.current;
 
+  // 初期srcはとりあえず babel を入れておく（後で差し替える）
   const src = BGM_MAP["babel"];
   if (!src) {
     console.warn("[BABEL_BGM] missing BGM_MAP['babel']");
@@ -1829,19 +1833,49 @@ function ensureBabelBgm() {
   a.loop = true;
   (a as any).playsInline = true;
   babelBgmRef.current = a;
+  babelBgmKeyRef.current = "babel";
   return a;
 }
 
-function playBabelBgm() {
-  // ✅ 競合防止：TITLEのBGMと、（もし鳴ってるなら）通常BGMを止める
+function playBabelBgmByKey(key: string) {
+  // ✅ 競合防止：TITLEのBGMと通常BGMを止める（あなたの方針そのまま）
   try { stopOpeningBgm?.(); } catch {}
   try { stopBgm?.(); } catch {}
 
   const a = ensureBabelBgm();
   if (!a) return;
 
-  a.volume = bgmVolume; // ✅ 設定値を反映
+  const src = BGM_MAP[key];
+  if (!src) {
+    console.warn(`[BABEL_BGM] missing BGM_MAP['${key}']`);
+    return;
+  }
+
+  // ✅ すでに同じキーが鳴ってるなら何もしない（巻き戻り防止）
+  if (babelBgmKeyRef.current === key && !a.paused && !a.ended) {
+    a.volume = bgmVolume; // 設定反映だけはする
+    return;
+  }
+
+  // ✅ キーが変わるならsrc差し替え → 再生し直し
+  babelBgmKeyRef.current = key;
+
+  try {
+    a.pause();
+    try { a.currentTime = 0; } catch {}
+    // src差し替え（iOS対策で load() も呼ぶ）
+    a.src = src;
+    try { a.load(); } catch {}
+  } catch {}
+
+  a.loop = true;
+  a.volume = bgmVolume;
   a.play().catch((e) => console.warn("[BABEL_BGM] play failed:", e));
+}
+
+// ✅ 互換：既存呼び出しが残ってても動くように
+function playBabelBgm() {
+  playBabelBgmByKey("babel");
 }
 
 function stopBabelBgm() {
@@ -1851,6 +1885,8 @@ function stopBabelBgm() {
     a.pause();
     a.currentTime = 0;
   } catch {}
+  // キーは維持でもOKだが、止めたらnullにするならこっち
+  // babelBgmKeyRef.current = null;
 }
 
 // Ctrl+F: MODE_REF
@@ -1880,13 +1916,15 @@ const [babelCutsceneStep, setBabelCutsceneStep] = useState<number>(0);
 const [babelProgress, setBabelProgress] = useState<BabelProgress>(() => {
   try {
     const raw = localStorage.getItem(LS_BABEL_PROGRESS);
-    if (!raw) return { maxCleared: 0, seenIntro: false, seenOutro: false };
+    if (!raw) return { maxCleared: 0, seenIntro: false, seenOutro: false, gotSpecial30: false, gotSpecial31: false };
     const j = JSON.parse(raw);
     return {
-      maxCleared: Number(j?.maxCleared ?? 0) || 0,
-      seenIntro: !!j?.seenIntro,
-      seenOutro: !!j?.seenOutro,
-    };
+  maxCleared: Number(j?.maxCleared ?? 0) || 0,
+  seenIntro: !!j?.seenIntro,
+  seenOutro: !!j?.seenOutro,
+  gotSpecial30: !!j?.gotSpecial30, // ✅ 追加
+  gotSpecial31: !!j?.gotSpecial31, // ✅ 追加
+};
   } catch {
     return { maxCleared: 0, seenIntro: false, seenOutro: false };
   }
@@ -1899,8 +1937,53 @@ useEffect(() => {
 type BabelDialogKind = null | "INTRO" | "OUTRO";
 const [babelDialog, setBabelDialog] = useState<BabelDialogKind>(null);
 
-type BabelCutsceneKind = null | "ENTER" | "PRE_30" | "PRE_31";
+type BabelCutsceneKind = null | "ENTER" | "PRE_30" | "PRE_31"|"POST_30" | "POST_31";
 const [babelCutscene, setBabelCutscene] = useState<BabelCutsceneKind>(null);
+
+// Ctrl+F: AUDIO_SETTINGS_STATE
+const [bgmVolume, setBgmVolume] = useState<number>(() => {
+  const v = Number(localStorage.getItem("LS_BGM_VOL") ?? "0.8");
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.8;
+});
+const [seVolume, setSeVolume] = useState<number>(() => {
+  const v = Number(localStorage.getItem("LS_SE_VOL") ?? "0.8");
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.8;
+});
+
+// ==============================
+// Ctrl+F: BABEL_TOAST
+// BABELで一文だけ出す通知（特別報酬など）
+// ==============================
+const [babelToast, setBabelToast] = useState<string | null>(null);
+
+useEffect(() => {
+  if (!babelToast) return;
+  const t = window.setTimeout(() => setBabelToast(null), 2500);
+  return () => window.clearTimeout(t);
+}, [babelToast]);
+
+// Ctrl+F: BABEL_BGM_SWITCH
+useEffect(() => {
+  // BABEL以外に出たらBABEL BGMは止める（好みで）
+  if (mode !== "BABEL") {
+    stopBabelBgm();
+    return;
+  }
+
+  // ✅ 30/31カットシーン中だけ別BGM
+  // BGM_MAP に "babel_pre_30" / "babel_pre_31" を用意する想定
+  if (babelCutscene === "PRE_30") {
+    playBabelBgmByKey("babel_pre_30");
+    return;
+  }
+  if (babelCutscene === "PRE_31") {
+    playBabelBgmByKey("babel_pre_31");
+    return;
+  }
+
+  // 通常のBABEL画面
+  playBabelBgmByKey("babel");
+}, [mode, babelCutscene, bgmVolume]);
 
 // Ctrl+F: TRACE_BABEL_CUTSCENE_SET
 const setBabelCutsceneTrace = (v: BabelCutsceneKind, reason?: string) => {
@@ -1917,8 +2000,15 @@ function getBabelCutsceneBg(kind: BabelCutsceneKind | null): string {
       return IMG_BABEL_BG_30;
     case "PRE_31":
       return IMG_BABEL_BG_31;
+
+    // ✅ POSTも「背景あり」で出す（同じ背景でOKならこれが一番安全）
+    case "POST_30":
+      return IMG_BABEL_BG_30_back;
+    case "POST_31":
+      return IMG_BABEL_BG_31_back;
+
     default:
-      return IMG_BABEL_BG_ENTER; // 保険（nullでも落とさない）
+      return IMG_BABEL_BG_ENTER;
   }
 }
 
@@ -2040,16 +2130,6 @@ useEffect(() => {
   return () => window.clearTimeout(t);
 }, [mode]);
 
-// Ctrl+F: AUDIO_SETTINGS_STATE
-const [bgmVolume, setBgmVolume] = useState<number>(() => {
-  const v = Number(localStorage.getItem("LS_BGM_VOL") ?? "0.8");
-  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.8;
-});
-const [seVolume, setSeVolume] = useState<number>(() => {
-  const v = Number(localStorage.getItem("LS_SE_VOL") ?? "0.8");
-  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.8;
-});
-
 // Ctrl+F: TITLE_ANY_TAP_UNLOCK
 function handleAnyTitleTapUnlock() {
   if (modeRef.current !== "TITLE") return;
@@ -2103,22 +2183,6 @@ useEffect(() => {
   // ✅ ここで必ず消費（次のBABEL復帰で誤爆させない）
   babelEnterFromTitleRef.current = false;
 }, [mode]);
-
-// ==============================
-// Ctrl+F: BABEL_BGM_AUTOPLAY
-// BABEL滞在中は babel.mp3 を流す
-// ==============================
-useEffect(() => {
-  if (mode !== "BABEL") {
-    stopBabelBgm();
-    return;
-  }
-
-  // ✅ iOS対策：未解禁なら鳴らさない（ユーザー操作後にTITLE等で解禁される想定）
-  if (!audioUnlocked) return;
-
-  playBabelBgm();
-}, [mode, audioUnlocked]);
 
 /// Ctrl+F: TITLE_BGM
 useEffect(() => {
@@ -2304,13 +2368,36 @@ function getBabelStageId(floor: number): number {
 }
 
 function startBattleFromBabel(floor: number) {
-  // ✅ 返り先は必ずBABEL（勝敗・報酬後に戻す）
+  if (pendingBattle) return;
+
+  const f = Math.max(1, Math.min(MAX_BABEL_FLOORS, floor));
+
+  // ✅ 30F/31F は戦闘前カットシーン（入口だけで処理）
+  if (f === 30) {
+    babelCutsceneNextFloorRef.current = 30;
+    setBabelCutscene("PRE_30");
+    setBabelCutsceneStep(0);
+    return;
+  }
+  if (f === 31) {
+    babelCutsceneNextFloorRef.current = 31;
+    setBabelCutscene("PRE_31");
+    setBabelCutsceneStep(0);
+    return;
+  }
+
+  // ✅ 通常階は本体へ
+  startBattleFromBabelCore(f);
+}
+
+function startBattleFromBabelCore(floor: number) {
+  // ✅ 返り先は必ずBABEL
   rewardReturnRef.current = "BABEL";
 
-  // ✅ バベル画面から戦闘へ行く前に、カットシーン/ダイアログ残骸を必ず消す
-setBabelCutscene(null);
-setBabelCutsceneStep(0);
-setBabelDialog(null);
+  // ✅ 残骸掃除
+  setBabelCutscene(null);
+  setBabelCutsceneStep(0);
+  setBabelDialog(null);
 
   const f = Math.max(1, Math.min(MAX_BABEL_FLOORS, floor));
   const maxUnlock = (babelProgress.maxCleared ?? 0) + 1;
@@ -2322,21 +2409,8 @@ setBabelDialog(null);
 
   babelSelectedFloorRef.current = f;
 
-  // ✅ 30F/31F は戦闘前カットシーン
-  if (f === 30) {
-    babelCutsceneNextFloorRef.current = 30;
-    setBabelCutscene("PRE_30");
-    return;
-  }
-  if (f === 31) {
-    babelCutsceneNextFloorRef.current = 31;
-    setBabelCutscene("PRE_31");
-    return;
-  }
-
   const stageId = getBabelStageId(f);
 
-  // ✅ ステージ→敵デッキ取得（カルテ庫と同じ）
   const st = getStage(stageId);
   const enemyId = String(st.enemyDeckId ?? "").trim();
   if (!enemyId) {
@@ -2345,24 +2419,17 @@ setBabelDialog(null);
     return;
   }
 
-  // ✅ バベル戦もカルテ庫と同じ BattleRequest で統一
-  const req: BattleRequest = {
-    enemyId,
-    stageId,
-    convo: "babel",
-  } as any;
+  const req: BattleRequest = { enemyId, stageId, convo: "babel" } as any;
 
   battleOriginRef.current = "BABEL";
   battleResultCbRef.current = null;
   storyBattleResultCbRef.current = null;
   activeBattleReqRef.current = req;
 
-  // ✅ 表示・演出用（あなたの既存のまま）
   setIntroBanner(`バベルの塔 ${f}F`);
   setActiveStageId(stageId);
   setBattleMountKey(k => k + 1);
 
-  // ✅ いきなりBATTLEに行かず、まずデッキ構築へ（カルテ庫と同じ）
   deckbuildReturnRef.current = "BABEL";
   setPendingBattle(req);
   queuedBattleRef.current = null;
@@ -2788,28 +2855,34 @@ return picked.map((card: any) => ({
 }
 
 // ==============================
-// ⑥ APPLY_REWARD
+// ⑥ APPLY_REWARD（差し替え：BABEL復帰100% / 特別報酬は一文通知のみ）
 // ==============================
 function applyRewardsAndContinue() {
-  console.log("[Reward] rr=", rewardReturnRef.current, "mode=", mode);
-  const rr = rewardReturnRef.current;
-  const goBack: AppMode =
-    rr === "KARTEKO" ? "KARTEKO" :
-    rr === "BABEL"   ? "BABEL"   :
-    "STORY";
+  console.log("[Reward] rr=", rewardReturnRef.current, "mode=", modeRef.current);
 
-  // ✅ まず「didWin」を確実に決める（pendingが無くても winnerRef から復元）
+  const rr: RewardReturn = rewardReturnRef.current;
+
+  // ✅ didWin を確定（refから安全に復元）
   let didWin: boolean | null = null;
-
   if (pendingStoryBattleOutcomeRef.current) {
     didWin = pendingStoryBattleOutcomeRef.current.didWin;
   } else if (rewardWinnerRef.current) {
-    // winnerRef から復元（敗北でpendingが消えても進める）
     didWin = didPlayer0Win(rewardWinnerRef.current);
+  } else {
+    // 最後の保険：battle終了時に保存した値
+    didWin = lastDidWinRef.current === true;
   }
 
-  // ✅ ストーリー導線なら、didWinが確定できた時だけ cb を呼び、呼べた時だけ掃除する
-  if (goBack === "STORY") {
+  // ✅ まず通常報酬を付与（あれば）
+  if (rewardCards && rewardCards.length > 0) {
+    for (const r of rewardCards) addOwnedCard(r.id, 1);
+  }
+  setRewardCards(null);
+
+  // =========================
+  // STORY導線：cbを返す（返せた時だけ掃除）
+  // =========================
+  if (rr === "STORY") {
     const cb = storyBattleResultCbRef.current ?? battleResultCbRef.current;
 
     if (cb && didWin !== null) {
@@ -2824,86 +2897,113 @@ function applyRewardsAndContinue() {
         battleResolvedRef.current = true;
       }
     } else {
-      // ✅ ここが超重要：呼べないのに cb を消すと Story が永遠に待つので「消さない」
-      console.warn("[App] applyRewardsAndContinue: cb or didWin missing; keep cb to avoid STORY deadlock", {
+      console.warn("[Reward] STORY: cb or didWin missing; keep cb to avoid deadlock", {
         hasCb: !!cb,
         didWin,
         hasWinnerRef: !!rewardWinnerRef.current,
       });
-
-      // pending/winnerRef は残す（次のタップ等で復元できるように）
-      // ※ battleResolvedRef は立てない（未解決扱い）
+      // ✅ 呼べないのに掃除しない
     }
-  } else {
-    // KARTEKO/BABEL は Story cb 不要 → 掃除してOK
+
+    // 後始末
+    rewardReturnRef.current = "STORY";
+    battleOriginRef.current = null;
+    activeBattleReqRef.current = null;
+
+    // BABEL残骸掃除（念のため）
+    setBabelCutscene(null);
+    setBabelCutsceneStep(0);
+    setBabelDialog(null);
+
+    setMode("STORY");
+    return;
+  }
+
+  // =========================
+  // KARTEKO導線：そのまま戻る
+  // =========================
+  if (rr === "KARTEKO") {
     pendingStoryBattleOutcomeRef.current = null;
     rewardWinnerRef.current = null;
     storyBattleResultCbRef.current = null;
     battleResultCbRef.current = null;
     battleResolvedRef.current = true;
+
+    rewardReturnRef.current = "STORY";
+    battleOriginRef.current = null;
+    activeBattleReqRef.current = null;
+
+    // BABEL残骸掃除（念のため）
+    setBabelCutscene(null);
+    setBabelCutsceneStep(0);
+    setBabelDialog(null);
+
+    setMode("KARTEKO");
+    return;
   }
 
-  // ✅ 報酬付与（あれば）
-  if (rewardCards && rewardCards.length > 0) {
-    for (const r of rewardCards) addOwnedCard(r.id, 1);
+    // =========================
+  // BABEL導線：必ず階選択へ戻す + 30/31勝利時は毎回POST表示
+  // =========================
+  {
+    const floor = babelSelectedFloorRef.current;
+    const win = didWin === true;
+
+    // ✅ BABEL系残骸は掃除（ただし勝利なら直後にPOSTを入れ直す）
+    setBabelCutscene(null);
+    setBabelCutsceneStep(0);
+    setBabelDialog(null);
+
+    if (win) {
+      // ✅ 勝利なら進捗更新
+      setBabelProgress(prev => {
+        const nextMax = Math.max(prev.maxCleared ?? 0, floor);
+        return { ...prev, maxCleared: nextMax };
+      });
+
+      // ✅ 30/31の特別カード付与（初回だけ）は既存通り
+      if (floor === 30) {
+        setBabelProgress(prev => {
+          if (prev.gotSpecial30) return prev;
+          addOwnedCard(String(BABEL_SPECIAL_30), 1);
+          return { ...prev, gotSpecial30: true };
+        });
+
+        // ✅ ここが本丸：30F勝利なら毎回POST_30を出す
+        setBabelCutsceneStep(0);
+        setBabelCutscene("POST_30");
+      }
+
+      if (floor === 31) {
+        setBabelProgress(prev => {
+          if (prev.gotSpecial31) return prev;
+          addOwnedCard(String(BABEL_SPECIAL_31), 1);
+          return { ...prev, gotSpecial31: true };
+        });
+
+        // ✅ ここが本丸：31F勝利なら毎回POST_31を出す
+        setBabelCutsceneStep(0);
+        setBabelCutscene("POST_31");
+      }
+    }
+
+    // ✅ Story cb等はBABELでは不要なので掃除
+    pendingStoryBattleOutcomeRef.current = null;
+    rewardWinnerRef.current = null;
+    storyBattleResultCbRef.current = null;
+    battleResultCbRef.current = null;
+    battleResolvedRef.current = true;
+
+    rewardReturnRef.current = "STORY";
+    battleOriginRef.current = null;
+    activeBattleReqRef.current = null;
+
+    // ✅ 入口ENTERを誤爆させない
+    babelEnterFromTitleRef.current = false;
+
+    setMode("BABEL");
+    return;
   }
-  setRewardCards(null);
-
-  // ===== return to BABEL =====
-if (rewardReturnRef.current === "BABEL") {
-  const floor = babelSelectedFloorRef.current;
-  const didWin = lastDidWinRef.current === true;
-
-  // いったん掃除
-  setBabelDialog(null);
-  setBabelCutscene(null);
-  setBabelCutsceneStep(0);
-
-  if (didWin) {
-    // 進捗更新
-    setBabelProgress(prev => {
-      const nextMax = Math.max(prev.maxCleared ?? 0, floor);
-      return { ...prev, maxCleared: nextMax };
-    });
-
-    // ===============================
-    // ★ 特別報酬カットシーン発火
-    // ===============================
-    if (floor === 39 && !babelProgress.gotSpecial30) {
-      setBabelCutscene("PRE_30");
-      setBabelCutsceneStep(0);
-      babelCutsceneNextFloorRef.current = 30;
-    }
-
-    if (floor === 40 && !babelProgress.gotSpecial31) {
-      setBabelCutscene("PRE_31");
-      setBabelCutsceneStep(0);
-      babelCutsceneNextFloorRef.current = 31;
-    }
-
-    // OUTRO
-    if (floor >= MAX_BABEL_FLOORS && !babelProgress.seenOutro) {
-      setBabelDialog("OUTRO");
-    }
-  }
-
-  babelEnterFromTitleRef.current = false;
-  setMode("BABEL");
-  return;
-}
-
-  // ✅ 後始末（ここはあなたの既存方針を維持）
-  rewardReturnRef.current = "STORY";
-  battleOriginRef.current = null;
-  activeBattleReqRef.current = null;
-  rewardWinnerRef.current = null;
-
-  // ✅ 戦闘後復帰で cutscene 残骸があると ENTER が出るので掃除
-setBabelCutscene(null);
-setBabelCutsceneStep(0);
-setBabelDialog(null);
-
-  setMode(goBack);
 }
 
 // Ctrl+F: onStartBattleFromStory
@@ -3189,6 +3289,9 @@ if (!startedBattleKeyRef.current) return;
   // 勝者判定
   const by = (game.winner as any)?.by;
   const didP0Win = (typeof by === "number") ? (by === 0) : false;
+
+  // ✅ 追加：REWARD後に参照できるよう保存
+lastDidWinRef.current = didP0Win;
 
   // ✅ 報酬カード準備（勝利だけ/敗北はなし）
   if (didP0Win) {
@@ -7513,38 +7616,43 @@ if (next.current === 0) {
   });
 }
 
+// Ctrl+F: BABEL_POST_REWARD_REF
+const babelPostRewardRef = useRef<null | "POST_30" | "POST_31">(null);
+
 // Ctrl+F: STEP6_HANDLE_BATTLE_RESULT
 function handleBattleResult_STEP6(w: Winner) {
   const didWin = didPlayer0Win(w);
 
   lastDidWinRef.current = didWin;
 
-  // ✅ BABEL導線なら、ここで報酬を決め打ちして REWARDへ
+ // ✅ BABEL導線なら、ここで「通常報酬だけ」REWARDへ（特別報酬は内部付与→BABEL復帰後にPOST表示）
 if (rewardReturnRef.current === "BABEL") {
   const floor = babelSelectedFloorRef.current;
 
   // 通常報酬（例：3枚）※枚数は好きに
   const normal = generateBattleRewards(3);
 
-  // 特別報酬（勝利時・1回だけ）
-  let special: RewardCard[] = [];
+  // ✅ 特別報酬（勝利時・各1回だけ）は「内部付与」だけして、REWARDには載せない
   if (didWin) {
     if (floor === 30 && !babelProgress.gotSpecial30) {
-  special = makeFixedReward(BABEL_SPECIAL_30);
-  setBabelProgress(p => ({ ...p, gotSpecial30: true }));
-}
+      addOwnedCard(BABEL_SPECIAL_30, 1); // ✅ 内部付与
+      setBabelProgress(p => ({ ...p, gotSpecial30: true }));
+      babelPostRewardRef.current = "POST_30"; // ✅ BABEL復帰後に背景＋一文
+    }
 
-if (floor === 31 && !babelProgress.gotSpecial31) {
-  special = makeFixedReward(BABEL_SPECIAL_31);
-  setBabelProgress(p => ({ ...p, gotSpecial31: true }));
-}
+    if (floor === 31 && !babelProgress.gotSpecial31) {
+      addOwnedCard(BABEL_SPECIAL_31, 1);
+      setBabelProgress(p => ({ ...p, gotSpecial31: true }));
+      babelPostRewardRef.current = "POST_31";
+    }
   }
 
-  setRewardCards([...normal, ...special]);
+  // ✅ REWARD画面には通常報酬だけ出す（要望どおり“特別”は出さない）
+  setRewardCards(normal);
+
   setMode("REWARD");
   return;
 }
-
   // ① Story 側へ結果を返す（必ず一度だけ）
   const cb = battleResultCbRef.current;
   battleResultCbRef.current = null;
@@ -9302,7 +9410,7 @@ return (
       style={{
         position: "absolute",
         inset: 0,
-        background: "linear-gradient(to bottom, rgba(0,0,0,0.25), rgba(0,0,0,0.85))",
+        background: "linear-gradient(to bottom, rgba(0,0,0,0.18), rgba(0,0,0,0.65))",
         pointerEvents: "none",
         zIndex: 1,
       }}
@@ -9345,21 +9453,9 @@ return (
                 key={floor}
                 disabled={!unlocked}
                 onClick={() => {
-                  playUiTap(seVolume);
-                  if (floor === 30) {
-                babelCutsceneNextFloorRef.current = 30;
-                setBabelCutscene("PRE_30");
-                setBabelCutsceneStep(0);
-               return;
-               }
-                  if (floor === 31) {
-                babelCutsceneNextFloorRef.current = 31;
-                setBabelCutscene("PRE_31");
-                setBabelCutsceneStep(0);
-               return;
-               }
-               startBattleFromBabel(floor);
-                }}
+  playUiTap(seVolume);
+  startBattleFromBabel(floor); // ✅ 30/31もここ1本に統一
+}}
                 style={{
                   padding: "16px 10px",
                   borderRadius: 14,
@@ -9381,6 +9477,31 @@ return (
         </div>
       </div>
 
+{babelToast && (
+  <div
+    style={{
+      position: "absolute",
+      left: 0,
+      right: 0,
+      top: 16,
+      margin: "0 auto",
+      width: "fit-content",
+      maxWidth: 900,
+      padding: "10px 14px",
+      borderRadius: 12,
+      background: "rgba(0,0,0,0.75)",
+      color: "#fff",
+      fontSize: 18,
+      fontWeight: 800,
+      zIndex: 99999,
+      pointerEvents: "none",
+      whiteSpace: "nowrap",
+    }}
+  >
+    {babelToast}
+  </div>
+)}
+
 {mode === "BABEL" && babelCutscene && (() => {
   // ✅ ここにセリフ（ページ）を定義：30Fは好きなだけ増やせる
   const SCRIPT: Record<NonNullable<BabelCutsceneKind>, { speaker: string; lines: string[] }> = {
@@ -9395,15 +9516,11 @@ return (
       speaker: "？？？",
       lines: [
         "来たか……イッチ……",
-        "どうだ、この世界は美しいだろう？",
-        "はるか昔に、１匹のネコとこの世界を旅したのを思い出す\n儂はこの世界で生まれた初めてにして最後の勇者だった……",
-        "主の世界も、きっと然（しか）るべき美しさを宿しておるのだろうな",
-        "……主、複雑な顔をしておる",
-        "主は……いや主達はその美しさを知りつつも醜いことばかりに目がいってしまっているだけかもしれんな",
-        "この世界の人間には儂も含めて皆役割がある。いや人間だけではない。\nモンスターもまた然り。その存在には、すべからく“意味”がある。",
-        "儂には、それが正しいかどうか判断する倫理を持ち合わせておらぬ。\nただ……主の世界では、自らの役割を“選ぶ”ことができるのだな。",
-        "少し羨ましい",
-        "だが儂は、儂の役割を全うさせていただこう。\nそれが儂の矜持であり、美しさである。",
+        "どうだ、このレギュレアの世界は美しいだろう？",
+        "こうしていると、はるか昔に１匹のネコとこの世界を旅したのを思い出す\n儂はこの世界で生まれた初めてにして最後の勇者だった……",
+        "この世界の人間には儂も含めて皆役割がある。\nいや人間だけではない。モンスターもまた然り。\nその存在には、すべからく“意味”がある。",
+        "儂には、それが正しいかどうか判断する倫理を持ち合わせておらぬ。\nただ……主の世界では、自らの役割を“選ぶ”ことができるのだな。\nそれは、少し羨ましい",
+        "だが儂は、儂の役割を全うする。\nそれが儂の矜持であり、美しさである。",
         "来い、イッチ。\nこれが最後の手ほどきだ！",
       ],
     },
@@ -9414,7 +9531,19 @@ return (
         "そんなことばっかやってないで、仕事しなさい！",
       ],
     },
-  };
+     POST_30: {
+    speaker: "ナレーション",
+    lines: [
+      "特別報酬を獲得した！",
+    ],
+  },
+  POST_31: {
+    speaker: "ナレーション",
+    lines: [
+      "特別報酬を獲得した！",
+    ],
+  },
+};
 
   const pack = SCRIPT[babelCutscene];
   const step = Math.max(0, Math.min(babelCutsceneStep, pack.lines.length - 1));
@@ -9427,20 +9556,27 @@ return (
       return;
     }
 
-    // ✅ 最終ページ：従来の挙動
-    if (babelCutscene === "ENTER") {
-      setBabelProgress(p => ({ ...p, seenIntro: true }));
-      setBabelCutscene(null);
-      setBabelCutsceneStep(0);
-      return;
-    }
+    // 最終ページ：従来の挙動
+if (babelCutscene === "ENTER") {
+  setBabelProgress(p => ({ ...p, seenIntro: true }));
+  setBabelCutscene(null);
+  setBabelCutsceneStep(0);
+  return;
+}
 
-    // PRE_30 / PRE_31：演出→その階の戦闘開始
-    const f = babelCutsceneNextFloorRef.current;
-    setBabelCutscene(null);
-    setBabelCutsceneStep(0);
-    babelCutsceneNextFloorRef.current = null;
-    if (typeof f === "number") startBattleFromBabel(f);
+// ✅ 追加：POST_30 / POST_31 は「閉じるだけ」（戦闘開始しない）
+if (babelCutscene === "POST_30" || babelCutscene === "POST_31") {
+  setBabelCutscene(null);
+  setBabelCutsceneStep(0);
+  return;
+}
+
+// PRE_30 / PRE_31：演出→その階の戦闘開始（既存のまま）
+const f = babelCutsceneNextFloorRef.current;
+setBabelCutscene(null);
+setBabelCutsceneStep(0);
+babelCutsceneNextFloorRef.current = null;
+if (typeof f === "number") startBattleFromBabelCore(f);
   };
 
     return (
@@ -9488,16 +9624,6 @@ return (
           objectFit: "cover",
           opacity: 0.95,
           userSelect: "none",
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* 暗幕 */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: "linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0.90))",
           pointerEvents: "none",
         }}
       />
