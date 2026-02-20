@@ -1912,26 +1912,51 @@ const [battleSessionId, setBattleSessionId] = useState(0);
 // Ctrl+F: BABEL_CUTSCENE_STEP
 const [babelCutsceneStep, setBabelCutsceneStep] = useState<number>(0);
 
-// ===== BABEL state =====
+// ==============================
+// Ctrl+F: BABEL_PROGRESS_SAFELOAD
+// ==============================
+function clampInt(v: any, min: number, max: number) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return min;
+  const i = Math.floor(n);
+  return Math.min(max, Math.max(min, i));
+}
+
+function normalizeBabelProgress(rawObj: any): BabelProgress {
+  // ✅ maxCleared は 0..MAX_BABEL_FLOORS に強制
+  const maxCleared = clampInt(rawObj?.maxCleared, 0, MAX_BABEL_FLOORS);
+
+  return {
+    maxCleared,
+    seenIntro: !!rawObj?.seenIntro,
+    seenOutro: !!rawObj?.seenOutro,
+    gotSpecial30: !!rawObj?.gotSpecial30,
+    gotSpecial31: !!rawObj?.gotSpecial31,
+  };
+}
+
 const [babelProgress, setBabelProgress] = useState<BabelProgress>(() => {
   try {
     const raw = localStorage.getItem(LS_BABEL_PROGRESS);
-    if (!raw) return { maxCleared: 0, seenIntro: false, seenOutro: false, gotSpecial30: false, gotSpecial31: false };
+    if (!raw) {
+      return { maxCleared: 0, seenIntro: false, seenOutro: false, gotSpecial30: false, gotSpecial31: false };
+    }
     const j = JSON.parse(raw);
-    return {
-  maxCleared: Number(j?.maxCleared ?? 0) || 0,
-  seenIntro: !!j?.seenIntro,
-  seenOutro: !!j?.seenOutro,
-  gotSpecial30: !!j?.gotSpecial30, // ✅ 追加
-  gotSpecial31: !!j?.gotSpecial31, // ✅ 追加
-};
+    return normalizeBabelProgress(j);
   } catch {
-    return { maxCleared: 0, seenIntro: false, seenOutro: false };
+    return { maxCleared: 0, seenIntro: false, seenOutro: false, gotSpecial30: false, gotSpecial31: false };
   }
 });
 
+// ==============================
+// Ctrl+F: BABEL_PROGRESS_PERSIST_SAFE
+// ==============================
 useEffect(() => {
-  try { localStorage.setItem(LS_BABEL_PROGRESS, JSON.stringify(babelProgress)); } catch {}
+  try {
+    // ✅ 保存する直前に必ず正規化（壊れた値の永続化を防ぐ）
+    const safe = normalizeBabelProgress(babelProgress);
+    localStorage.setItem(LS_BABEL_PROGRESS, JSON.stringify(safe));
+  } catch {}
 }, [babelProgress]);
 
 type BabelDialogKind = null | "INTRO" | "OUTRO";
@@ -8753,7 +8778,30 @@ return (
 >
   はじめから
 </button>
-               
+          {continueVisible && (
+      <button
+        style={btnStyle}
+        onClick={(e) => {
+          e.stopPropagation();
+          playUiTap(seVolume);
+          continueWeek(continueTarget); // ✅ lastActiveに追従（W2→W1分岐もOK）
+        }}
+      >
+        つづきから
+      </button>
+    )}
+
+<button
+                  style={btnStyle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    unlockAudioByUserGesture();
+                    playUiTap(seVolume);
+                    setMode("KARTEKO");
+                  }}
+                >
+                  カルテ庫
+                </button>     
 
                 <button
                   style={btnStyle}

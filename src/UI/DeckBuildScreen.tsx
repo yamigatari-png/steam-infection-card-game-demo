@@ -876,7 +876,7 @@ const mainAreaStyle: React.CSSProperties = {
 
           {/* 下部（固定） */}
           <div style={{ flex: "0 0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ fontSize: 20, opacity: 0.9 }}>
+            <div style={{ fontSize: 18, opacity: 0.9 }}>
               デッキ <b>{previewInDeck}</b> / 上限 <b>{previewLimit}</b>
             </div>
 
@@ -885,21 +885,21 @@ const mainAreaStyle: React.CSSProperties = {
                 disabled={!previewAddable.ok}
                 title={previewAddable.reason ?? ""}
                 onClick={() => addOne(previewId)}
-                style={{ fontSize: 25, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
+                style={{ fontSize: 23, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
               >
                 ＋
               </button>
               <button
                 disabled={!previewAddable.ok}
                 onClick={() => addToLimit(previewId)}
-                style={{ fontSize: 23, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
+                style={{ fontSize: 21, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
               >
                 MAX
               </button>
               <button
                 disabled={previewInDeck <= 0}
                 onClick={() => removeOne(previewId)}
-                style={{ fontSize: 25, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
+                style={{ fontSize: 23, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
               >
                 －
               </button>
