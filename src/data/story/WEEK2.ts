@@ -619,7 +619,7 @@ w2_corridor_00865: {
       convo: "throne",
       speaker: "王1",
       text:
-        "「今、この国は魔王の侵略により滅びの道をたどっている。\n近年、急激にモンスターが増えており、我々だけの力では防ぎきれんとこまで来てしまった」",
+        "「今この国は魔王の侵略により滅びの道をたどっている。近年、急激に\nモンスターが増えており、我々だけの力では防ぎきれんとこまで来てしまった」",
       ui: { bg: "THRONE", right: "王1", centerRight: 1, rightScale:1.8, rightY:0, rightWidthPct:30},
     },
     "w2_throne_016:GOTO": { id: "w2_throne_016:GOTO", kind: "GOTO", goto: "w2_throne_017" },
@@ -658,7 +658,7 @@ w2_throne_019: {
       id: "w2_throne_021_choice",
       kind: "CHOICE",
       convo: "throne",
-      prompt: "王に言われた通り、魔王討伐に旅立ちますか？",
+      prompt: "王に言われた通りに魔王討伐に旅立ちますか？",
       options: [
         { label: "はい", goto: "w1_after_b1_0060", gotoStoryId: "WEEK1"  }, 
         { label: "いいえ", goto: "w2_throne_022" }, 
@@ -755,7 +755,7 @@ w2_throne_027: {
   convo: "throne",
   speaker: "てべ猫",
   text:
-    "「勇者がいるのに、次の儀式なんてできないよ？\n勇者が二人いたら世界がバグっちゃうって！」",
+    "「勇者がいるのに、次の儀式なんてできないよ？\n勇者が二人もいたら世界がバグっちゃうって！」",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -1202,7 +1202,7 @@ w2_after_b2_003: {
   kind: "LINE",
   convo: "after_b2",
   speaker: "ナレーション",
-  text: "俺も分かんないって！\n魔王討伐行かないって言っただけなのに！",
+  text: "俺も分かんないって！\n魔王の討伐に行かないって言っただけじゃん！",
   ui: {
     bg: "TOWN",
     left: "てべ猫泣き2",

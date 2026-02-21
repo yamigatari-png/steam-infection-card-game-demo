@@ -42,7 +42,7 @@ const IMG_BOOT_LOGO  = asset("assets/ui/boot_logo.webp");
 const IMG_TITLE_BG   = asset("assets/ui/title_bg.webp");
 const IMG_TITLE_LOGO = asset("assets/ui/title_logo.webp");
 const BGM_OPENING = asset("assets/bgm/オープニング.mp3");
-const SE_UI_TAP   = asset("assets/se/UI_TAP.wav");
+const SE_UI_TAP   = asset("assets/se/UI_TAP.mp3");
 const LS_AUDIO_UNLOCKED = "regulea_audio_unlocked_v1";
 const LS_ACTIVE_DECK_INDEX = "icg_active_deck_index_v1";
 const IMG_BABEL_BG = asset("assets/ui/babel_bg.webp");
@@ -2596,10 +2596,8 @@ function tapOnce(fn: () => void) {
 // Ctrl+F: TITLE_TAP_ONCE
 // =========================
 function onTitleTapOnce() {
-  tapOnce(() => {
-    handleAnyTitleTapUnlock();
-    onTitleTap();
-  });
+  handleAnyTitleTapUnlock();
+  onTitleTap();
 }
 
   // Story側から要求される“次に開始すべきバトル”
@@ -2666,6 +2664,72 @@ function playUiTap(vol?: number) {
   a.volume = v;
   try { a.currentTime = 0; } catch {}
   a.play().catch(() => {});
+}
+
+// =========================
+// Ctrl+F: SETTINGS_SE_PREVIEW_WEBAUDIO
+// 設定画面のSEプレビュー（確実に鳴るやつ）
+// =========================
+const seCtxRef = useRef<AudioContext | null>(null);
+const seLastPreviewAtRef = useRef(0);
+
+function ensureSeAudioContext(): AudioContext | null {
+  try {
+    const Ctx = (window.AudioContext || (window as any).webkitAudioContext) as any;
+    if (!Ctx) return null;
+    if (!seCtxRef.current) seCtxRef.current = new Ctx();
+    return seCtxRef.current;
+  } catch {
+    return null;
+  }
+}
+
+// ✅ “ユーザー操作”の瞬間に呼ぶ（ここが重要）
+function resumeSeAudioContextByGesture() {
+  const ctx = ensureSeAudioContext();
+  if (!ctx) return;
+  if (ctx.state === "suspended") {
+    ctx.resume().catch(() => {});
+  }
+}
+
+// ✅ スライダー操作のたびに鳴らす（間引きあり）
+function playSePreviewBeep(vol: number) {
+  const ctx = ensureSeAudioContext();
+  if (!ctx) return;
+
+  // 間引き（連続発火で音が潰れるのを防ぐ）
+  const now = Date.now();
+  if (now - seLastPreviewAtRef.current < 90) return;
+  seLastPreviewAtRef.current = now;
+
+  // suspended のままなら鳴らないので、可能なら起こす
+  if (ctx.state === "suspended") {
+    // gesture外だとresumeできない環境もあるので、ここは失敗してもOK
+    ctx.resume().catch(() => {});
+  }
+
+  try {
+    const g = ctx.createGain();
+    g.gain.value = Math.min(1, Math.max(0, vol)) * 0.6; // ちょい控えめ
+
+    const o = ctx.createOscillator();
+    o.type = "sine";
+    o.frequency.value = 880; // ピッ
+
+    o.connect(g);
+    g.connect(ctx.destination);
+
+    const t0 = ctx.currentTime;
+    o.start(t0);
+    o.stop(t0 + 0.06); // 60ms
+
+    // 後始末
+    o.onended = () => {
+      try { o.disconnect(); } catch {}
+      try { g.disconnect(); } catch {}
+    };
+  } catch {}
 }
 
 // ✅ タイトルBGM（opening）
@@ -3132,6 +3196,16 @@ useEffect(() => {
     return;
   }
   if (!pendingBattle) return;
+
+  // =========================
+// Ctrl+F: BATTLE_UI_CLEAN_BEFORE_START
+// =========================
+setBattleResultWinner(null);
+rewardWinnerRef.current = null;
+pendingStoryBattleOutcomeRef.current = null;
+setRewardCards(null);
+battleResolvedRef.current = false;
+lastWinnerSigRef.current = "";
 
   // Ctrl+F: RESOLVE_STAGE_ID が既にある前提
 const stageId = resolveStageId(pendingBattle);
@@ -8553,6 +8627,20 @@ const onTitleTap = () => {
   unlockAudioByUserGesture();
 };
 
+// =========================
+// Ctrl+F: IS_TOUCH_DEVICE
+// =========================
+const isTouchDevice =
+  typeof window !== "undefined" &&
+  (("ontouchstart" in window) || (navigator.maxTouchPoints ?? 0) > 0);
+
+const lastTitleTouchTsRef = useRef(0);
+
+function isInteractiveEl(t: EventTarget | null) {
+  const el = t as HTMLElement | null;
+  return !!el?.closest?.("button,a,input,textarea,select,label,[role='button']");
+}
+
 return (
   <ErrorBoundary>
      <div
@@ -8635,16 +8723,25 @@ return (
       gap: 18,
       overflow: "hidden",
       isolation: "isolate",
-      touchAction: "manipulation", // ★追加
+      touchAction: "manipulation",
     }}
-    onTouchStart={(e) => {
-      e.stopPropagation();
-      tapOnce(() => onTitleTap());
-    }}
-    onClick={(e) => {
-      e.stopPropagation();
-      tapOnce(() => onTitleTap());
-    }}
+    // ✅ titleRevealed前だけ「tap to start」を拾う
+    onTouchStart={
+      titleRevealed
+        ? undefined
+        : (e) => {
+            e.stopPropagation();
+            tapOnce(() => onTitleTapOnce()); // ←既存のまま
+          }
+    }
+    onClick={
+      titleRevealed
+        ? undefined
+        : (e) => {
+            e.stopPropagation();
+            tapOnce(() => onTitleTapOnce()); // ←既存のまま
+          }
+    }
   >
 
         {/* 背景 */}
@@ -8820,15 +8917,22 @@ return (
 {playerName && isLoop2 && (
   <>
     <button
-      style={btnStyle}
-      onClick={(e) => {
-        e.stopPropagation();
-        playUiTap(seVolume);
-        startNewWeek2();
-      }}
-    >
-      はじめから（２週目）
-    </button>
+  style={btnStyle}
+  onClick={(e) => {
+    e.stopPropagation();
+    playUiTap(seVolume);
+
+    openConfirm(
+      "進行中のデータを消して、2週目を最初から開始しますか？",
+      () => {
+        closeConfirm();
+        startNewWeek2(); // ※ この中で「2週目のセーブを消す」実装になってる前提
+      }
+    );
+  }}
+>
+  はじめから（２週目）
+</button>
 
     {continueVisible && (
       <button
@@ -9109,18 +9213,24 @@ return (
           <div style={{ marginBottom: 60 }}>
             <div style={{ fontSize: 36,fontWeight: 500, marginBottom: 10 }}>SE音量：{Math.round(seVolume * 100)}%</div>
             <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={seVolume}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                setSeVolume(v);
-                playUiTap(v);
-              }}
-              style={{transform: "scaleY(2.0)", width: "100%" }}
-            />
+    type="range"
+    min={0}
+    max={1}
+    step={0.01}
+    value={seVolume}
+    onChange={(e) => {
+      const v = Number((e.target as HTMLInputElement).value);
+      setSeVolume(v);
+
+      // ✅ BGMと同じ：触ったら鳴らす（プレビュー）
+      // ※ iOS等で「未解禁」なら鳴らないので、ここで解禁だけ試す
+      if (!audioUnlocked) {
+        unlockAudioByUserGesture(); // 既存関数をそのまま使う
+      }
+      playUiTap(v);
+    }}
+    style={{ transform: "scaleY(2.0)", width: "100%" }}
+  />
           </div>
 
           <div style={{ marginBottom: 40 }}>

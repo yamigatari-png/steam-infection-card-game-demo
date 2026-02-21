@@ -795,39 +795,54 @@ const mainAreaStyle: React.CSSProperties = {
           flexDirection: "column",
           color: "#fff",
 
+          position: "relative", 
           paddingTop: isNarrow ? "env(safe-area-inset-top)" : undefined,
           paddingBottom: isNarrow ? "env(safe-area-inset-bottom)" : undefined,
         }}
       >
-        {/* ヘッダ */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            padding: 12,
-            gap: 10,
-            height: 56,
-            boxSizing: "border-box",
-            flex: "0 0 auto",
-            color: "#fff",
-          }}
-        >
-          <div
+
+{/* ✅ 常時：右上に閉じるボタンを重ねる（ヘッダー無しで最大表示） */}
+<button
+  onClick={() => setPreviewId(null)}
+  style={{
+    position: "absolute",
+    top: "calc(env(safe-area-inset-top) + 10px)",
+    right: "calc(env(safe-area-inset-right) + 10px)",
+    zIndex: 2,
+    padding: "10px 12px",
+    borderRadius: 999,
+    fontWeight: 900,
+    background: "rgba(0,0,0,0.65)",
+    color: "#fff",
+    border: "1px solid rgba(255,255,255,0.20)",
+    WebkitTapHighlightColor: "transparent",
+    cursor: "pointer",
+  }}
+>
+  閉じる
+</button>
+
+        {/* ✅ スマホ用：右上に閉じるボタンを重ねる（カード名は出さない） */}
+        {isNarrow ? (
+          <button
+            onClick={() => setPreviewId(null)}
             style={{
+              position: "absolute",
+              top: "calc(env(safe-area-inset-top) + 10px)",
+              right: "calc(env(safe-area-inset-right) + 10px)",
+              zIndex: 2,
+              padding: "10px 12px",
+              borderRadius: 999,
               fontWeight: 900,
-              flex: 1,
-              minWidth: 0,
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
+              background: "rgba(0,0,0,0.65)",
+              color: "#fff",
+              border: "1px solid rgba(255,255,255,0.20)",
+              WebkitTapHighlightColor: "transparent",
             }}
           >
-            {previewCard?.name ?? previewId}
-          </div>
-          <button onClick={() => setPreviewId(null)} style={{ whiteSpace: "nowrap" }}>
             閉じる
           </button>
-        </div>
+        ) : null}
 
         {/* 本体 */}
         <div
@@ -874,37 +889,111 @@ const mainAreaStyle: React.CSSProperties = {
             )}
           </div>
 
-          {/* 下部（固定） */}
-          <div style={{ flex: "0 0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ fontSize: 18, opacity: 0.9 }}>
-              デッキ <b>{previewInDeck}</b> / 上限 <b>{previewLimit}</b>
-            </div>
+          {/* ✅ 画像の上に情報（左下）を重ねる：PC/横幅あり時だけ */}
+{!isNarrow ? (
+  <div
+    onClick={(e) => e.stopPropagation()}
+    style={{
+      position: "absolute",
+      left: 12,
+      bottom: 12,
+      zIndex: 4,
+      padding: "6px 10px",
+      borderRadius: 12,
+      background: "rgba(0,0,0,0.55)",
+      border: "1px solid rgba(255,255,255,0.18)",
+      fontSize: 16,
+      fontWeight: 800,
+      color: "#fff",
+      pointerEvents: "auto",
+    }}
+  >
+    デッキ <b>{previewInDeck}</b> / 上限 <b>{previewLimit}</b>
+  </div>
+) : null}
 
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <button
-                disabled={!previewAddable.ok}
-                title={previewAddable.reason ?? ""}
-                onClick={() => addOne(previewId)}
-                style={{ fontSize: 23, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
-              >
-                ＋
-              </button>
-              <button
-                disabled={!previewAddable.ok}
-                onClick={() => addToLimit(previewId)}
-                style={{ fontSize: 21, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
-              >
-                MAX
-              </button>
-              <button
-                disabled={previewInDeck <= 0}
-                onClick={() => removeOne(previewId)}
-                style={{ fontSize: 23, fontWeight: 900, padding: "10px 14px", whiteSpace: "nowrap" }}
-              >
-                －
-              </button>
-            </div>
-          </div>
+{/* ✅ 画像の上に操作ボタン（中央下）を重ねる：スマホでも常時 */}
+<div
+  onClick={(e) => e.stopPropagation()}
+  style={{
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: "calc(env(safe-area-inset-bottom) + 12px)",
+    zIndex: 4,
+    display: "flex",
+    justifyContent: "center",
+    gap: 12,
+    pointerEvents: "auto",
+  }}
+>
+  <button
+    disabled={!previewAddable.ok}
+    title={previewAddable.reason ?? ""}
+    onClick={(e) => {
+      e.stopPropagation();
+      addOne(previewId);
+    }}
+    style={{
+      fontSize: 23,
+      fontWeight: 900,
+      padding: "10px 14px",
+      whiteSpace: "nowrap",
+      borderRadius: 14,
+      background: "rgba(0,0,0,0.60)",
+      color: "#fff",
+      border: "1px solid rgba(255,255,255,0.20)",
+      WebkitTapHighlightColor: "transparent",
+      cursor: "pointer",
+    }}
+  >
+    ＋
+  </button>
+
+  <button
+    disabled={!previewAddable.ok}
+    onClick={(e) => {
+      e.stopPropagation();
+      addToLimit(previewId);
+    }}
+    style={{
+      fontSize: 21,
+      fontWeight: 900,
+      padding: "10px 14px",
+      whiteSpace: "nowrap",
+      borderRadius: 14,
+      background: "rgba(0,0,0,0.60)",
+      color: "#fff",
+      border: "1px solid rgba(255,255,255,0.20)",
+      WebkitTapHighlightColor: "transparent",
+      cursor: "pointer",
+    }}
+  >
+    MAX
+  </button>
+
+  <button
+    disabled={previewInDeck <= 0}
+    onClick={(e) => {
+      e.stopPropagation();
+      removeOne(previewId);
+    }}
+    style={{
+      fontSize: 23,
+      fontWeight: 900,
+      padding: "10px 14px",
+      whiteSpace: "nowrap",
+      borderRadius: 14,
+      background: "rgba(0,0,0,0.60)",
+      color: "#fff",
+      border: "1px solid rgba(255,255,255,0.20)",
+      WebkitTapHighlightColor: "transparent",
+      cursor: "pointer",
+    }}
+  >
+    －
+  </button>
+</div>
         </div>
       </div>
     </div>,
