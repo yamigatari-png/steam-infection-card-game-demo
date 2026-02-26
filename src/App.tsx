@@ -400,11 +400,10 @@ type AIProfileDelta = Partial<Omit<AIProfile, "rollout_depth">> & {
 };
 
 const EASY_DELTA: AIProfileDelta = {
-  greed_infect: -0.25,
+  greed_infect: -0.35,
   use_severity: -0.25,
-  abx_aggression: -0.30,
+  abx_aggression: -0.35,
   denial_weight: -0.15,
-  randomness: +0.10,
 
   // ✅ 体感を「素直に弱い」に寄せたいなら入れる（不要なら消してOK）
   save_cost_for_abx: -0.15,
@@ -479,45 +478,45 @@ function getAIProfile(level: number): AIProfile {
   };
 
   switch (level) {
-  case 1:  return { ...base, greed_infect: 0.40, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.40 };
-  case 2:  return { ...base, greed_infect: 0.40, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.35 };
-  case 3:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.30 };
-  case 4:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.25 };
-  case 5:  return { ...base, greed_infect: 0.50, use_severity: 0.10, abx_aggression: 0.20, denial_weight: 0.05, randomness: 0.25 };
-  case 6:  return { ...base, greed_infect: 0.50, use_severity: 0.20, abx_aggression: 0.25, denial_weight: 0.05, randomness: 0.20 };
-  case 7:  return { ...base, greed_infect: 0.50, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.20 };
-  case 8:  return { ...base, greed_infect: 0.55, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.15 };
-  case 9:  return { ...base, greed_infect: 0.55, use_severity: 0.20, abx_aggression: 0.40, denial_weight: 0.05, randomness: 0.15 };
-  case 10: return { ...base, greed_infect: 0.55, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.10, randomness: 0.10, rollout_depth: 1 };
-  case 11: return { ...base, greed_infect: 0.55, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
-  case 12: return { ...base, greed_infect: 0.60, use_severity: 0.30, abx_aggression: 0.50, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
-  case 13: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.20, randomness: 0.08, rollout_depth: 1 };
-  case 14: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
-  case 15: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
-  case 16: return { ...base, greed_infect: 0.60, use_severity: 0.35, abx_aggression: 0.55, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 17: return { ...base, greed_infect: 0.60, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
-  case 18: return { ...base, greed_infect: 0.65, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
-  case 19: return { ...base, greed_infect: 0.65, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
-  case 20: return { ...base, greed_infect: 0.65, use_severity: 0.40, abx_aggression: 0.60, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
-  case 21: return { ...base, greed_infect: 0.65, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
-  case 22: return { ...base, greed_infect: 0.65, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
-  case 23: return { ...base, greed_infect: 0.70, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
-  case 24: return { ...base, greed_infect: 0.70, use_severity: 0.45, abx_aggression: 0.65, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
-  case 25: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.65, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
-  case 26: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 1 };
-  case 27: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
-  case 28: return { ...base, greed_infect: 0.70, use_severity: 0.50, abx_aggression: 0.70, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
-  case 29: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.70, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 30: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.70, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 31: return { ...base, greed_infect: 0.75, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 32: return { ...base, greed_infect: 0.75, use_severity: 0.55, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 33: return { ...base, greed_infect: 0.75, use_severity: 0.60, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 34: return { ...base, greed_infect: 0.75, use_severity: 0.60, abx_aggression: 0.75, denial_weight: 0.45, randomness: 0.05, rollout_depth: 2 };
-  case 35: return { ...base, greed_infect: 0.80, use_severity: 0.60, abx_aggression: 0.75, denial_weight: 0.50, randomness: 0.05, rollout_depth: 2 };
-  case 36: return { ...base, greed_infect: 0.80, use_severity: 0.60, abx_aggression: 0.75, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
-  case 37: return { ...base, greed_infect: 0.80, use_severity: 0.65, abx_aggression: 0.75, denial_weight: 0.50, randomness: 0.00, rollout_depth: 2 };
-  case 38: return { ...base, greed_infect: 0.80, use_severity: 0.65, abx_aggression: 0.75, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
-  case 39: return { ...base, greed_infect: 0.80, use_severity: 0.70, abx_aggression: 0.75, denial_weight: 0.55, randomness: 0.00, rollout_depth: 2 };
+  case 1:  return { ...base, greed_infect: 0.30, use_severity: 0.10, abx_aggression: 0.05, denial_weight: 0.05, randomness: 0.00 };
+  case 2:  return { ...base, greed_infect: 0.35, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.00 };
+  case 3:  return { ...base, greed_infect: 0.40, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.00 };
+  case 4:  return { ...base, greed_infect: 0.40, use_severity: 0.10, abx_aggression: 0.10, denial_weight: 0.05, randomness: 0.00 };
+  case 5:  return { ...base, greed_infect: 0.40, use_severity: 0.10, abx_aggression: 0.20, denial_weight: 0.05, randomness: 0.00 };
+  case 6:  return { ...base, greed_infect: 0.40, use_severity: 0.20, abx_aggression: 0.25, denial_weight: 0.05, randomness: 0.05 };
+  case 7:  return { ...base, greed_infect: 0.40, use_severity: 0.20, abx_aggression: 0.30, denial_weight: 0.05, randomness: 0.05 };
+  case 8:  return { ...base, greed_infect: 0.45, use_severity: 0.20, abx_aggression: 0.35, denial_weight: 0.05, randomness: 0.10 };
+  case 9:  return { ...base, greed_infect: 0.45, use_severity: 0.20, abx_aggression: 0.35, denial_weight: 0.05, randomness: 0.10 };
+  case 10: return { ...base, greed_infect: 0.45, use_severity: 0.30, abx_aggression: 0.40, denial_weight: 0.10, randomness: 0.10, rollout_depth: 1 };
+  case 11: return { ...base, greed_infect: 0.45, use_severity: 0.30, abx_aggression: 0.40, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
+  case 12: return { ...base, greed_infect: 0.50, use_severity: 0.30, abx_aggression: 0.40, denial_weight: 0.20, randomness: 0.10, rollout_depth: 1 };
+  case 13: return { ...base, greed_infect: 0.50, use_severity: 0.35, abx_aggression: 0.45, denial_weight: 0.20, randomness: 0.08, rollout_depth: 1 };
+  case 14: return { ...base, greed_infect: 0.50, use_severity: 0.35, abx_aggression: 0.45, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
+  case 15: return { ...base, greed_infect: 0.50, use_severity: 0.35, abx_aggression: 0.45, denial_weight: 0.25, randomness: 0.08, rollout_depth: 1 };
+  case 16: return { ...base, greed_infect: 0.50, use_severity: 0.35, abx_aggression: 0.45, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 17: return { ...base, greed_infect: 0.50, use_severity: 0.40, abx_aggression: 0.50, denial_weight: 0.30, randomness: 0.08, rollout_depth: 1 };
+  case 18: return { ...base, greed_infect: 0.55, use_severity: 0.40, abx_aggression: 0.50, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
+  case 19: return { ...base, greed_infect: 0.55, use_severity: 0.40, abx_aggression: 0.50, denial_weight: 0.30, randomness: 0.05, rollout_depth: 1 };
+  case 20: return { ...base, greed_infect: 0.55, use_severity: 0.40, abx_aggression: 0.50, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 21: return { ...base, greed_infect: 0.55, use_severity: 0.45, abx_aggression: 0.55, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 22: return { ...base, greed_infect: 0.55, use_severity: 0.45, abx_aggression: 0.55, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 23: return { ...base, greed_infect: 0.60, use_severity: 0.45, abx_aggression: 0.55, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 24: return { ...base, greed_infect: 0.60, use_severity: 0.45, abx_aggression: 0.55, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 25: return { ...base, greed_infect: 0.60, use_severity: 0.50, abx_aggression: 0.55, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 26: return { ...base, greed_infect: 0.60, use_severity: 0.50, abx_aggression: 0.60, denial_weight: 0.35, randomness: 0.05, rollout_depth: 1 };
+  case 27: return { ...base, greed_infect: 0.60, use_severity: 0.50, abx_aggression: 0.60, denial_weight: 0.35, randomness: 0.05, rollout_depth: 2 };
+  case 28: return { ...base, greed_infect: 0.60, use_severity: 0.50, abx_aggression: 0.60, denial_weight: 0.35, randomness: 0.05, rollout_depth: 2 };
+  case 29: return { ...base, greed_infect: 0.60, use_severity: 0.50, abx_aggression: 0.60, denial_weight: 0.35, randomness: 0.05, rollout_depth: 2 };
+  case 30: return { ...base, greed_infect: 0.60, use_severity: 0.50, abx_aggression: 0.60, denial_weight: 0.35, randomness: 0.05, rollout_depth: 2 };
+  case 31: return { ...base, greed_infect: 0.65, use_severity: 0.50, abx_aggression: 0.65, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
+  case 32: return { ...base, greed_infect: 0.65, use_severity: 0.50, abx_aggression: 0.65, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
+  case 33: return { ...base, greed_infect: 0.65, use_severity: 0.55, abx_aggression: 0.65, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
+  case 34: return { ...base, greed_infect: 0.65, use_severity: 0.55, abx_aggression: 0.65, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
+  case 35: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.65, denial_weight: 0.40, randomness: 0.05, rollout_depth: 2 };
+  case 36: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.65, denial_weight: 0.45, randomness: 0.00, rollout_depth: 2 };
+  case 37: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.65, denial_weight: 0.45, randomness: 0.00, rollout_depth: 2 };
+  case 38: return { ...base, greed_infect: 0.70, use_severity: 0.55, abx_aggression: 0.65, denial_weight: 0.45, randomness: 0.00, rollout_depth: 2 };
+  case 39: return { ...base, greed_infect: 0.70, use_severity: 0.60, abx_aggression: 0.65, denial_weight: 0.45, randomness: 0.00, rollout_depth: 2 };
 
   case 99: return { ...base, greed_infect: 0.95, use_severity: 0.85, abx_aggression: 0.90, denial_weight: 0.60, randomness: 0.00, rollout_depth: 2 };
   default: return base;
@@ -2593,12 +2592,16 @@ function tapOnce(fn: () => void) {
 }
 
 // =========================
-// Ctrl+F: TITLE_TAP_ONCE
+// Ctrl+F: ON_TITLE_TAP
 // =========================
-function onTitleTapOnce() {
-  handleAnyTitleTapUnlock();
-  onTitleTap();
-}
+const onTitleTapOnce = () => {
+  // ✅ メニュー出現直後の“同一タップの離し”がボタンに刺さるのを防ぐ
+  titleMenuArmUntilRef.current = Date.now() + TITLE_MENU_ARM_DELAY_MS;
+
+  setTitleRevealed(true);
+  playUiTap(seVolume);
+  unlockAudioByUserGesture();
+};
 
   // Story側から要求される“次に開始すべきバトル”
 const [pendingBattle, setPendingBattle] = useState<BattleRequest | null>(null);
@@ -8628,6 +8631,25 @@ const onTitleTap = () => {
 };
 
 // =========================
+// Ctrl+F: TITLE_TOUCH_GUARD
+// =========================
+const TITLE_CLICK_GUARD_MS = 450; // 350〜500でOK（端末差吸収）
+
+function markTitleTouch() {
+  lastTitleTouchTsRef.current = Date.now();
+}
+
+// =========================
+// Ctrl+F: TITLE_MENU_ARM_GUARD
+// =========================
+const titleMenuArmUntilRef = useRef<number>(0);
+const TITLE_MENU_ARM_DELAY_MS = 550; // 450〜650で調整可
+
+function shouldDropTitleClickFromTouch() {
+  return Date.now() - lastTitleTouchTsRef.current < TITLE_CLICK_GUARD_MS;
+}
+
+// =========================
 // Ctrl+F: IS_TOUCH_DEVICE
 // =========================
 const isTouchDevice =
@@ -8675,38 +8697,53 @@ return (
 >
 
     {/* ===== BOOT (てべ猫GAMES ロゴ) ===== */}
-    {mode === "BOOT" && (
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 12000,
-          background: "#fff",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          transition: "opacity 700ms ease",
-          opacity: bootPhase === "out" ? 0 : 1,
-          pointerEvents: "auto",
-          userSelect: "none",
-        }}
-        onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); skipBootToTitle(); }}
-        onClick={(e) => { e.preventDefault(); e.stopPropagation(); skipBootToTitle(); }}
-      >
-        <img
-          src={IMG_BOOT_LOGO}
-          alt="てべ猫GAMES"
-          draggable={false}
-          style={{
-            width: 600,
-            height: "auto",
-            userSelect: "none",
-            pointerEvents: "none",
-            filter: "drop-shadow(0 16px 40px rgba(0,0,0,0.65))",
-          }}
-        />
-      </div>
-    )}
+{mode === "BOOT" && (
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      zIndex: 12000,
+      background: "#fff",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      transition: "opacity 700ms ease",
+      opacity: bootPhase === "out" ? 0 : 1,
+      pointerEvents: "auto",
+      userSelect: "none",
+      touchAction: "manipulation", // ✅ TITLEと同じ方針
+    }}
+    onTouchStart={(e) => {
+      // ✅ TITLE同様：touch→click二重を潰す
+      markTitleTouch();
+      e.preventDefault();
+      e.stopPropagation();
+
+      tapOnce(() => skipBootToTitle());
+    }}
+    onClick={(e) => {
+      e.stopPropagation();
+
+      // ✅ touch直後の合成clickを捨てる
+      if (shouldDropTitleClickFromTouch()) return;
+
+      tapOnce(() => skipBootToTitle());
+    }}
+  >
+    <img
+      src={IMG_BOOT_LOGO}
+      alt="てべ猫GAMES"
+      draggable={false}
+      style={{
+        width: 600,
+        height: "auto",
+        userSelect: "none",
+        pointerEvents: "none",
+        filter: "drop-shadow(0 16px 40px rgba(0,0,0,0.65))",
+      }}
+    />
+  </div>
+)}
 
     {mode === "TITLE" && (
   <div
@@ -8725,23 +8762,32 @@ return (
       isolation: "isolate",
       touchAction: "manipulation",
     }}
-    // ✅ titleRevealed前だけ「tap to start」を拾う
     onTouchStart={
-      titleRevealed
-        ? undefined
-        : (e) => {
-            e.stopPropagation();
-            tapOnce(() => onTitleTapOnce()); // ←既存のまま
-          }
-    }
-    onClick={
-      titleRevealed
-        ? undefined
-        : (e) => {
-            e.stopPropagation();
-            tapOnce(() => onTitleTapOnce()); // ←既存のまま
-          }
-    }
+  titleRevealed
+    ? undefined
+    : (e) => {
+        // ✅ これが無いと「touch→click」が二重で来る
+        markTitleTouch();
+
+        // ✅ ここで preventDefault すると合成click自体が出にくくなる（TITLEはボタン押す前なのでOK）
+        e.preventDefault();
+        e.stopPropagation();
+
+        tapOnce(() => onTitleTapOnce());
+      }
+}
+onClick={
+  titleRevealed
+    ? undefined
+    : (e) => {
+        e.stopPropagation();
+
+        // ✅ touch直後の合成clickを捨てる（これが本命）
+        if (shouldDropTitleClickFromTouch()) return;
+
+        tapOnce(() => onTitleTapOnce());
+      }
+}
   >
 
         {/* 背景 */}
@@ -8827,6 +8873,20 @@ return (
               alignItems: "stretch",
             }}
             onClick={(e) => e.stopPropagation()}
+    onTouchStartCapture={(e) => {
+      // ✅ メニュー出現直後は“同一タップの離し”を吸収
+      if (Date.now() < titleMenuArmUntilRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }}
+    onClickCapture={(e) => {
+      // ✅ iOS/Androidの合成clickもここで吸収
+      if (Date.now() < titleMenuArmUntilRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }}
           >
             {/* ===== 初回（名前未登録） ===== */}
             {!playerName && !isLoop2 && (
@@ -9189,8 +9249,8 @@ return (
     </div>
 
     {mode === "SETTINGS" && (
-      <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "rgba(0,0,0,0.92)", color: "#fff", padding: 24 }}>
-        <div style={{ width: 1000, margin: "0 auto" }}>
+      <div style={{ position: "absolute", inset: 0, zIndex: 11500, background: "rgba(0,0,0,0.92)", color: "#fff", padding: 24, overflowY: "auto", WebkitOverflowScrolling: "touch", }}>
+        <div style={{ width: 1000, maxWidth: "100%", margin: "0 auto" }}>
           <div style={{ fontSize: 42, fontWeight: 900, marginBottom: 30 }}>設定</div>
 
           <div style={{ marginBottom: 40 }}>

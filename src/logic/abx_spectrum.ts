@@ -42,6 +42,7 @@ const ESBL_BYPASS_ABX = new Set<string>([
 //   ※ CNS_ALLOWED_ABX には含まれている前提（AMP/CTRX/VCM/MEPM はOK）
 const SPN_CNS_EFFECTIVE_ABX = new Set<string>([
   "AMP",
+  "SBT_ABPC",
   "CTRX",
   "VCM",
   "MEPM",
@@ -211,10 +212,18 @@ export function isAbxEffectiveAgainstInfection(
     return SPN_CNS_EFFECTIVE_ABX.has(abxId);
   }
 
+  // =========================
+// Ctrl+F: CNS_HINF_BLOCK_SBT
+// HINF（インフルエンザ菌）は中枢神経では SBT/ABPC を効かせない（ゲーム仕様）
+// =========================
+if (organ === "中枢神経" && infId === "HINF" && abxId === "SBT_ABPC") {
+  return false;
+}
+
   // ★★ 中枢神経スロット専用ホワイトリスト（これは残す） ★★
   if (organ === "中枢神経") {
     const CNS_ALLOWED_ABX = [
-      "AMP", "CTRX", "CAZ", "CFPM", "MEPM",
+      "AMP", "SBT_ABPC","CTRX", "CAZ", "CFPM", "MEPM",
       "VCM", "ANTI_TB", "AMPHB", "ST", "MNZ", "FLCZ",
     ];
     if (!CNS_ALLOWED_ABX.includes(abxId)) return false;

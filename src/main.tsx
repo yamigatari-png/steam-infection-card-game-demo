@@ -2,6 +2,12 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App";
 
+// =========================
+// Ctrl+F: CAP_STATUSBAR_IMPORTS
+// =========================
+import { Capacitor } from "@capacitor/core";
+import { StatusBar } from "@capacitor/status-bar";
+
 const BASE_W = 2208;
 const BASE_H = 1242;
 
@@ -24,6 +30,21 @@ function applyScale() {
   const offsetX = Math.max(0, (vw - scaledW) / 2);
 
   game.style.transform = `translateX(${offsetX}px) scale(${scale})`;
+}
+
+// =========================
+// Ctrl+F: CAP_STATUSBAR_HIDE
+// =========================
+async function hideNativeStatusBarOnce() {
+  // ブラウザ実行では何もしない（壊さないためのガード）
+  if (!Capacitor.isNativePlatform()) return;
+
+  try {
+    await StatusBar.hide();
+    // console.log("[NativeUI] StatusBar hidden");
+  } catch (e) {
+    console.warn("[NativeUI] StatusBar.hide failed:", e);
+  }
 }
 
 const el =
@@ -49,6 +70,11 @@ window.addEventListener("resize", onResize);
 window.addEventListener("orientationchange", onResize);
 window.visualViewport?.addEventListener("resize", onResize);
 window.visualViewport?.addEventListener("scroll", onResize);
+
+// =========================
+// Ctrl+F: CAP_STATUSBAR_CALL
+// =========================
+hideNativeStatusBarOnce();
 
 createRoot(el).render(<App />);
 

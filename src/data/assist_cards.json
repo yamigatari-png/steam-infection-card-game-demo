@@ -97,7 +97,7 @@
   "id": "ASSIST_MASTER_CORE",
   "name": "老師の魔素核",
   "type": "assist",
-  "cost": 3,
+  "cost": 1,
   "face_down": false,
   "effect": "互いの重症化ゾーンにあるカードをすべてリセットする。"
 },

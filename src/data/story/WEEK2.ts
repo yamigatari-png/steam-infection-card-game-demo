@@ -2036,7 +2036,7 @@ w2_wasteland_007: {
   kind: "LINE",
   convo: "wasteland",
   speaker: "てべ猫",
-  text: "「そう、１つ前の。\n行方不明になって、心配してたんだ」",
+  text: "「そう、１つ前の。行方不明になって、\n心配してたんだ」",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2124,7 +2124,7 @@ w2_wasteland_010: {
   kind: "LINE",
   convo: "wasteland",
   speaker: "ナレーション",
-  text: "あの、それ、モンスターですよね？ 3匹も捕獲したんですか！",
+  text: "あの、それ、モンスターですよね？\n3匹も捕獲したんですか！",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2577,7 +2577,7 @@ w2_desert_005: {
   kind: "LINE",
   convo: "desert",
   speaker: "賞金稼ぎA",
-  text: "「お前の首に賞金かかってるんだわ。恨みはないが、大人しく捕まれや」",
+  text: "「お前の首に賞金かかってるんだわ。\n恨みはないが、大人しく捕まれや」",
   ui: {
     bg: "DESERT",
     left: "てべ猫",
@@ -2621,7 +2621,7 @@ w2_desert_007: {
   kind: "LINE",
   convo: "desert",
   speaker: "てべ猫残念",
-  text: "「王様倒しちゃったから」",
+  text: "「王様を倒しちゃったから」",
   ui: {
     bg: "DESERT",
     left: "てべ猫残念",
@@ -3241,7 +3241,7 @@ w2_sea_010: {
   kind: "LINE",
   convo: "sea",
   speaker: "海賊",
-  text: "「よーし、お前ら全員大人しくしろ！ 逆らったヤツは分かってるな？」",
+  text: "「よーし、お前ら全員大人しくしろ！\n逆らったヤツは分かってるな？」",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3308,7 +3308,7 @@ w2_sea_013: {
   convo: "sea",
   speaker: "てべ猫喜び",
   text:
-    "「やいやいやい、海賊！ 残念だったな、こっちには勇者イッチがいるぞ！\n逃げるなら今のうちだよ！」",
+    "「やいやいやい、海賊！ 残念、こっちには勇者イッチがいるぞ！\n逃げるなら今のうちだよ！」",
   ui: {
     bg: "SEA",
     left: "てべ猫喜び",
@@ -3698,7 +3698,7 @@ w2_to_maou_area_fx1: {
   effects: [
     { type: "STOP_SE" },
     { type: "FADE_OUT", ms: 700 },
-    { type: "WAIT", ms: 1000 },
+    { type: "WAIT", ms: 1500 },
     { type: "FADE_IN", ms: 900 },
   ],
   goto: "w2_maou_area_001",
@@ -3978,7 +3978,7 @@ w2_castle_front_008: {
   kind: "LINE",
   convo: "castle_front",
   speaker: "冒険者A右",
-  text: "「うるさい！ 小さいことでグチグチと！\nだいたい、お前が独断で先行するからこうなったんだろ！」",
+  text: "「うるさい！ 小さいことでグチグチと！\nだいたい、お前が独断で先行したからだろ！」",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者B",
@@ -4239,6 +4239,9 @@ w2_ab_result_001: {
     rightY: 0,
     rightWidthPct: 40,
   },
+  effects: [
+    { type: "PLAY_SE", key: "SE26_SHOT" },
+  ],
 },
 "w2_ab_result_001:GOTO": { id: "w2_ab_result_001:GOTO", kind: "GOTO", goto: "w2_ab_result_002" },
 
@@ -4331,7 +4334,6 @@ w2_ab_result_0033: {
     rightWidthPct: 40,
   },
   effects: [
-    { type: "STOP_SE" },
     { type: "PLAY_SE", key: "SE05_MONSTER" },
   ],
 },
@@ -4629,7 +4631,7 @@ w2_cd_monsters_007: {
   kind: "LINE",
   convo: "cd_monsters",
   speaker: "冒険者C",
-  text: "「倒すんだ！ このままじゃあいつら、モンスターのまま彷徨うことになる！」",
+  text: "「倒すんだ！ このままじゃあいつら、\nモンスターのまま彷徨うことになる！」",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者C",
@@ -5841,7 +5843,7 @@ w2_king_reappear_004: {
   convo: "king_reappear",
   speaker: "王",
   text:
-    "「よくぞ気づいたな、勇者イッチよ。\n想像通り、我々は循環のためにウイルスで人をモンスター化させている」" ,
+    "「よくぞ気づいたな、勇者イッチよ。想像通り、我々は\n循環のためにウイルスで人をモンスター化させている」" ,
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6807,7 +6809,7 @@ w2_card_spirit_004: {
   kind: "LINE",
   convo: "card_spirit",
   speaker: "ナレーション",
-  text: "大丈夫だ、てべ猫！\nこいつを倒せば、この世界はモンスターから解放されるはずだ！",
+  text: "大丈夫だ、てべ猫！ こいつを倒せば、\nこの世界はモンスターから解放されるはずだ！",
   ui: {
     bg: "throne_maou",
     left: "てべ猫泣き2",
@@ -6910,7 +6912,7 @@ w2_after_b12_003: {
   kind: "LINE",
   convo: "after_b12",
   speaker: "魔王",
-  text: "「カードの精霊を倒すなんて……この世界はどうなってしまうんだ？」",
+  text: "「カードの精霊を倒すなんて……\nこの世界はどうなってしまうんだ？」",
   ui: {
     bg: "throne_maou",
     left: "てべ猫喜び",
@@ -7108,7 +7110,7 @@ w2_after_b12_013: {
   kind: "LINE",
   convo: "after_b12",
   speaker: "てべ猫",
-  text: "「……元の世界に戻る方法は、１つだけあるよ」",
+  text: "「イッチ……元の世界に戻る方法は、１つだけあるよ」",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7520,7 +7522,7 @@ w2_route_tebe_012: {
   kind: "LINE",
   convo: "route_tebe",
   speaker: "魔王",
-  text: "「そんないっぺんに言われても……ちょっと待て、今思い出すから」",
+  text: "「そんないっぺんに言われても……\nちょっと待て、今思い出すから」",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_012:GOTO": { id: "w2_route_tebe_012:GOTO", kind: "GOTO", goto: "w2_route_tebe_013" },
@@ -7572,7 +7574,7 @@ w2_route_tebe_0165: {
   convo: "route_tebe",
   speaker: "ナレーション",
   text:
-    "王様と共に勇者を召喚するくせに、\nそれと敵対している魔王とも知り合いなんて、あり得ない！",
+    "王様と共に勇者を召喚するくせに、それと敵対している\n魔王とも知り合いなんて、あり得ない！",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35},
 },
 "w2_route_tebe_0165:GOTO": { id: "w2_route_tebe_0165:GOTO", kind: "GOTO", goto: "w2_route_tebe_017" },
@@ -7796,7 +7798,7 @@ w2_devreveal_0035: {
   convo: "devreveal",
   speaker: "てべ猫",
   text:
-    "「最終的には、プレイヤーが王国側と魔王側に分かれて戦うんだけど、なかなかバグが\n直らなくてさぁ。いまやっとプレイヤーを外から呼んでプレイできるレベルまできたのよ」",
+    "「最終的には、プレイヤーが王国側と魔王側に分かれて戦うんだけど、\nなかなかバグが直らなくてさぁ。いまやっとプレイヤーを外から呼んで\nプレイできるレベルまできたのよ」",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7888,7 +7890,7 @@ w2_devreveal_008: {
   kind: "LINE",
   convo: "devreveal",
   speaker: "ナレーション",
-  text: "ふざけんな。お前が全ての元凶のくせに。\nこの世界からお前がいなくなれば、戦う理由なんてなくなるんだ！",
+  text: "ふざけんな。お前が全ての元凶のくせに。この世界からお前が\nいなくなれば、戦う理由なんてなくなるんだ！",
  ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7940,7 +7942,7 @@ w2_devreveal_0105: {
   kind: "LINE",
   convo: "devreveal",
   speaker: "ナレーション",
-  text: "お前がいじくりまわしたせいで、大勢の人が苦しんでんのに、\nお前は何も感じないのか！",
+  text: "お前がいじくりまわしたせいで、大勢の人が苦しんでんのに、\n何も感じないのか！？",
  ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 

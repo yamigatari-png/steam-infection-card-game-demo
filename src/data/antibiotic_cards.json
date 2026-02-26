@@ -23,7 +23,7 @@
     "face_down": true,
     "notes": "伏せカード。同名は2枚まで",
     "spectrum": {
-      "allow": ["SPN", "STREP", "SAUR", "ENTERO", "ECOLI", "KLEB", "FUSO", "BFRAG", "SALM", "HINF", "MCAT", "PAST", "ACTINO", "ABAU"],
+      "allow": ["SPN", "STREP", "SAUR", "ENTERO","PEPTO", "ECOLI", "KLEB", "FUSO", "BFRAG", "SALM", "HINF", "MCAT", "PAST", "ACTINO", "ABAU","CPERF"],
       "unless": {
         "ENTERO": ["E_faecium", "VRE"],
         "SAUR": ["MRSA"],

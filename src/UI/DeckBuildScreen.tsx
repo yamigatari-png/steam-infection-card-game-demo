@@ -912,19 +912,24 @@ const mainAreaStyle: React.CSSProperties = {
   </div>
 ) : null}
 
-{/* ✅ 画像の上に操作ボタン（中央下）を重ねる：スマホでも常時 */}
+{/* ✅ 画像の上に操作ボタン（右下）を重ねる：スマホでも常時 */}
 <div
   onClick={(e) => e.stopPropagation()}
   style={{
     position: "absolute",
-    left: 0,
-    right: 0,
+    // ✅ 右端固定
+    right: "calc(env(safe-area-inset-right) + 12px)",
     bottom: "calc(env(safe-area-inset-bottom) + 12px)",
     zIndex: 4,
+
     display: "flex",
-    justifyContent: "center",
+    justifyContent: "flex-end", // ✅ 右寄せ
     gap: 12,
     pointerEvents: "auto",
+
+    // ✅ 右下に“まとまり”として置く（幅は中身に合わせる）
+    width: "fit-content",
+    maxWidth: "calc(100% - 24px)",
   }}
 >
   <button

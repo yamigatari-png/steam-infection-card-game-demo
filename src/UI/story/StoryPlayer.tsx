@@ -336,6 +336,18 @@ function StoryStage(props: {
   const centerLeft = toBias(ui?.centerLeft);
   const centerRight = toBias(ui?.centerRight);
 
+  // =========================
+// Ctrl+F: VIDEO_READY_STATE
+// 背景動画の「再生マーク一瞬表示」を潰すための表示ゲート
+// =========================
+const [videoReady, setVideoReady] = useState(false);
+
+useEffect(() => {
+  const src = String(((ui as any)?.video?.src ?? "")).trim();
+  // src が切り替わったら毎回「未準備」に戻す
+  setVideoReady(false);
+}, [((ui as any)?.video?.src)]);
+
 // =========================
 // Ctrl+F: STORYSTAGE_TAP_HANDLER_IOS
 // =========================
@@ -471,35 +483,50 @@ return (
       if (!v?.src) return null;
 
       return (
-        <video
-          src={v.src}
-          autoPlay
-          loop={v.loop !== false}
-          muted={v.muted !== false}
-          playsInline
-          preload="auto"
-          style={{
-            position: "absolute",
-            inset: 0,
-            zIndex: 1, // 背景(0)と立ち絵(2)の間
-            width: "100%",
-            height: "100%",
-            objectFit: v.fit ?? "cover",
-            opacity: typeof v.opacity === "number" ? v.opacity : 1,
-            pointerEvents: "none",
+  <video
+    src={v.src}
+    autoPlay
+    loop={v.loop !== false}
+    muted={v.muted !== false}
+    playsInline
+    preload="auto"
 
-            // twist を背景と同じように適用（必要なら）
-            filter: props.twistOn ? "url(#twistFilter)" : undefined,
-            transform: props.twistOn ? "scale(1.03)" : undefined,
-          }}
-          onLoadedMetadata={(e) => {
-            if (typeof v.playbackRate === "number") {
-              e.currentTarget.playbackRate = v.playbackRate;
-            }
-            e.currentTarget.play().catch(() => {});
-          }}
-        />
-      );
+    // ✅ ネイティブUIを出さない
+    controls={false}
+    disablePictureInPicture
+    controlsList="nodownload nofullscreen noremoteplayback"
+    // @ts-ignore
+    webkit-playsinline="true"
+
+    style={{
+      position: "absolute",
+      inset: 0,
+      zIndex: 1, // 背景(0)と立ち絵(2)の間
+      width: "100%",
+      height: "100%",
+      objectFit: v.fit ?? "cover",
+
+      // ✅ ここが本丸：準備できるまで透明（再生マークのチラ見え対策）
+      opacity: videoReady ? (typeof v.opacity === "number" ? v.opacity : 1) : 0,
+      transition: "opacity 120ms linear",
+
+      pointerEvents: "none",
+      background: "#000",
+
+      filter: props.twistOn ? "url(#twistFilter)" : undefined,
+      transform: props.twistOn ? "scale(1.03)" : undefined,
+    }}
+
+    // ✅ フレームが来たら表示して、念のため play を1回だけ試す
+    onLoadedData={(e) => {
+      if (typeof v.playbackRate === "number") {
+        e.currentTarget.playbackRate = v.playbackRate;
+      }
+      setVideoReady(true);
+      e.currentTarget.play().catch(() => {});
+    }}
+  />
+);
     })()}
 
     {/* ★ 中央FX（渦/手） ←★ここが正しい場所（returnの中！） */}
