@@ -5,9 +5,19 @@ import { cardImagePathByType, MISSING_REL, BACK_REL, withBase } from "./assets";
 import { createPortal } from "react-dom";
 
 import type { Organ } from "../types/game";
+import { getOrganLabel } from "../types/game";
+
 type Card = any;
 type Player = any;
 type Game = any;
+
+// ★ 安全スイッチ（消さずにOFFにできる）
+const FEATURES = {
+  helpXlsx: true,
+  tutorial: true,
+  flashPortal: true,     // これを false にすれば createPortal 演出だけ止められる
+  se: true,
+} as const;
 
 const hasTag = (c: any, tag: string): boolean => {
   const tags = c?.tags;
@@ -57,23 +67,34 @@ const ESBL_UI_TARGET_IDS = new Set<string>([
 ]);
 
 // ★ ヘルプxlsx（public/help/ に置く）
-const ABX_SENSITIVITY_XLSX = withBase("help/abx_sensitivity.xlsx");
-const INFECTION_ORGANS_XLSX = withBase("help/infection_organs.xlsx");
+const ABX_SENSITIVITY_XLSX = (lang: Lang) =>
+  withBase(
+    lang === "en"
+      ? "help/en/abx_sensitivity.xlsx"
+      : "help/abx_sensitivity.xlsx"
+  );
+
+const INFECTION_ORGANS_XLSX = (lang: Lang) =>
+  withBase(
+    lang === "en"
+      ? "help/en/infection_organs.xlsx"
+      : "help/infection_organs.xlsx"
+  );
 
 // ★ チュートリアル画像（例: tutorial1〜12）
-const TUTORIAL_IMGS = [
-  withBase("help/tutorial1.webp"),
-  withBase("help/tutorial2.webp"),
-  withBase("help/tutorial3.webp"),
-  withBase("help/tutorial4.webp"),
-  withBase("help/tutorial5.webp"),
-  withBase("help/tutorial6.webp"),
-  withBase("help/tutorial7.webp"),
-  withBase("help/tutorial8.webp"),
-  withBase("help/tutorial9.webp"),
-  withBase("help/tutorial10.webp"),
-  withBase("help/tutorial11.webp"),
-  withBase("help/tutorial12.webp"),
+const TUTORIAL_IMGS = (lang: Lang) => [
+  withBase(lang === "en" ? "help/en/tutorial1.webp" : "help/tutorial1.webp"),
+  withBase(lang === "en" ? "help/en/tutorial2.webp" : "help/tutorial2.webp"),
+  withBase(lang === "en" ? "help/en/tutorial3.webp" : "help/tutorial3.webp"),
+  withBase(lang === "en" ? "help/en/tutorial4.webp" : "help/tutorial4.webp"),
+  withBase(lang === "en" ? "help/en/tutorial5.webp" : "help/tutorial5.webp"),
+  withBase(lang === "en" ? "help/en/tutorial6.webp" : "help/tutorial6.webp"),
+  withBase(lang === "en" ? "help/en/tutorial7.webp" : "help/tutorial7.webp"),
+  withBase(lang === "en" ? "help/en/tutorial8.webp" : "help/tutorial8.webp"),
+  withBase(lang === "en" ? "help/en/tutorial9.webp" : "help/tutorial9.webp"),
+  withBase(lang === "en" ? "help/en/tutorial10.webp" : "help/tutorial10.webp"),
+  withBase(lang === "en" ? "help/en/tutorial11.webp" : "help/tutorial11.webp"),
+  withBase(lang === "en" ? "help/en/tutorial12.webp" : "help/tutorial12.webp"),
 ];
 
 const BGM_BATTLE = withBase("bgm/battle.mp3");
@@ -92,6 +113,7 @@ const SE_ASSIST = withBase("se/assist.wav");           // アシストカード�
 const SE_INTRO = withBase("se/intro.wav"); // 「〇〇が現れた！」用
 const SE_WIN_SE = withBase("se/win.wav");  // 勝利SE
 const SE_LOSE_SE = withBase("se/lose.wav"); // 敗北SE
+const SE_DRAW = withBase("se/draw.mp3"); 
 
 // ========== 小物UI ==========
 const Gauge: React.FC<{ value: number; max?: number; label?: string }> = ({
@@ -160,7 +182,7 @@ const ModalBase: React.FC<{
         >
           <button
             onClick={onClose}
-            className="absolute right-2 top-2 z-10 rounded-full w-9 h-9 grid place-content-center bg-slate-100 hover:bg-slate-200"
+            className="absolute right-2 top-2 z-10 rounded-full w-12 h-12 grid place-content-center bg-slate-100 hover:bg-slate-200"
             aria-label="Close"
           >
             ×
@@ -177,10 +199,15 @@ const SheetGrid: React.FC<{
   data: (string | number | null | undefined)[][];
   stickyHeaderRows?: number;
   stickyLeftCols?: number;
-}> = ({ data, stickyHeaderRows = 1, stickyLeftCols = 1 }) => {
-  if (!data || data.length === 0) {
-    return <div className="text-sm opacity-70">データが空です。</div>;
-  }
+  lang: Lang;
+}> = ({ data, stickyHeaderRows = 1, stickyLeftCols = 1, lang }) => {
+if (!data || data.length === 0) {
+  return (
+    <div className="text-sm opacity-70">
+      {lang === "en" ? "No data available." : "データが空です。"}
+    </div>
+  );
+}
 
   const rows = data.length;
   const cols = Math.max(1, ...data.map((r) => r.length));
@@ -302,12 +329,19 @@ const CardThumb: React.FC<{
   size?: number;
   faceDown?: boolean;
   title?: string;
-}> = ({ card, size = 96, faceDown = false, title }) => {
-  const rel = faceDown ? BACK_REL : cardImagePathByType(card);
+  lang: Lang;
+}> = ({ card, size = 96, faceDown = false, title, lang }) => {
+  const rel = faceDown ? BACK_REL : cardImagePathByType(card, lang);
   const src = withBase(rel);
 
-  const safeTitle = faceDown ? undefined : (title ?? card?.name);
-  const safeAlt = faceDown ? "facedown card" : (card?.name ?? "card");
+  const safeTitle =
+  faceDown
+    ? undefined
+    : (title ?? (lang === "en" ? card?.name_en ?? card?.name : card?.name));
+  const displayName =
+  lang === "en" ? (card?.name_en ?? card?.name) : card?.name;
+
+const safeAlt = faceDown ? "facedown card" : (displayName ?? "card");
 
   const style: React.CSSProperties = {
     width: size,
@@ -371,10 +405,11 @@ const CardZoomModal: React.FC<{
   canActivate?: boolean;
   onActivate?: () => void;
   onClose: () => void;
-}> = ({ open, card, canActivate = false, onActivate, onClose }) => {
+  lang: Lang;
+}> = ({ open, card, canActivate = false, onActivate, onClose, lang }) => {
   if (!open || !card) return null;
 
-  const src = withBase(cardImagePathByType(card));
+  const src = withBase(cardImagePathByType(card, lang));
 
   // ✅ “実表示”の幅・高さ（スマホ横のvhズレ対策）
   const { vw, vh } = useVisualViewportSize();
@@ -453,7 +488,7 @@ const maxImgW = Math.floor(
             border: "none",
             background: "rgba(0,0,0,0.55)",
             color: "#fff",
-            fontSize: 22,
+            fontSize: 30,
           }}
           aria-label="Close"
         >
@@ -480,7 +515,7 @@ const maxImgW = Math.floor(
 >
   <img
     src={src}
-    alt={card.name}
+    alt={lang === "en" ? (card.name_en ?? card.name) : card.name}
     onError={(e) => {
       (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
     }}
@@ -526,7 +561,7 @@ const maxImgW = Math.floor(
                 color: "#fff",
               }}
             >
-              このカードを発動
+              {lang === "en" ? "Activate this card" : "このカードを発動"}
             </button>
           </div>
         )}
@@ -542,6 +577,7 @@ const HandModal: React.FC<{
   placeMode: "infection" | "state_mix" | "severity";
   organs: Organ[];
   isInit: boolean;
+  lang: Lang;
   canPlaceInfection: (
     p: Player,
     c: Card | null,
@@ -576,6 +612,7 @@ const HandModal: React.FC<{
   placeMode,
   organs,
   isInit,
+  lang,
   canPlaceInfection,
   canPlaceStateMix,
   canPlaceSeverity,
@@ -682,28 +719,28 @@ const renderOrganButtons = (
         >
           {list.map((o) => (
             <button
-              key={o}
-              type="button"
-              onClick={() => {
-                if (kind === "infection") onPlayInfection(o, { ignoreCost: isInit });
-                else if (kind === "state_mix") onPlaceStateMix(o);
-                else onPlaceSeverity(o);
-                onClose();
-              }}
-              className="flex items-center gap-2 px-2 rounded border text-sm bg-white hover:shadow"
-              style={{
-                width: ORGAN_BTN_W,
-                height: BTN_H,
-              }}
-              title={o}
-            >
-              <img
-                src={IMAGES_ORG[o] || withBase("organs/unknown.webp")}
-                alt={o}
-                style={{ width: ORGAN_ICON, height: ORGAN_ICON, objectFit: "contain" }}
-              />
-              <span className="truncate">{o}</span>
-            </button>
+  key={o}
+  type="button"
+  onClick={() => {
+    if (kind === "infection") onPlayInfection(o, { ignoreCost: isInit });
+    else if (kind === "state_mix") onPlaceStateMix(o);
+    else onPlaceSeverity(o);
+    onClose();
+  }}
+  className="flex items-center gap-2 px-2 rounded border text-sm bg-white hover:shadow"
+  style={{
+    width: ORGAN_BTN_W,
+    height: BTN_H,
+  }}
+  title={getOrganLabel(o, lang)}
+>
+  <img
+    src={IMAGES_ORG[o] || withBase("organs/unknown.webp")}
+    alt={getOrganLabel(o, lang)}
+    style={{ width: ORGAN_ICON, height: ORGAN_ICON, objectFit: "contain" }}
+  />
+  <span className="truncate">{getOrganLabel(o, lang)}</span>
+</button>
           ))}
         </div>
       </div>
@@ -719,19 +756,23 @@ const renderOrganButtons = (
 >
       <div className="grid grid-cols-[320px_minmax(0,1fr)] gap-4 items-start">
         <div>
-          <CardThumb card={card} size={300} />
+          <CardThumb card={card} size={300} lang={lang} />
           
         </div>
         <div>
           {isInf && (
             <div>
-              <div className="font-semibold">感染先の臓器を選択</div>
+              <div className="font-semibold">
+  {lang === "en" ? "Select an organ to infect" : "感染先の臓器を選択"}
+</div>
               {renderOrganButtons("infection")}
             </div>
           )}
           {!isInf && placeMode === "state_mix" && (
             <div>
-              <div className="font-semibold">混合感染を置く臓器</div>
+              <div className="font-semibold">
+  {lang === "en" ? "Select an organ for mixed infection" : "混合感染を置く臓器"}
+</div>
               {renderOrganButtons("state_mix")}
             </div>
           )}
@@ -739,20 +780,24 @@ const renderOrganButtons = (
             <div>
               {isOrganSevFlag ? (
                 <div>
-                  <div className="font-semibold">重症化（臓器設置）</div>
+                  <div className="font-semibold">
+  {lang === "en" ? "Severity (organ placement)" : "重症化（臓器設置）"}
+</div>
                   {renderOrganButtons("severity")}
                 </div>
               ) : (
                 <div>
                   <div className="font-semibold mb-2">
-                    重症化ゾーンに置きます
+                    <div className="font-semibold mb-2">
+  {lang === "en" ? "Place this in the severity zone" : "重症化ゾーンに置きます"}
+</div>
                   </div>
                   {(() => {
                     const g = canPlaceSeverityGlobal(me, card);
                     return (
                       <button
                         disabled={!g.ok}
-                        title={g.ok ? "" : g.reason ?? "不可"}
+                        title={g.ok ? "" : g.reason ?? (lang === "en" ? "Unavailable" : "不可")}
                         onClick={() => {
                           if (!g.ok) return;
                           onPlaceSeverity();
@@ -764,7 +809,7 @@ const renderOrganButtons = (
                             : "bg-slate-100 opacity-50"
                         }`}
                       >
-                        重症化ゾーンに置く
+                        {lang === "en" ? "Place in severity zone" : "重症化ゾーンに置く"}
                       </button>
                     );
                   })()}
@@ -776,10 +821,16 @@ const renderOrganButtons = (
   <div className="space-y-2 mt-3">
     <div className="font-semibold">
       {isAssist
-        ? "このアシストカードを使用しますか？"
-        : isAbx
-        ? "この抗菌薬カードを伏せますか？（発動は遅延）"
-        : "このアレルギーカードを伏せますか？（ABXに自動反応）"}
+  ? (lang === "en"
+      ? "Use this assist card?"
+      : "このアシストカードを使用しますか？")
+  : isAbx
+  ? (lang === "en"
+      ? "Set this antibiotic face-down? (activation is delayed)"
+      : "この抗菌薬カードを伏せますか？（発動は遅延）")
+  : (lang === "en"
+      ? "Set this allergy card face-down? (auto-reacts to ABX)"
+      : "このアレルギーカードを伏せますか？（ABXに自動反応）")}
     </div>
 
     <button
@@ -801,14 +852,14 @@ const renderOrganButtons = (
       }
     >
       {isAssist
-        ? isTebeCat
-          ? "これは使えません"
-          : canUseAssist
-          ? "使う"
-          : "使えない"
-        : isAbx
-        ? "伏せる（ABX）"
-        : "伏せる（アレルギー）"}
+  ? isTebeCat
+    ? (lang === "en" ? "Cannot use this" : "これは使えません")
+    : canUseAssist
+    ? (lang === "en" ? "Use" : "使う")
+    : (lang === "en" ? "Unavailable" : "使えない")
+  : isAbx
+  ? (lang === "en" ? "Set face-down (ABX)" : "伏せる（ABX）")
+  : (lang === "en" ? "Set face-down (Allergy)" : "伏せる（アレルギー）")}
     </button>
 
     {/* ★ てべ猫メッセージ（ダサい「観賞用」禁止） */}
@@ -821,8 +872,10 @@ const renderOrganButtons = (
     {/* ★ コスト不足メッセージ（てべ猫には出さない） */}
     {isAssist && !isTebeCat && !canUseAssist && (
       <div className="text-[11px] text-red-600 mt-1">
-        コストが足りません（必要: {assistCost} / 現在: {me.cost ?? 0}）
-      </div>
+  {lang === "en"
+    ? `Not enough cost. Required: ${assistCost} / Current: ${me.cost ?? 0}`
+    : `コストが足りません（必要: ${assistCost} / 現在: ${me.cost ?? 0}）`}
+</div>
     )}
   </div>
 )}
@@ -839,12 +892,15 @@ const FacedownModal: React.FC<{
   onSelectActivate: (index: number) => void;
   onZoomCard: (card: Card, index: number) => void;
   onClose: () => void;
-}> = ({ open, facedown, onSelectActivate, onZoomCard, onClose }) => (
+  lang: Lang;
+}> = ({ open, facedown, onSelectActivate, onZoomCard, onClose, lang  }) => (
   <ModalBase open={open} onClose={onClose}>
     <div>
-      <div className="font-semibold mb-2">伏せカード一覧</div>
+      <div className="font-semibold mb-2">{lang === "en" ? "Face-down cards" : "伏せカード一覧"}</div>
       {facedown.length === 0 ? (
-        <div className="text-sm opacity-70">伏せはありません。</div>
+        <div className="text-sm opacity-70">
+  {lang === "en" ? "There are no face-down cards." : "伏せカードはありません。"}
+</div>
       ) : (
         <div
   className="flex flex-nowrap gap-3 overflow-x-auto overflow-y-auto pb-2"
@@ -869,7 +925,7 @@ const FacedownModal: React.FC<{
           onClick={() => onZoomCard(c, i)}
           className="border rounded bg-slate-50 p-1 hover:shadow"
         >
-          <CardThumb card={c} size={240} faceDown={false} />
+          <CardThumb card={c} size={240} faceDown={false} lang={lang} />
         </button>
         <button
           onClick={() => isActivatable && onSelectActivate(i)}
@@ -880,12 +936,14 @@ const FacedownModal: React.FC<{
               : "bg-slate-200 text-slate-500 cursor-not-allowed"
           }`}
           title={
-            isActivatable
-              ? "この伏せカードを発動"
-              : "このカードは自動反応／手動発動不可"
-          }
+  isActivatable
+    ? (lang === "en" ? "Activate this face-down card" : "この伏せカードを発動")
+    : (lang === "en" ? "This card reacts automatically / cannot be activated manually" : "このカードは自動反応／手動発動不可")
+}
         >
-          {isActivatable ? "発動" : "自動反応"}
+          {isActivatable
+  ? (lang === "en" ? "Activate" : "発動")
+  : (lang === "en" ? "Auto" : "自動反応")}
         </button>
       </div>
     );
@@ -898,11 +956,12 @@ const FacedownModal: React.FC<{
 
 // ========== モーダル：アルコール消毒 ==========
 const AlcoholModal: React.FC<{
+  lang: Lang;
   open: boolean;
   hand: Card[];
   onSelect: (index: number) => void;
   onClose: () => void;
-}> = ({ open, hand, onSelect, onClose }) => {
+}> = ({ open, hand, onSelect, onClose, lang }) => {
   const canSelect = (c: any) =>
     c?.type === "infection" && !hasTag(c, "not_removed_by_alcohol");
 
@@ -911,16 +970,22 @@ const AlcoholModal: React.FC<{
   return (
     <ModalBase open={open} onClose={onClose}>
       <div>
-        <div className="font-semibold mb-2">相手の手札（アルコール消毒）</div>
+        <div className="font-semibold mb-2">
+  {lang === "en" ? "Opponent hand (Alcohol Disinfection)" : "相手の手札（アルコール消毒）"}
+</div>
 
         {hand.length === 0 ? (
-          <div className="text-sm opacity-70">相手の手札はありません。</div>
+          <div className="text-sm opacity-70">
+  {lang === "en" ? "Opponent has no cards in hand." : "相手の手札はありません。"}
+</div>
         ) : (
           <>
             {selectableCount === 0 && (
               <div className="text-sm text-amber-700 mb-2">
-                ※ 除去可能な感染カードがありません（not_removed_by_alcohol などで対象外）
-              </div>
+  {lang === "en"
+    ? "No removable infection cards are available."
+    : "※ 除去可能な感染カードがありません"}
+</div>
             )}
 
             <div className="flex flex-wrap gap-3">
@@ -939,13 +1004,13 @@ const AlcoholModal: React.FC<{
                         ? "bg-slate-50 hover:shadow"
                         : "bg-slate-200 opacity-50 cursor-not-allowed")
                     }
-                    title={ok ? c.name : "アルコール消毒では除去できません"}
+                    title={ok ? c.name : (lang === "en" ? "This card cannot be removed by Alcohol Disinfection." : "アルコール消毒では除去できません")}
                   >
-                    <CardThumb card={c} size={96} />
-                    <div className="text-[11px] max-w-[6rem] truncate">{c.name}</div>
+                    <CardThumb card={c} size={96} lang={lang} />
+                    <div className="text-[11px] max-w-[6rem] truncate">{lang === "en" ? (c.name_en ?? c.name) : c.name}</div>
                     {!ok && (
                       <div className="text-[10px] text-slate-600">
-                        対象外
+                        {lang === "en" ? "Invalid" : "対象外"}
                       </div>
                     )}
                   </button>
@@ -956,8 +1021,10 @@ const AlcoholModal: React.FC<{
         )}
 
         <div className="mt-3 text-[11px] opacity-60">
-          ※ 除去したい「感染カード（対象外タグなし）」を1枚選んでください
-        </div>
+  {lang === "en"
+    ? 'Select one infection card to remove.'
+    : '※ 除去したい「感染カード」を1枚選んでください'}
+</div>
       </div>
     </ModalBase>
   );
@@ -965,15 +1032,20 @@ const AlcoholModal: React.FC<{
 
 // ========== モーダル：自己手札1枚捨て（TB系ABX用） ==========
 const SelfDiscardModal: React.FC<{
+  lang: Lang;
   open: boolean;
   hand: Card[];
   onSelect: (index: number) => void;
-}> = ({ open, hand, onSelect }) => (
+}> = ({ open, hand, onSelect, lang }) => (
   <ModalBase open={open} onClose={() => {}}>
     <div>
-      <div className="font-semibold mb-2">捨てる手札を選んでください</div>
+      <div className="font-semibold mb-2">
+  {lang === "en" ? "Select a card to discard" : "捨てる手札を選んでください"}
+</div>
       {hand.length === 0 ? (
-        <div className="text-sm opacity-70">手札がありません。</div>
+        <div className="text-sm opacity-70">
+  {lang === "en" ? "There are no cards in hand." : "手札がありません。"}
+</div>
       ) : (
         <div className="flex flex-wrap gap-3">
           {hand.map((c: Card, i: number) => (
@@ -983,28 +1055,33 @@ const SelfDiscardModal: React.FC<{
               onClick={() => onSelect(i)}
               className="flex flex-col items-center gap-1 border rounded bg-slate-50 p-1 hover:shadow"
             >
-              <CardThumb card={c} size={96} />
-              <div className="text-[11px] max-w-[6rem] truncate">{c.name}</div>
+              <CardThumb card={c} size={96} lang={lang} />
+              <div className="text-[11px] max-w-[6rem] truncate">{lang === "en" ? (c.name_en ?? c.name) : c.name}</div>
             </button>
           ))}
         </div>
       )}
       <div className="mt-3 text-[11px] opacity-60">
-        ※ 抗菌薬の自己ペナルティとして捨てるカードを1枚選択します
-      </div>
+  {lang === "en"
+    ? "Select one card to discard as the antibiotic self-penalty."
+    : "※ 抗菌薬の自己ペナルティとして捨てるカードを1枚選択します"}
+</div>
     </div>
   </ModalBase>
 );
 
 // ========== モーダル：ログ ==========
 const LogModal: React.FC<{
+  lang: Lang;
   open: boolean;
   logs: string[];
   onClose: () => void;
-}> = ({ open, logs, onClose }) => (
+}> = ({ open, logs, onClose, lang }) => (
   <ModalBase open={open} onClose={onClose} maxW="max-w-5xl">
     <div>
-      <div className="font-semibold mb-2">ログ（新しい順）</div>
+      <div className="font-semibold mb-2">
+  {lang === "en" ? "Log (newest first)" : "ログ（新しい順）"}
+</div>
             <div className="max-h-[70vh] overflow-auto space-y-1 text-sm">
         {logs
           .slice()
@@ -1019,8 +1096,11 @@ const LogModal: React.FC<{
   </ModalBase>
 );
 
+type Lang = "ja" | "en";
+
 // ========== 本体 ==========
 type Props = {
+  lang: Lang;
   game: Game;
   you: Player;
   ORGANS: Organ[];
@@ -1043,12 +1123,16 @@ type Props = {
   isOrganTargetedSeverity: (c: any) => boolean;
 
   endTurn: () => void;
+  onRetire: () => void;
   onPlayInfection: (o: Organ, opts?: { ignoreCost?: boolean }) => void;
   onPlaceStateMix: (o: Organ) => void;
   onPlaceSeverity: (o?: Organ) => void;
   setFaceDownABX: () => void;
   activateABX: (index?: number) => void;
   useAssist: () => void;
+  
+  isLimit: number;
+  firstPlayerIsEnemy: boolean;
 
   hand: any[];
   facedown: any[];
@@ -1095,6 +1179,7 @@ type Props = {
 
 export default function GameBoardWithModals(props: Props) {
   const {
+    lang,
     game,
     you,
     ORGANS,
@@ -1107,6 +1192,7 @@ export default function GameBoardWithModals(props: Props) {
     isSeverity,
     isOrganTargetedSeverity,
     endTurn,
+    onRetire,
     onPlayInfection,
     onPlaceStateMix,
     onPlaceSeverity,
@@ -1133,6 +1219,8 @@ export default function GameBoardWithModals(props: Props) {
     devInjectCard,
     devSetCost,
     devClearAllInfections,
+    isLimit,
+    firstPlayerIsEnemy,
   } = props;
 
   const HUMAN_INDEX: 0 | 1 = 0;
@@ -1178,6 +1266,7 @@ const flashSize = useMemo(() => {
       pending: any,
       target: { organ?: Organ; index: number }
     ) => void;
+    lang: Lang;
   }> = ({
     rows,
     align = "left",
@@ -1186,10 +1275,13 @@ const flashSize = useMemo(() => {
     onClickCard,
     pendingAssist,
     applyAssistTarget,
+    lang,
   }) => {
     if (rows.length === 0) {
       return (
-        <div className="text-sm opacity-60">感染中の臓器はありません。</div>
+        <div className="text-sm opacity-60">
+  {lang === "en" ? "No infected organs." : "感染中の臓器はありません。"}
+</div>
       );
     }
 
@@ -1236,14 +1328,14 @@ const handleRowClick = () => {
               }`}
             >
               <img
-                src={IMAGES_ORG[r.organ] || withBase("organs/unknown.webp")}
-                alt={r.organ}
-                className="w-8 h-8 object-contain"
-              />
+  src={IMAGES_ORG[r.organ] || withBase("organs/unknown.webp")}
+  alt={getOrganLabel(r.organ, lang)}
+  className="w-8 h-8 object-contain"
+/>
 
-              <div className="font-semibold min-w-[5em] truncate">
-                {r.organ}
-              </div>
+<div className="font-semibold min-w-[5em] truncate">
+  {getOrganLabel(r.organ, lang)}
+</div>
 
               <div className="flex flex-wrap gap-1 flex-1 justify-start">
                 {r.infections.map((c: Card, j: number) => {
@@ -1276,9 +1368,9 @@ const handleRowClick = () => {
       className={`px-2 py-0.5 rounded-full border bg-emerald-50 text-[11px] hover:shadow ${
         isGhost ? "cure-pop" : ""
       }`}
-      title={c.name}
+      title={lang === "en" ? (c.name_en ?? c.name) : c.name}
     >
-      {c.name}
+      {lang === "en" ? (c.name_en ?? c.name) : c.name}
     </button>
   );
 })}
@@ -1293,9 +1385,9 @@ const handleRowClick = () => {
                 {hasMixState && (
                   <span
                     className="px-2 py-0.5 rounded-full border bg-amber-50 text-[11px] hover:shadow"
-                    title="この臓器は混合感染が可能（STATE_MIX）"
+                    title={lang === "en" ? "This organ allows mixed infection." : "この臓器は混合感染が可能"}
                   >
-                    混合感染
+                  {lang === "en" ? "Mixed" : "混合感染"}
                   </span>
                 )}
 
@@ -1305,9 +1397,9 @@ const handleRowClick = () => {
                     type="button"
                     onClick={() => onClickCard?.(sevCard)}
                     className="px-2 py-0.5 rounded-full border bg-rose-50 text-[11px] hover:shadow"
-                    title={sevCard.name}
+                    title={lang === "en" ? (sevCard.name_en ?? sevCard.name) : sevCard.name}
                   >
-                    {sevCard.name}
+                    {lang === "en" ? (sevCard.name_en ?? sevCard.name) : sevCard.name}
                   </button>
                 ))}
               </div>
@@ -1346,7 +1438,10 @@ useEffect(() => {
   const FIRST_PLAYER_NAME = "イッチ";
   // ★ 追加：敵名（表示だけ。ゲーム状態は弄らない）
 
-// ===== BGM =====
+
+// ✅ GameBoard側で「戦闘→勝敗BGM」まで面倒を見る（Appが壊れててもここで鳴る）
+const BOARD_CONTROLS_BGM = true;
+
 const bgmRef = useRef<HTMLAudioElement | null>(null);
 const bgmStartedRef = useRef(false);
 
@@ -1361,12 +1456,18 @@ useEffect(() => {
 // ★ 追加：裏に回ったとき用（直前まで鳴ってたか）
 const bgmWasPlayingRef = useRef(false);
 
+// ★ 追加：BGMは本来鳴っているべきか（ブラウザが勝手に止めても true のまま）
+const bgmShouldPlayRef = useRef(false);
+
 const stopBGM = () => {
   const a = bgmRef.current;
   if (!a) return;
+
   try {
-    // 「直前まで鳴ってたか」を覚える（再開用）
-    bgmWasPlayingRef.current = !a.paused && !a.ended;
+    // ✅ “実際に鳴ってたか”は信用しない
+    // 「開始済み」かつ「勝敗確定してない」なら、復帰後に再生を試みるべき
+    bgmWasPlayingRef.current = bgmShouldPlayRef.current;
+
     a.pause();
   } catch {}
 };
@@ -1387,6 +1488,32 @@ const resumeBGMIfNeeded = () => {
   } catch {}
 };
 
+useEffect(() => {
+  if (!BOARD_CONTROLS_BGM) return;
+
+  const onVis = () => {
+    if (document.hidden) stopBGM();
+    else resumeBGMIfNeeded();
+  };
+
+  const onPageHide = () => stopBGM();
+  const onPageShow = () => resumeBGMIfNeeded();
+
+  document.addEventListener("visibilitychange", onVis);
+  window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("pageshow", onPageShow);
+  window.addEventListener("blur", stopBGM);
+  window.addEventListener("focus", resumeBGMIfNeeded);
+
+  return () => {
+    document.removeEventListener("visibilitychange", onVis);
+    window.removeEventListener("pagehide", onPageHide);
+    window.removeEventListener("pageshow", onPageShow);
+    window.removeEventListener("blur", stopBGM);
+    window.removeEventListener("focus", resumeBGMIfNeeded);
+  };
+}, [BOARD_CONTROLS_BGM]);
+
 const startBGM = () => {
   const a = bgmRef.current;
   if (!a) return;
@@ -1394,6 +1521,9 @@ const startBGM = () => {
   if (bgmStartedRef.current) return;
   bgmStartedRef.current = true;
 
+    // ✅ “鳴らすべき”状態にする（裏に回っても維持）
+  bgmShouldPlayRef.current = true;
+  
   a.loop = true;
   a.volume = 0.35;
   a.muted = false;
@@ -1412,31 +1542,6 @@ const startBGM = () => {
   }
 };
 
-// ★ 追加：アプリが裏（非表示）になったらBGMを止める
-useEffect(() => {
-  const onVis = () => {
-    if (document.hidden) {
-      stopBGM();
-    } else {
-      // 表に戻ったら「直前まで鳴ってた場合のみ」再開
-      resumeBGMIfNeeded();
-    }
-  };
-
-  const onPageHide = () => stopBGM(); // iOS Safari 対策
-  const onBlur = () => stopBGM();     // 念のため（タブ切替など）
-
-  document.addEventListener("visibilitychange", onVis);
-  window.addEventListener("pagehide", onPageHide);
-  window.addEventListener("blur", onBlur);
-
-  return () => {
-    document.removeEventListener("visibilitychange", onVis);
-    window.removeEventListener("pagehide", onPageHide);
-    window.removeEventListener("blur", onBlur);
-  };
-}, []);
-
   const [handOpen, setHandOpen] = useState(false);
   const [facedownOpen, setFacedownOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
@@ -1452,6 +1557,13 @@ useEffect(() => {
   const [orgSheet, setOrgSheet] = useState<(string | number | null)[][] | null>(null);
   const [abxSheetErr, setAbxSheetErr] = useState<string | null>(null);
   const [orgSheetErr, setOrgSheetErr] = useState<string | null>(null);
+
+  useEffect(() => {
+  setAbxSheet(null);
+  setOrgSheet(null);
+  setAbxSheetErr(null);
+  setOrgSheetErr(null);
+}, [lang]);
 
   // ★ セル型（xlsxの sheet_to_json(header:1) はだいたいこれ）
 type GridCell = string | number | boolean | null | undefined;
@@ -1503,17 +1615,17 @@ const trimGrid = (grid: Grid): string[][] => {
 };
 
 const readXlsxAsGrid = async (url: string): Promise<string[][]> => {
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) throw new Error(`fetch failed: ${res.status} ${res.statusText}`);
-  const buf = await res.arrayBuffer();
+  console.log("[XLSX LOAD]", url);
 
+  const res = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
+  if (!res.ok) throw new Error(`fetch failed: ${res.status} ${res.statusText}`);
+
+  const buf = await res.arrayBuffer();
   const wb = XLSX.read(buf, { type: "array" });
   const firstName = wb.SheetNames?.[0];
   if (!firstName) throw new Error("No sheets in workbook");
 
   const ws = wb.Sheets[firstName];
-
-  // ★ ここも型を明示して unknown 化を防ぐ
   const grid = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true }) as Grid;
 
   return trimGrid(grid);
@@ -1567,8 +1679,51 @@ const uiFacedown: Card[] = (uiYou?.facedown ?? []) as any;
 const uiOppIdx: 0 | 1 = ((1 - controllerIdx) as 0 | 1);
 const uiOpp: Player = game.players[uiOppIdx];
 const uiOppHandCount = Array.isArray((uiOpp as any)?.hand) ? (uiOpp as any).hand.length : 0;
-const oppName = stage.oppName ?? "相手";
-const meName = "イッチ";
+const oppName =
+  lang === "en"
+    ? (stage.oppNameEn ?? stage.oppName ?? "Opponent")
+    : (stage.oppName ?? "相手");
+const meName = lang === "en" ? "Player" : "イッチ";
+
+const cardName = (c: any) =>
+  lang === "en" ? (c?.name_en ?? c?.name ?? "") : (c?.name ?? "");
+
+const localizeLog = (s: string) => {
+  if (lang !== "en") return s;
+
+  let out = s;
+
+  for (const c of collectAllCards(game)) {
+    if (!c?.name || !c?.name_en) continue;
+    out = out.split(c.name).join(c.name_en);
+  }
+
+  out = out
+    .replaceAll("イッチ", "Player")
+    .replaceAll("相手", "Opponent")
+    .replaceAll("自分", "Player")
+    .replaceAll("あなた", "Player")
+    .replaceAll("山札", "deck")
+    .replaceAll("伏せ", "face-down")
+    .replaceAll("抗菌薬", "antibiotic")
+    .replaceAll("発動", "activated")
+    .replaceAll("効果発現", "effect resolved")
+    .replaceAll("重症化", "severity")
+    .replaceAll("アシスト", "assist")
+    .replaceAll("先攻", "First")
+    .replaceAll("後攻", "Second");
+
+    // ★ 臓器名を英語に変換
+for (const organ of ORGANS) {
+  const ja = organ;
+  const en = getOrganLabel(organ, "en");
+  if (ja && en) {
+    out = out.split(ja).join(en);
+  }
+}
+
+  return out;
+};
 
 // ★ 追加：相手が直近に使った（または使おうとした）ABXを推定する
 const pickLastOpponentAbx = (): Card | null => {
@@ -1611,7 +1766,7 @@ const selfDiscardHand: Card[] = useMemo(() => {
   const handleNextTutorial = () => {
     setTutorialIndex((prev: number) => {
       const next = prev + 1;
-      if (next >= TUTORIAL_IMGS.length) {
+      if (next >= TUTORIAL_IMGS(lang).length) {
         // 最後の画像の次は閉じる
         setTutorialOpen(false);
         return prev;
@@ -1620,35 +1775,33 @@ const selfDiscardHand: Card[] = useMemo(() => {
     });
   };
 
-  // ★ 抗菌薬感受性一覧：開いたら xlsx を読む（初回だけ）
-  useEffect(() => {
-    if (!abxListOpen) return;
-    if (abxSheet || abxSheetErr) return;
+  const openAbxList = async () => {
+  setAbxListOpen(true);
+  setAbxSheet(null);
+  setAbxSheetErr(null);
 
-    (async () => {
-      try {
-        const grid = await readXlsxAsGrid(ABX_SENSITIVITY_XLSX);
-        setAbxSheet(grid);
-      } catch (e: any) {
-        setAbxSheetErr(String(e?.message ?? e));
-      }
-    })();
-  }, [abxListOpen]);
+  try {
+    const url = ABX_SENSITIVITY_XLSX(lang);
+    const grid = await readXlsxAsGrid(url);
+    setAbxSheet(grid);
+  } catch (e: any) {
+    setAbxSheetErr(String(e?.message ?? e));
+  }
+};
 
-  // ★ 感染可能臓器一覧：開いたら xlsx を読む（初回だけ）
-  useEffect(() => {
-    if (!organListOpen) return;
-    if (orgSheet || orgSheetErr) return;
+const openOrganList = async () => {
+  setOrganListOpen(true);
+  setOrgSheet(null);
+  setOrgSheetErr(null);
 
-    (async () => {
-      try {
-        const grid = await readXlsxAsGrid(INFECTION_ORGANS_XLSX);
-        setOrgSheet(grid);
-      } catch (e: any) {
-        setOrgSheetErr(String(e?.message ?? e));
-      }
-    })();
-  }, [organListOpen]);
+  try {
+    const url = INFECTION_ORGANS_XLSX(lang);
+    const grid = await readXlsxAsGrid(url);
+    setOrgSheet(grid);
+  } catch (e: any) {
+    setOrgSheetErr(String(e?.message ?? e));
+  }
+};
 
   useEffect(() => {
   if (!pendingAssist || pendingAssist.id !== "ASSIST_ALCOHOL") {
@@ -1701,7 +1854,6 @@ useEffect(() => {
 }, [forceHandIndex]); // hand を外す（重要）
 
   const onClickHand = (i: number) => {
-    startBGM();
     
     if (debugOppManual && game.current !== controllerIdx) return;
 
@@ -1866,7 +2018,7 @@ const organsForModal: Organ[] = useMemo(() => {
     source: "log", // ここは表示用の区別なので log/fx どっちでも良い
     key: `ui:abxActivate:${stageId}:${index}:${String((c as any).id ?? (c as any).name ?? "ABX")}`,
     durationMs: 1500,
-    label: "抗菌薬：発動",
+    label: lang === "en" ? "Antibiotic: activated" : "抗菌薬：発動"
   });
 
   setZoomInfo(null);        // 拡大モーダルを閉じる
@@ -1947,25 +2099,22 @@ useEffect(() => {
   // 先に更新（次回のため）
   prevFacedownRef.current = { 0: p0Now, 1: p1Now };
 
-  // ログ条件：ABXの発動/効果系であること（あなたの既存関数を流用）
-  if (!latestLog) return;
-  if (!(latestLog.includes("抗菌薬") || latestLog.includes("ABX"))) return;
-  if (isFailedActivationLog(latestLog)) return;
-  if (isHiddenGainLog(latestLog)) return;
-  if (isAbxGrantedByAppropriateUseLog(latestLog)) return;
+  // 失敗系・付与系だけ除外
+  if (latestLog) {
+    if (isFailedActivationLog(latestLog)) return;
+    if (isHiddenGainLog(latestLog)) return;
+    if (isAbxGrantedByAppropriateUseLog(latestLog)) return;
+  }
 
   // 相手が何か伏せを“消費”したタイミングを拾う（減ったカードだけ）
   const removed0 = p0Prev.length > p0Now.length ? diffRemoved(p0Prev, p0Now) : [];
   const removed1 = p1Prev.length > p1Now.length ? diffRemoved(p1Prev, p1Now) : [];
 
-  // ABXだけに限定（伏せアレルギー等の消費と混ざるのを防ぐ）
+  // ABXだけに限定
   const abx0 = removed0.filter((c: any) => c?.type === "antibiotic");
   const abx1 = removed1.filter((c: any) => c?.type === "antibiotic");
 
-  // ここが肝：相手ターンで相手の伏せABXが減っていたら、それをフラッシュ
-  // ※ HUMAN_INDEX=0 前提のあなたの設計に合わせる
   if (game.current !== HUMAN_INDEX) {
-    // 相手ターン → 相手は player 1 の想定
     if (abx1.length > 0) {
       abx1.forEach((card, i) => {
         triggerFlash({
@@ -1975,19 +2124,15 @@ useEffect(() => {
           source: "ui",
           key: `ui:oppAbxRemoved:${Date.now()}:${i}:${String((card as any)?.id ?? "")}`,
           durationMs: 2300,
-          label: "抗菌薬：発動",
+          label: lang === "en" ? "Antibiotic: activated" : "抗菌薬：発動"
         } as any);
       });
     }
   }
-
-  // もしホットシート/デバッグで player0 側が相手として動くケースがあるなら必要に応じて追加：
-  // if (game.current === 1 && abx0.length > 0) { ... }
 }, [
   game.players?.[0]?.facedown?.length,
   game.players?.[1]?.facedown?.length,
   latestLog,
-  game.current,
 ]);
 
 useEffect(() => {
@@ -2191,7 +2336,7 @@ if (
     faceDown: false,
     by: undefined,
     source: "log",
-    key: `log:${game.log?.length ?? 0}:${latestLog}`,
+    key: `log:${game.log?.length ?? 0}:${localizeLog(latestLog)}`,
     durationMs: 1500,
     label: judge.typeHint === "antibiotic" ? "抗菌薬：発動" : undefined,
   });
@@ -2201,8 +2346,12 @@ if (
   const winnerBy = (game.winner as any)?.by as 0 | 1 | undefined;
 
   const isDraw =
-    !!game.winner &&
-    (game.winner.type === "DECKOUT_DRAW" || typeof winnerBy !== "number");
+  !!game.winner &&
+  (
+    game.winner.type === "DECKOUT_DRAW" ||
+    game.winner.type === "HC_DRAW" ||
+    typeof winnerBy !== "number"
+  );
 
   const humanWin =
     !!game.winner && !isDraw && winnerBy === HUMAN_INDEX;
@@ -2226,9 +2375,9 @@ useEffect(() => {
   if (battleEndSentRef.current) return;
   battleEndSentRef.current = true;
 
+  // ✅ draw も「負け扱い」でAppへ返す
   if (isDraw) {
-    // 引き分けをどう扱うかはApp側設計次第。ここでは “負け扱いにしない” のが安全。
-    // 必要なら props.onBattleEnd?.(false) などに変更
+    props.onBattleEnd?.(false);
     return;
   }
 
@@ -2246,22 +2395,30 @@ useEffect(() => {
   if (winnerSePlayedRef.current) return;
   winnerSePlayedRef.current = true;
 
-  if (isDraw) return; // 引き分けは鳴らさない（鳴らしたいならここで追加）
+  if (isDraw) {
+    playSE(drawSeRef);
+    return;
+  }
+
   playSE(humanWin ? winSeRef : loseSeRef);
 }, [game.winner, isDraw, humanWin]);
 
     // ★ 勝敗でBGM切替（勝利/敗北が確定した瞬間）
 useEffect(() => {
-  if (!game.winner) return;
+  if (!BOARD_CONTROLS_BGM) return;
 
-  if (isDraw) {
-    // 引き分けは好みで（戦闘BGMのまま等）
+  if (!game.winner) {
     setBgmSrc(BGM_BATTLE);
     return;
   }
 
+  if (isDraw) {
+    setBgmSrc(SE_DRAW);
+    return;
+  }
+
   setBgmSrc(humanWin ? BGM_WIN : BGM_LOSE);
-}, [game.winner, isDraw, humanWin]);
+}, [BOARD_CONTROLS_BGM, game.winner, isDraw, humanWin]);
 
 // ★ BGM制御：ループ、src差替え、再生
 useEffect(() => {
@@ -2436,7 +2593,7 @@ triggerFlash({
   source: "log",
   key: `log:abxActivate:${prevLen + idx}:${log}`,
   durationMs: 1500,
-  label: "抗菌薬：発動",
+  label: lang === "en" ? "Antibiotic: activated" : "抗菌薬：発動"
 });
   });
 
@@ -2670,6 +2827,7 @@ const [discardMessage, setDiscardMessage] = useState<string | null>(null);
   const winSeRef = useRef<HTMLAudioElement | null>(null);
   const loseSeRef = useRef<HTMLAudioElement | null>(null);
   const introSePendingRef = useRef(false);
+  const drawSeRef = useRef<HTMLAudioElement | null>(null);
 
   // ★ 共通：SE再生ヘルパー（存在しない関数は使わない）
   const playSE = (ref: React.RefObject<HTMLAudioElement | null>, label = "SE") => {
@@ -2771,13 +2929,12 @@ const [discardMessage, setDiscardMessage] = useState<string | null>(null);
     let owner: 0 | 1 | null = null;
 
     if (!p0Done && !p1Done) {
-      // ★ 初期画面だけ YOUR TURN を 1 回だけ出したい
-      if (lastInitOwnerRef.current === null) {
-        owner = 0; // 最初だけ
-      } else {
-        owner = null; // 2 回目以降は出さない
-      }
-    } else {
+  if (lastInitOwnerRef.current === null) {
+    owner = firstPlayerIsEnemy ? 1 : 0;
+  } else {
+    owner = null;
+  }
+} else {
       // 先攻の初期感染後の ENEMY TURN は HandModal 内で setTurnBanner("opp") 済み
       // ここでは何もしない
       owner = null;
@@ -2889,7 +3046,7 @@ if ((card as any)?.type === "antibiotic") {
     source: "fx",
     key: `fx:abxActivate:${(fx.flashCard as any).ts ?? JSON.stringify(fx.flashCard)}`,
     durationMs: 1500,
-    label: "抗菌薬：発動",
+    label: lang === "en" ? "Antibiotic: activated" : "抗菌薬：発動"
   });
   return;
 }
@@ -3023,7 +3180,9 @@ useEffect(() => {
   return () => clearTimeout(t);
 }, [fx?.discard?.ts]);
 
-  return (
+const [retireConfirmOpen, setRetireConfirmOpen] = useState(false);
+
+return (
   <div
     className="w-full h-full relative overflow-hidden"
     style={{
@@ -3053,7 +3212,7 @@ useEffect(() => {
       >
         <img
           src={stage.meAvatar}
-          alt={"イッチ"}
+          alt={meName}
           className={`w-[260px] md:w-[320px] h-auto object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.25)] ${
             hitSide === 0 ? "hit-shake-left" : ""
           }`}
@@ -3066,7 +3225,7 @@ useEffect(() => {
       >
         <img
           src={stage.oppAvatar}
-          alt={stage.oppName ?? "相手"} 
+          alt={oppName}
           className={`w-[260px] md:w-[300px] h-auto object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.25)] ${
             hitSide === 1 ? "hit-shake-right" : ""
           }`}
@@ -3086,7 +3245,7 @@ useEffect(() => {
 {introBanner && (
   <div className="absolute inset-0 z-[65] flex items-center justify-center pointer-events-none">
     <div className="bg-black/70 px-6 py-3 rounded-2xl text-white text-3xl md:text-4xl font-bold shadow-xl">
-      {`${oppName}が現れた！`}
+      {lang === "en" ? `${oppName} appeared!` : `${oppName}が現れた！`}
     </div>
   </div>
 )}
@@ -3132,13 +3291,18 @@ useEffect(() => {
           }
           size={flashSize}
           faceDown={!!flashCard.faceDown}
+          lang={lang} 
         />
 
         {(() => {
           // ✅ 伏せた瞬間は“誰が伏せても”名前を出さない
           if (flashCard.faceDown) return null;
 
-          const text = flashCard.label ?? flashCard.card?.name;
+          const text =
+  flashCard.label ??
+  (lang === "en"
+    ? (flashCard.card?.name_en ?? flashCard.card?.name)
+    : flashCard.card?.name);
           if (!text) return null;
 
           return <div className="text-white text-lg font-bold drop-shadow">{text}</div>;
@@ -3157,7 +3321,7 @@ useEffect(() => {
             }`}
           >
             <div className="animate-ping">
-              <CardThumb card={{}} size={80} faceDown />
+              <CardThumb card={{}} size={80} faceDown lang={lang} />
             </div>
           </div>
         </div>
@@ -3169,7 +3333,9 @@ useEffect(() => {
           {/* 重症化帯 */}
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-xl border bg-white/60 px-2 py-1 backdrop-blur">
-              <div className="text-[11px] opacity-70 mb-0.5">重症化（相手 → 自分）</div>
+              <div className="text-[11px] opacity-70 mb-0.5">
+  {lang === "en" ? "Severity (Opponent → You)" : "重症化（相手 → 自分）"}
+</div>
               <div className="flex flex-wrap gap-1">
                 {(uiOpp.severityZone ?? []).map((c: Card, i: number) => (
                   <button
@@ -3177,16 +3343,18 @@ useEffect(() => {
                     type="button"
                     onClick={() => openZoom(c)}
                     className="px-2 py-0.5 rounded-full border bg-rose-50 text-[10px] whitespace-nowrap hover:shadow"
-                    title={c.name}
+                    title={lang === "en" ? (c.name_en ?? c.name) : c.name}
                   >
-                    {c.name}
+                    {lang === "en" ? (c.name_en ?? c.name) : c.name}
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="rounded-xl border bg-white/60 px-2 py-1 backdrop-blur">
-              <div className="text-[11px] opacity-70 mb-0.5">重症化（自分 → 相手）</div>
+              <div className="text-[11px] opacity-70 mb-0.5">
+  {lang === "en" ? "Severity (You → Opponent)" : "重症化（自分 → 相手）"}
+</div>
               <div className="flex flex-wrap gap-1 justify-end">
                 {(uiYou.severityZone ?? []).map((c: Card, i: number) => (
                   <button
@@ -3194,9 +3362,9 @@ useEffect(() => {
                     type="button"
                     onClick={() => openZoom(c)}
                     className="px-2 py-0.5 rounded-full border bg-rose-50 text-[10px] whitespace-nowrap hover:shadow"
-                    title={c.name}
+                    title={lang === "en" ? (c.name_en ?? c.name) : c.name}
                   >
-                    {c.name}
+                    {lang === "en" ? (c.name_en ?? c.name) : c.name}
                   </button>
                 ))}
               </div>
@@ -3212,17 +3380,17 @@ useEffect(() => {
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="font-semibold truncate">
-  {"イッチ"}
+  {meName}
 </div>
                     <div className="text-sm">
-  残コスト: <b>{uiYou.cost}</b>
-  <span className="mx-2 opacity-60">/</span>
-  山札: <b>{uiYouDeckCount}</b>
+{lang === "en" ? "Cost" : "残コスト"}: <b>{uiYou.cost}</b>
+<span className="mx-2 opacity-60">/</span>
+{lang === "en" ? "Deck" : "山札"}: <b>{uiYouDeckCount}</b>
 </div>
                   </div>
                   <div className="flex-1">
   {/* 先攻が相手に与えたダメージ量＝相手の IS */}
-  <Gauge value={uiOpp.IS} max={15} label={`先攻 IS: ${uiOpp.IS}/15`} />
+  <Gauge value={uiOpp.IS} max={isLimit} label={`${lang === "en" ? "First" : "先攻"} IS: ${uiOpp.IS}/${isLimit}`} />
 </div>
                 </div>
 
@@ -3240,20 +3408,31 @@ useEffect(() => {
   }
   className="px-3 py-1.5 rounded text-xs bg-slate-700 text-white disabled:opacity-40"
 >
-  ターン終了
+  {lang === "en" ? "End Turn" : "ターン終了"}
 </button>
                   <button
-                    onClick={() => setFacedownOpen(true)}
-                    className="px-3 py-1.5 rounded border text-xs bg-indigo-50 border-indigo-200"
-                  >
-                    伏せ一覧 ({uiFacedown.length})
-                  </button>
+  onClick={() => setFacedownOpen(true)}
+  className="px-3 py-1.5 rounded border text-xs bg-indigo-50 border-indigo-200"
+>
+  {lang === "en"
+    ? `Face-down List (${uiFacedown.length})`
+    : `伏せ一覧 (${uiFacedown.length})`}
+</button>
+                  <button
+  onClick={() => setRetireConfirmOpen(true)}
+  disabled={!!game.winner}
+  className="px-3 py-1.5 rounded border text-xs bg-emerald-50 border-emerald-200 text-emerald-800 disabled:opacity-40"
+>
+  {lang === "en" ? "Retire" : "リタイア"}
+</button>
                 </div>
               </div>
 
               {/* 自分の感染状況（ISカラムのすぐ下） */}
               <div className="w-full max-w-[300px] rounded-xl border bg-white/15 p-3 backdrop-blur max-h-63 overflow-y-auto relative z-20">
-                <div className="font-semibold mb-2">感染中の臓器（相手 → 自分）</div>
+                <div className="font-semibold mb-2">
+  {lang === "en" ? "Infected Organs (Opponent → You)" : "感染中の臓器（相手 → 自分）"}
+</div>
                 <OrganTable
                   rows={infectedRowsForUI.me}
                   align="left"
@@ -3262,6 +3441,7 @@ useEffect(() => {
                   onClickCard={(card: Card) => openZoom(card)}
                   pendingAssist={pendingAssist}
                   applyAssistTarget={applyAssistTarget}
+                  lang={lang}
                 />
               </div>
             </div>
@@ -3273,28 +3453,24 @@ useEffect(() => {
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="font-semibold truncate">
-   {stage.oppName ?? "相手"}
+   {oppName}
 </div>
 <div className="text-sm">
-  伏せ: {(uiOpp?.facedown ?? []).length}
-  <span className="mx-1 opacity-60">/</span>
-  山札: {uiOppDeckCount}
+{lang === "en" ? "Face-down" : "伏せ"}: {(uiOpp?.facedown ?? []).length}
+<span className="mx-1 opacity-60">/</span>
+{lang === "en" ? "Deck" : "山札"}: {uiOppDeckCount}
 </div>
                   </div>
                   <div className="flex-1">
   {/* 後攻が先攻に与えたダメージ量＝自分の IS */}
-  <Gauge
-    value={uiYou.IS}
-    max={15}
-    label={`後攻 IS: ${uiYou.IS}/15`}
-  />
+ <Gauge value={uiYou.IS} max={isLimit} label={`${lang === "en" ? "Second" : "後攻"} IS: ${uiYou.IS}/${isLimit}`}/>
 </div>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1 opacity-70 justify-end">
                   {Array.from({ length: uiOppHandCount }).map((_, i) => (
                     <div key={i} className="shrink-0">
                       {/* 後攻の手札は少し小さめ */}
-                      <CardThumb card={{}} size={25} faceDown={true} />
+                      <CardThumb card={{}} size={25} faceDown={true}lang={lang}  />
                     </div>
                   ))}
                 </div>
@@ -3302,7 +3478,9 @@ useEffect(() => {
 
               {/* 相手感染状況：幅を自分と完全に揃える */}
               <div className="w-full max-w-[300px] rounded-xl border bg-white/15 p-3 backdrop-blur max-h-63 overflow-y-auto relative z-20">
-                <div className="font-semibold mb-2">感染中の臓器（自分 → 相手）</div>
+                <div className="font-semibold mb-2">
+  {lang === "en" ? "Infected Organs (You → Opponent)" : "感染中の臓器（自分 → 相手）"}
+</div>
                 <OrganTable
                   rows={infectedRowsForUI.opp}
                   align="right"
@@ -3311,6 +3489,7 @@ useEffect(() => {
                   onClickCard={(card: Card) => openZoom(card)}
                   pendingAssist={pendingAssist}
                   applyAssistTarget={applyAssistTarget}
+                  lang={lang}
                 />
               </div>
             </div>
@@ -3352,39 +3531,41 @@ useEffect(() => {
                         ? "bg-teal-50 border-teal-200"
                         : "bg-white"
                     } hover:shadow`}
-                    title={c.name}
+                    title={lang === "en" ? (c.name_en ?? c.name) : c.name}
                   >
-                    <CardThumb card={c} size={109} />
+                    <CardThumb card={c} size={109} lang={lang} />
                   </button>
                 ))}
               </div>
 
               {/* 右側：縦ボタン列（伏せ・感受性・臓器） */}
-              <div className="flex flex-col gap-1 items-stretch shrink-0">
-                <button
-                  onClick={() => setFacedownOpen(true)}
-                  className="px-3 py-1.5 rounded border bg-indigo-50 border-indigo-200 text-xs"
-                >
-                  伏せ一覧 ({uiFacedown.length})
-                </button>
-                <button
-                  onClick={() => setAbxListOpen(true)}
-                  className="px-3 py-1 rounded border bg-white text-xs"
-                >
-                  抗菌薬感受性一覧
-                </button>
-                <button
-                  onClick={() => setOrganListOpen(true)}
-                  className="px-3 py-1 rounded border bg-white text-xs"
-                >
-                  感染可能臓器一覧
-                </button>
+<div className="flex flex-col gap-1 items-stretch shrink-0">
+  <button
+    onClick={() => setFacedownOpen(true)}
+    className="px-3 py-1.5 rounded border bg-indigo-50 border-indigo-200 text-xs"
+  >
+    {lang === "en"
+      ? `Face-down List (${uiFacedown.length})`
+      : `伏せ一覧 (${uiFacedown.length})`}
+  </button>
+  <button
+    onClick={openAbxList}
+    className="px-3 py-1 rounded border bg-white text-xs"
+  >
+    {lang === "en" ? "Antibiotic Susceptibility List" : "抗菌薬感受性一覧"}
+  </button>
+  <button
+    onClick={openOrganList}
+    className="px-3 py-1 rounded border bg-white text-xs"
+  >
+    {lang === "en" ? "Infectable Organs List" : "感染可能臓器一覧"}
+  </button>
              {/* ★ チュートリアルボタン */}
                 <button
                   onClick={openTutorial}
                   className="px-3 py-1 rounded border bg-white text-xs"
                 >
-                  チュートリアル
+                  {lang === "en" ? "Tutorial" : "チュートリアル"}
                 </button>
 
                 {/* ✅ DEBUG: 相手手動ON/OFF */}
@@ -3421,25 +3602,25 @@ useEffect(() => {
 <div className="rounded-b-2xl border bg-white/95 backdrop-blur px-2 pb-2 pt-1 shadow relative h-13">
   {/* ログ本文 */}
   <div className="text-xl whitespace-pre-wrap pr-28">
-    {displayedLog || "-"}
+    {displayedLog ? localizeLog(displayedLog) : "-"}
   </div>
 
   {/* 右下ボタン群（ログ枠の中） */}
   <div className="absolute right-2 bottom-2 flex gap-2">
     <button
-      onClick={() => {
-        if (game.current !== controllerIdx) return;
-        endTurn();
-      }}
-      disabled={
-        game.phase !== "main" ||
-        !!game.winner ||
-        game.current !== controllerIdx
-      }
-      className="px-3 py-1.5 rounded bg-slate-700 text-white text-xs disabled:opacity-40"
-    >
-      ターン終了
-    </button>
+  onClick={() => {
+    if (game.current !== controllerIdx) return; // ✅ 相手ターンは無視
+    endTurn();
+  }}
+  disabled={
+    game.phase !== "main" ||
+    !!game.winner ||
+    game.current !== controllerIdx // ✅ ここが本命
+  }
+  className="px-3 py-1.5 rounded text-xs bg-slate-700 text-white disabled:opacity-40"
+>
+  {lang === "en" ? "End Turn" : "ターン終了"}
+</button>
 
     <button
       onClick={() => setLogOpen(true)}
@@ -3462,12 +3643,13 @@ useEffect(() => {
             (game.onTapAdvance ?? (() => {}))();
           }}
           className="absolute inset-0 z-20 bg-black/10"
-          aria-label="タップで進む"
+          aria-label={lang === "en" ? "Tap to continue" : "タップで進む"}
         />
       )}
 
       {/* モーダル群 */}
       <HandModal
+      lang={lang}
         open={handOpen}
         onClose={() => setHandOpen(false)}
         card={selectedCard}
@@ -3527,6 +3709,7 @@ useEffect(() => {
       />
 
       <FacedownModal
+      lang={lang}
         open={facedownOpen}
         facedown={uiFacedown}
         onSelectActivate={(i) => activateFacedownFromModal(i)}
@@ -3542,8 +3725,9 @@ useEffect(() => {
       />
 
       <LogModal
+      lang={lang}
         open={logOpen}
-        logs={game.log ?? []}
+        logs={(game.log ?? []).map(localizeLog)}
         onClose={() => setLogOpen(false)}
       />
 
@@ -3553,9 +3737,11 @@ useEffect(() => {
         canActivate={zoomInfo?.canActivate ?? false}
         onActivate={zoomInfo?.onActivate}
         onClose={() => setZoomInfo(null)}
+        lang={lang}
       />
 
       <AlcoholModal
+      lang={lang}
   open={alcoholOpen && !!pendingAssist && pendingAssist.id === "ASSIST_ALCOHOL"}
   hand={alcoholTargetPlayer?.hand ?? []}
   onSelect={(i) => {
@@ -3579,6 +3765,7 @@ useEffect(() => {
 
  {/* TB系ABXなどの自己手札1枚捨てモーダル */}
       <SelfDiscardModal
+      lang={lang}
   open={!!selfDiscardRequest}
   hand={selfDiscardHand}
   onSelect={(i) => {
@@ -3593,7 +3780,9 @@ useEffect(() => {
   maxW="max-w-6xl"
 >
   <div className="w-full">
-    <div className="font-semibold mb-2 text-sm">抗菌薬感受性一覧</div>
+    <div className="font-semibold mb-2 text-sm">
+  {lang === "en" ? "Antibiotic Susceptibility List" : "抗菌薬感受性一覧"}
+</div>
 
     {abxSheetErr && (
       <div className="text-sm text-red-600">
@@ -3605,10 +3794,10 @@ useEffect(() => {
     )}
 
     {!abxSheet && !abxSheetErr && (
-      <div className="text-sm opacity-70">読み込み中...</div>
+      <div className="text-sm opacity-70">{lang === "en" ? "Loading..." : "読み込み中..."}</div>
     )}
 
-    {abxSheet && <SheetGrid data={abxSheet} stickyHeaderRows={1} stickyLeftCols={1} />}
+    {abxSheet && <SheetGrid data={abxSheet} stickyHeaderRows={1} stickyLeftCols={1} lang={lang} />}
   </div>
 </ModalBase>
 
@@ -3619,7 +3808,9 @@ useEffect(() => {
   maxW="max-w-6xl"
 >
   <div className="w-full">
-    <div className="font-semibold mb-2 text-sm">感染可能臓器一覧</div>
+    <div className="font-semibold mb-2 text-sm">
+  {lang === "en" ? "Infectable Organs List" : "感染可能臓器一覧"}
+</div>
 
     {orgSheetErr && (
       <div className="text-sm text-red-600">
@@ -3631,10 +3822,10 @@ useEffect(() => {
     )}
 
     {!orgSheet && !orgSheetErr && (
-      <div className="text-sm opacity-70">読み込み中...</div>
+      <div className="text-sm opacity-70">{lang === "en" ? "Loading..." : "読み込み中..."}</div>
     )}
 
-    {orgSheet && <SheetGrid data={orgSheet} stickyHeaderRows={1} stickyLeftCols={1} />}
+    {orgSheet && <SheetGrid data={orgSheet} stickyHeaderRows={1} stickyLeftCols={1} lang={lang} />}
   </div>
 </ModalBase>
 
@@ -3649,12 +3840,12 @@ useEffect(() => {
       >
         <div className="w-full flex flex-col items-center justify-center">
           <div className="font-semibold mb-2 text-sm text-white drop-shadow">
-            チュートリアル（{tutorialIndex + 1} / {TUTORIAL_IMGS.length}）
+            {lang === "en" ? "Tutorial" : "チュートリアル"}（{tutorialIndex + 1} / {TUTORIAL_IMGS(lang).length}）
           </div>
           <div className="max-h-[80vh] max-w-full flex items-center justify-center">
             <img
-              src={TUTORIAL_IMGS[tutorialIndex]}
-              alt={`チュートリアル ${tutorialIndex + 1}`}
+              src={TUTORIAL_IMGS(lang)[tutorialIndex]}
+              alt={`{lang === "en" ? "Tutorial" : "チュートリアル"} ${tutorialIndex + 1}`}
               className="max-h-[80vh] max-w-full cursor-pointer"
               onClick={handleNextTutorial}
             />
@@ -3755,6 +3946,41 @@ useEffect(() => {
   </div>
 </ModalBase>
 
+{retireConfirmOpen && (
+  <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60">
+    <div className="bg-white rounded-2xl px-6 py-5 shadow-2xl text-center max-w-sm w-[90%]">
+      <div className="text-lg font-bold mb-3">
+  {lang === "en" ? "Are you sure you want to retire?" : "本当にリタイアしますか？"}
+</div>
+<div className="text-sm opacity-70 mb-5">
+  {lang === "en"
+    ? "If you retire, you lose immediately."
+    : "リタイアすると、その時点で敗北になります。"}
+</div>
+
+      <div className="flex justify-center gap-3">
+        <button
+          onClick={() => setRetireConfirmOpen(false)}
+          className="px-4 py-2 rounded border bg-white text-sm"
+        >
+          {lang === "en" ? "No" : "いいえ"}
+
+        </button>
+
+        <button
+          onClick={() => {
+  onRetire();
+  setRetireConfirmOpen(false);
+}}
+          className="px-4 py-2 rounded bg-rose-700 text-white text-sm"
+        >
+          {lang === "en" ? "Yes" : "はい"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
             {/* 勝利表示 */}
       {game.winner && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60">
@@ -3767,23 +3993,39 @@ useEffect(() => {
                   ? "/result_win.webp"
                   : "/result_lose.webp"
               }
-              alt="結果"
+              alt={lang === "en" ? "Result" : "結果"}
               className="mx-auto mb-3 max-w-xs w-full h-auto rounded-xl"
             />
             <div className="text-lg font-bold mb-1">
-              {isDraw
-                ? "引き分けです"
-                : humanWin
-                ? "あなたの勝ちです"
-                : "あなたの負けです"}
-            </div>
+  {isDraw
+  ? (lang === "en" ? "It's a draw." : "引き分けです")
+  : humanWin
+  ? (lang === "en" ? "You win." : "あなたの勝ちです")
+  : game.winner?.type === "RETIRE"
+  ? (lang === "en" ? "You retired." : "あなたはリタイアしました")
+  : (lang === "en" ? "You lose." : "あなたの負けです")}
+</div>
             <div className="text-xs opacity-70 leading-relaxed">
-              {game.winner.type === "IS15" && "※ IS15 到達で決着しました"}
-              {game.winner.type === "CURE" && "※ 感染ゼロ(治癒勝利)で決着しました"}
-              {game.winner.type === "DECKOUT_WIN" &&
-                "※ デッキアウト判定で決着しました"}
-              {game.winner.type === "DECKOUT_DRAW" &&
-                "※ デッキアウト判定の引き分けです"}
+              {game.winner.type === "IS15" &&
+  (lang === "en"
+    ? `* The game ended when IS reached ${isLimit}.`
+    : `※ IS${isLimit} 到達で決着しました`)}
+{game.winner.type === "CURE" &&
+  (lang === "en"
+    ? "* The game ended with zero infections (cure victory)."
+    : "※ 感染ゼロ(治癒勝利)で決着しました")}
+{game.winner.type === "DECKOUT_WIN" &&
+  (lang === "en"
+    ? "* The game ended by deck-out."
+    : "※ デッキアウト判定で決着しました")}
+{game.winner.type === "DECKOUT_DRAW" &&
+  (lang === "en"
+    ? "* The game ended in a deck-out draw."
+    : "※ デッキアウト判定の引き分けです")}
+{game.winner.type === "RETIRE" &&
+  (lang === "en"
+    ? "* You lost by retiring."
+    : "※ リタイアにより敗北しました")}
               <br />
             </div>
           </div>
@@ -3793,8 +4035,10 @@ useEffect(() => {
             {/* 抗菌薬発動SE（画面には見えない） */}
       <audio ref={abxAudioRef} src={ABX_SE_PATH} preload="auto" />
       <audio ref={introSeRef} src={SE_INTRO} preload="auto" />
+
 <audio ref={winSeRef} src={SE_WIN_SE} preload="auto" />
 <audio ref={loseSeRef} src={SE_LOSE_SE} preload="auto" />
+<audio ref={drawSeRef} src={SE_DRAW} preload="auto" />
 
       {/* ★ 追加：その他SE（画面には見えない） */}
       <audio ref={selectSeRef} src={SE_SELECT} preload="auto" />

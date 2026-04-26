@@ -3,6 +3,11 @@ import type * as React from "react";
 
 import { cardImagePathByType, MISSING_REL, withBase, toUrl } from "./assets";
 
+import type { Organ } from "../types/game";
+import { getOrganLabel } from "../types/game";
+
+type Lang = "ja" | "en";
+
 /** =========================
  * UI 全体倍率（ここだけ触る）
  * ========================= */
@@ -29,9 +34,11 @@ const ORG_ICON_SRC: Record<string, string> = {
 function MiniCard({
   card,
   onClick,
+  lang,
 }: {
   card: any;
   onClick?: React.MouseEventHandler<HTMLButtonElement>;
+  lang: "ja" | "en";
 }) {
   const type = card?.type as "infection" | "antibiotic" | "state" | "assist";
   const bg =
@@ -43,12 +50,13 @@ function MiniCard({
       ? "bg-amber-50 border-amber-200"
       : "bg-teal-50 border-teal-200";
 
-  const src = cardImagePathByType(card);
+  const src = cardImagePathByType(card, lang);
+  const label = lang === "en" ? (card?.name_en ?? card?.name) : card?.name;
 
   return (
     <button
       onClick={onClick}
-      title={card?.name}
+      title={label}
       className={bg}
       style={{
         width: 112 * Z,
@@ -63,7 +71,7 @@ function MiniCard({
     >
       <img
         src={src}
-        alt={card?.name}
+        alt={label}
         style={{
           width: 96 * Z,
           height: 144 * Z,
@@ -83,7 +91,7 @@ function MiniCard({
           lineHeight: 1.2,
         }}
       >
-        {card?.name}
+        {label}
       </div>
     </button>
   );
@@ -130,10 +138,12 @@ function InfectionRow({
   organ,
   infections,
   organSeverities,
+  lang,
 }: {
   organ: string;
   infections: { name: string; count: number }[];
   organSeverities: string[];
+  lang: Lang;
 }) {
   return (
     <div
@@ -148,7 +158,7 @@ function InfectionRow({
     >
       <img
         src={ORG_ICON_SRC[organ]}
-        alt={organ}
+        alt={getOrganLabel(organ as Organ, lang)}
         style={{
           width: 32 * Z,
           height: 32 * Z,
@@ -157,7 +167,9 @@ function InfectionRow({
       />
       <div>
         {infections.length === 0 ? (
-          <span style={{ opacity: 0.5 }}>感染なし</span>
+          <span style={{ opacity: 0.5 }}>
+  {lang === "en" ? "No infection" : "感染なし"}
+</span>
         ) : (
           infections.map((x, i) => (
             <span
@@ -203,9 +215,11 @@ function SeverityBadge({ name }: { name: string }) {
 function FacedownPill({
   count,
   onClick,
+  lang,
 }: {
   count: number;
   onClick?: React.MouseEventHandler<HTMLButtonElement>;
+  lang: Lang;
 }) {
   return (
     <button
@@ -218,7 +232,7 @@ function FacedownPill({
         fontSize: 11 * Z,
       }}
     >
-      伏せ {count} 枚
+      {lang === "en" ? `Face-down ${count}` : `伏せ ${count} 枚`}
     </button>
   );
 }
@@ -227,9 +241,11 @@ function FacedownPill({
 function FacedownRow({
   cards,
   onPick,
+  lang,
 }: {
   cards: any[];
   onPick?: (i: number) => void;
+  lang: Lang;
 }) {
   return (
     <div
@@ -260,7 +276,7 @@ function FacedownRow({
     >
       {cards.map((c, i) => (
         <div key={i} style={{ flex: "0 0 auto" }}>
-          <MiniCard card={c} onClick={() => onPick?.(i)} />
+          <MiniCard card={c} onClick={() => onPick?.(i)} lang={lang}/>
         </div>
       ))}
     </div>
@@ -275,6 +291,7 @@ export default function GameBattleUI({
   onTapLogAdvance,
   onSelectHand,
   onOpenFacedownPanel,
+  lang,
 }: {
   game: any;
   youIndex: 0 | 1;
@@ -282,6 +299,7 @@ export default function GameBattleUI({
   onTapLogAdvance?: React.MouseEventHandler<HTMLDivElement>;
   onSelectHand?: (i: number) => void;
   onOpenFacedownPanel?: React.MouseEventHandler<HTMLButtonElement>;
+  lang: Lang;
 }) {
   const you = game.players[youIndex];
   const opp = game.players[(1 - youIndex) as 0 | 1];
@@ -340,7 +358,7 @@ export default function GameBattleUI({
             <div style={{ fontWeight: 700, fontSize: 14 * Z }}>{p.name}</div>
             <div style={{ marginTop: 6 * Z }}>
               <Bar label="IS" value={p.IS ?? 0} />
-              <Bar label="コスト" value={p.cost ?? 0} max={6} />
+              <Bar label={lang === "en" ? "Cost" : "コスト"} value={p.cost ?? 0} max={6} />
             </div>
           </div>
         ))}
@@ -353,8 +371,9 @@ export default function GameBattleUI({
             <InfectionRow
               key={o}
               organ={o}
-              infections={groupByName(opp.field[o]?.infections ?? [])}
+              infections={groupByName(opp.field[o]?.infections ?? [], lang)}
               organSeverities={(opp.field[o]?.states ?? []).map((s: any) => s.name)}
+              lang={lang}
             />
           ))}
         </div>
@@ -363,8 +382,9 @@ export default function GameBattleUI({
             <InfectionRow
               key={o}
               organ={o}
-              infections={groupByName(you.field[o]?.infections ?? [])}
+              infections={groupByName(opp.field[o]?.infections ?? [], lang)}
               organSeverities={(you.field[o]?.states ?? []).map((s: any) => s.name)}
+              lang={lang}
             />
           ))}
         </div>
@@ -382,10 +402,11 @@ export default function GameBattleUI({
               fontSize: 13 * Z,
             }}
           >
-            <span>伏せカード</span>
+            <span>{lang === "en" ? "Face-down Cards" : "伏せカード"}</span>
             <FacedownPill
               count={(you.facedown ?? []).length}
               onClick={onOpenFacedownPanel}
+              lang={lang}
             />
           </div>
 
@@ -395,6 +416,7 @@ export default function GameBattleUI({
               // 必要ならここで選択処理
               // onSelectFacedown?.(i)
             }}
+            lang={lang}
           />
         </div>
       )}
@@ -403,7 +425,7 @@ export default function GameBattleUI({
       <div style={{ marginTop: 12 * Z }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 * Z }}>
           {(you.hand ?? []).map((c: any, i: number) => (
-            <MiniCard key={i} card={c} onClick={() => onSelectHand?.(i)} />
+            <MiniCard key={i} card={c} onClick={() => onSelectHand?.(i)} lang={lang}/>
           ))}
         </div>
       </div>
@@ -411,10 +433,13 @@ export default function GameBattleUI({
   );
 }
 
-function groupByName(cards: any[]): { name: string; count: number }[] {
+function groupByName(cards: any[], lang: Lang): { name: string; count: number }[] {
   const m = new Map<string, number>();
   for (const c of cards) {
-    const k = c?.name ?? "？";
+    const k =
+  lang === "en"
+    ? (c?.name_en ?? c?.name ?? "Unknown")
+    : (c?.name ?? "？");
     m.set(k, (m.get(k) ?? 0) + 1);
   }
   return Array.from(m.entries()).map(([name, count]) => ({ name, count }));

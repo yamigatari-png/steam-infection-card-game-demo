@@ -14,6 +14,9 @@ const WEEK2: StoryGraph = {
         "『Fighting infectious diseases is a never-ending struggle between humanity and microbes.』\n" +
         "　　感染症は人類と微生物の終わりなき闘争である\n" +
         "　　　　　　　　　　　　　　　　　　パウル・エールリッヒ",
+      textEn:
+        "\"Fighting infectious diseases is a never-ending struggle between humanity and microbes.\"\n" +
+        "　　　　　　　　　　　　　　　　　　Paul Ehrlich",
       ui: { bg: "BLACK" },
       effects: [
         { type: "STOP_BGM" },
@@ -38,6 +41,7 @@ const WEEK2: StoryGraph = {
       convo: "hospital",
       speaker: "ナレーション",
       text: "―とある総合病院―",
+      textEn: "- A General Hospital Somewhere -",
       ui: { bg: "HOSP_EXT" },
       effects: [
         { type: "PLAY_BGM", key: "BGM01" },
@@ -62,6 +66,9 @@ const WEEK2: StoryGraph = {
       text:
         "やばいなー。学会の抄録、明日までだったの忘れてた……\n" +
         "病棟の仕事も終わってないし……",
+      textEn:
+    "Oh no… I totally forgot my abstract is due tomorrow!\n" +
+    "And I still haven’t finished my ward duties…",
       ui: { bg: "NURSE" },
       effects: [{ type: "FADE_IN", ms: 1000 }],
     },
@@ -73,6 +80,7 @@ const WEEK2: StoryGraph = {
       convo: "nurse",
       speaker: "先輩",
       text: "「{playerName}先生」",
+      textEn: "\"Dr. {playerName}.\"",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
       effects: [{ type: "PLAY_SE", key: "SE24_RUSTLE" }], 
     },
@@ -84,6 +92,7 @@ const WEEK2: StoryGraph = {
       convo: "nurse",
       speaker: "ナレーション",
       text: "あ、お疲れ様です。",
+      textEn: "Hi.",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
     },
     "w2_nurse_003:GOTO": { id: "w2_nurse_003:GOTO", kind: "GOTO", goto: "w2_nurse_004" },
@@ -94,6 +103,7 @@ const WEEK2: StoryGraph = {
       convo: "nurse",
       speaker: "先輩",
       text: "「入院入ったんでしょ。もう指示って入れた？」",
+      textEn: "\"You admitted a patient, right?\nHave you put in the orders yet?\"",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1, rightWidthPct: 50},
     },
     "w2_nurse_004:GOTO": { id: "w2_nurse_004:GOTO", kind: "GOTO", goto: "w2_nurse_005" },
@@ -104,6 +114,7 @@ const WEEK2: StoryGraph = {
       convo: "nurse",
       speaker: "ナレーション",
       text: "えーと、すいません、まだです。",
+      textEn: "Um… sorry, not yet.",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
     },
     "w2_nurse_005:GOTO": { id: "w2_nurse_005:GOTO", kind: "GOTO", goto: "w2_nurse_011" },
@@ -115,6 +126,8 @@ const WEEK2: StoryGraph = {
       speaker: "先輩",
       text:
         "「中心静脈カテーテルも入れるんだっけ。\n今日カンファだし、プレゼンの準備もやらなきゃね」",
+      textEn:
+        "\"You're putting in a central line too, right? We've got case conference today,\nso you need to prepare your presentation as well.\"",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
     },
     "w2_nurse_011:GOTO": { id: "w2_nurse_011:GOTO", kind: "GOTO", goto: "w2_nurse_012" },
@@ -125,6 +138,7 @@ const WEEK2: StoryGraph = {
       convo: "nurse",
       speaker: "ナレーション",
       text: "すみません……これからです。",
+      textEn: "Sorry... I'm about to start now.",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
     },
     "w2_nurse_012:GOTO": { id: "w2_nurse_012:GOTO", kind: "GOTO", goto: "w2_nurse_013" },
@@ -136,6 +150,8 @@ const WEEK2: StoryGraph = {
       speaker: "先輩",
       text:
         "「おっけ。じゃあ私が入院指示やるから、処置やってきて。\nその後、カンファの準備一緒にやろ」",
+      textEn:
+        "\"Alright. I'll put in the admission orders, so go do the procedure.\nAfter that, let's prepare for the case conference together.\"",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
     },
     "w2_nurse_013:GOTO": { id: "w2_nurse_013:GOTO", kind: "GOTO", goto: "w2_nurse_014" },
@@ -146,6 +162,7 @@ const WEEK2: StoryGraph = {
       convo: "nurse",
       speaker: "ナレーション",
       text: "すみません……",
+      textEn: "I'm sorry...",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
     },
     "w2_nurse_014:GOTO": { id: "w2_nurse_014:GOTO", kind: "GOTO", goto: "w2_nurse_015" },
@@ -156,6 +173,7 @@ const WEEK2: StoryGraph = {
       convo: "nurse",
       speaker: "先輩",
       text: "「ほらほら、暗い顔しない！\n協力してやっちゃおう」",
+      textEn: "\"Hey, hey, don't look so down!\nLet's just work together and get it done.\"",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
     },
     "w2_nurse_015:GOTO": { id: "w2_nurse_015:GOTO", kind: "GOTO", goto: "w2_nurse_018" },
@@ -166,6 +184,7 @@ const WEEK2: StoryGraph = {
       convo: "nurse",
       speaker: "ナレーション",
       text: "……はい。",
+      textEn: "...Yes.",
       ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
     },
     "w2_nurse_018:GOTO": { id: "w2_nurse_018:GOTO", kind: "GOTO", goto: "w2_nurse_fadeout_001" },
@@ -184,6 +203,7 @@ const WEEK2: StoryGraph = {
       convo: "hospital",
       speaker: "ナレーション",
       text: "やっとカンファ終わった。カルテ庫で学会の準備しなきゃ。",
+      textEn: "Finally, the case conference is over.\nI need to prepare for my presentation in the chart room.",
       ui: { bg: "CORRIDOR" },
       effects: [
         { type: "FADE_IN", ms: 800 },
@@ -199,6 +219,8 @@ const WEEK2: StoryGraph = {
       speaker: "ナレーション",
       text:
      "あーもう全然仕事うまくいかないな。また先輩に迷惑かけちゃったし。\nこのままやってて、一人前のドクターになれるのかなぁ……",
+      textEn:
+     "Ugh, nothing is going well at all. I've ended up causing trouble for my senior again.\nAt this rate, will I ever become a fully-fledged doctor...?",
       ui: { bg: "CORRIDOR" },
     },
     "w2_corridor_003:GOTO": { id: "w2_corridor_003:GOTO", kind: "GOTO", goto: "w2_corridor_004" },
@@ -209,6 +231,7 @@ const WEEK2: StoryGraph = {
       convo: "hospital",
       speaker: "ナレーション",
       text: "もういっそ、別の世界に行けたらなぁ……なんてね。",
+      textEn: "Honestly… I almost wish I could just go to another world...\nHaha, just kidding.",
       ui: { bg: "CORRIDOR" },
     },
     "w2_corridor_004:GOTO": { id: "w2_corridor_004:GOTO", kind: "GOTO", goto: "w2_corridor_005" },
@@ -227,6 +250,7 @@ const WEEK2: StoryGraph = {
       convo: "hospital",
       speaker: "ナレーション",
       text: "あれ？ カルテ庫ってどこだっけ？",
+      textEn: "Huh? Where was the chart room again?",
       ui: { bg: "CORRIDOR" },
     },
     "w2_corridor_006:GOTO": { id: "w2_corridor_006:GOTO", kind: "GOTO", goto: "w2_corridor_007" },
@@ -237,6 +261,7 @@ const WEEK2: StoryGraph = {
       convo: "hospital",
       speaker: "ナレーション",
       text: "（ニャー…）",
+      textEn: "(Meow...)",
       ui: {
         bg: "CORRIDOR",
         left: "てべ猫",
@@ -255,6 +280,7 @@ const WEEK2: StoryGraph = {
       convo: "hospital",
       speaker: "ナレーション",
       text: "ネコ？どっから入ってきたんだ？",
+      textEn: "A cat? How did it get in here?",
       ui: {
         bg: "CORRIDOR",
         left: "てべ猫",
@@ -272,6 +298,7 @@ const WEEK2: StoryGraph = {
       convo: "hospital",
       speaker: "ナレーション",
       text: "（あれ？ 前にも同じようなことがあったような……）",
+      textEn: "(Huh? I feel like something like this happened before...)",
       ui: {
         bg: "CORRIDOR",
         left: "てべ猫",
@@ -305,6 +332,7 @@ w2_corridor_00865: {
       convo: "hospital",
       speaker: "ナレーション",
       text: "(なんだ、今の……？)",
+      textEn: "(What was that just now...?)",
       ui: {
         bg: "CORRIDOR",
         left: "てべ猫",
@@ -326,6 +354,7 @@ w2_corridor_00865: {
       convo: "hospital",
       speaker: "ナレーション",
       text: "（ニャー…）",
+      textEn: "(Meow...)",
       ui: { bg: "CORRIDOR" },
       effects: [{ type: "PLAY_SE", key: "SE36_MEOW" }],
     },
@@ -337,6 +366,7 @@ w2_corridor_00865: {
       convo: "hospital",
       speaker: "ナレーション",
       text: "あ、ちょっと待って！",
+      textEn: "Hey, wait!",
       ui: { bg: "CORRIDOR" },
       effects: [{ type: "PLAY_SE", key: "SE01_FOOTSTEP" }],
     },
@@ -349,6 +379,7 @@ w2_corridor_00865: {
       convo: "ritual",
       speaker: "ナレーション",
       text: "おーい、ネコ。どこ行った？",
+      textEn: "Hey, cat. Where did you go?",
       ui: { bg: "RITUAL" },
       effects: [
         { type: "PLAY_BGM", key: "BGM02" },
@@ -364,6 +395,7 @@ w2_corridor_00865: {
       convo: "ritual",
       speaker: "ナレーション",
       text: "あれ、なんだ、ここ？\nうちの病院にこんな部屋あったか……？",
+      textEn: "Huh, what is this place?\nDid our hospital even have a room like this...?",
       ui: { bg: "RITUAL" },
     },
     "w2_ritual_002:GOTO": { id: "w2_ritual_002:GOTO", kind: "GOTO", goto: "w2_ritual_004" },
@@ -374,6 +406,7 @@ w2_corridor_00865: {
       convo: "ritual",
       speaker: "ナレーション",
       text: "（ニャー…）",
+      textEn: "(Meow...)",
       ui: {
         bg: "RITUAL",
         left: "てべ猫",
@@ -392,6 +425,8 @@ w2_corridor_00865: {
       convo: "ritual",
       speaker: "ナレーション",
       text: "いたいた。院内に入ってきたらダメだぞ。",
+      textEn:
+    "There you are.\nYou’re not supposed to come inside the hospital.",
       ui: {
         bg: "RITUAL",
         left: "てべ猫",
@@ -422,6 +457,7 @@ w2_corridor_00865: {
       speaker: "ナレーション",
       ui: { bg: "RITUAL", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0 },
       text: "え？ なんだ！？ うわっ！！ 吸い込まれる！",
+      textEn: "Huh? What is this!? Whoa!! I'm getting sucked in!",
     },
     "w2_ritual_006:GOTO": { id: "w2_ritual_006:GOTO", kind: "GOTO", goto: "w2_ritual_glitch_001" },
 
@@ -496,6 +532,8 @@ w2_corridor_00865: {
       convo: "throne",
       speaker: "王",
       text: "「おお！ やったぞ、てべ猫！ 成功だ！」",
+      textEn:
+    "\"Yes! We did it, TBcat! It’s a success!\"",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -507,6 +545,7 @@ w2_corridor_00865: {
       convo: "throne",
       speaker: "ナレーション",
       text: "え……！？",
+      textEn: "Huh…!?",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -518,6 +557,8 @@ w2_corridor_00865: {
       convo: "throne",
       speaker: "ナレーション",
       text: "何？ どこだ、ここ？",
+      textEn:
+    "What…? Where am I?",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -529,6 +570,8 @@ w2_corridor_00865: {
       convo: "throne",
       speaker: "てべ猫喜び2",
       text: "「よかったよかった。ここまでは上手くいってるね」",
+      textEn:
+    "\"Good, good. Everything’s going smoothly so far.\"",
       ui: { bg: "THRONE", left: "てべ猫喜び2",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -540,6 +583,8 @@ w2_corridor_00865: {
       convo: "throne",
       speaker: "ナレーション",
       text: "ネコがしゃべってる！？",
+      textEn:
+    "The cat… is talking!?",
       ui: { bg: "THRONE", left: "てべ猫喜び2",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -551,6 +596,8 @@ w2_corridor_00865: {
       convo: "throne",
       speaker: "てべ猫",
       text: "「ボクはてべ猫だよ。そして、ここはレギュレア王国」",
+      textEn:
+    "\"I’m TBcat. And this is the Kingdom of Regulea.\"",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -562,6 +609,8 @@ w2_corridor_00865: {
       convo: "throne",
       speaker: "てべ猫",
       text: "「君は、魔王を倒す勇者として召喚されたんだ」",
+      textEn:
+    "\"You’ve been summoned as a hero to defeat the Demon Lord.\"",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -573,6 +622,7 @@ w2_corridor_00865: {
       convo: "throne",
       speaker: "ナレーション",
       text: "召喚？ 別世界ってこと？",
+      textEn: "Summoned? You mean… this is another world?",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -584,6 +634,8 @@ w2_corridor_00865: {
       convo: "throne",
       speaker: "てべ猫",
       text: "「そうだよ、勇者イッチ。異世界転生ってやつだね」",
+      textEn:
+    "\"That’s right, Hero OP. A classic isekai reincarnation.\"",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -597,6 +649,8 @@ w2_corridor_00865: {
       text:
         "「私はこの国、レギュレア王国の王である。\n" +
         "勇者よ、我が召喚の儀に応えてくれたこと深く感謝する」",
+      textEn:
+    "\"I am the king of this land, the Kingdom of Regulea.\nBrave hero, I sincerely thank you for answering our summoning.\"",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -608,6 +662,7 @@ w2_corridor_00865: {
       convo: "throne",
       speaker: "ナレーション",
       text: "別に応えてないけど……",
+      textEn: "It's not like I agreed to anything, though…",
       ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -620,7 +675,9 @@ w2_corridor_00865: {
       speaker: "王1",
       text:
         "「今この国は魔王の侵略により滅びの道をたどっている。近年、急激に\nモンスターが増えており、我々だけの力では防ぎきれんとこまで来てしまった」",
-      ui: { bg: "THRONE", right: "王1", centerRight: 1, rightScale:1.8, rightY:0, rightWidthPct:30},
+      textEn:
+    "\"This kingdom now stands on the brink of ruin under the Demon Lord’s invasion. In recent years, monsters have multiplied rapidly, and we have reached the point where we can no longer hold them back on our own.\"",
+    ui: { bg: "THRONE", right: "王1", centerRight: 1, rightScale:1.8, rightY:0, rightWidthPct:30},
     },
     "w2_throne_016:GOTO": { id: "w2_throne_016:GOTO", kind: "GOTO", goto: "w2_throne_017" },
 
@@ -632,7 +689,9 @@ w2_corridor_00865: {
       text:
         "「これ以上モンスターの侵略を許せば、世界の均衡が壊れてしまう。\n" +
         "おそらく魔王を倒す旅は長く険しい道になるだろう」",
-      ui: { bg: "THRONE", right: "王1", centerRight: 1, rightScale:1.8, rightY:0, rightWidthPct:30},
+      textEn:
+    "\"If we allow the monsters to advance any further, the balance of the world itself will collapse. The journey to defeat the Demon Lord will surely be a long and perilous one.\"",
+     ui: { bg: "THRONE", right: "王1", centerRight: 1, rightScale:1.8, rightY:0, rightWidthPct:30},
     },
     "w2_throne_017:GOTO": { id: "w2_throne_017:GOTO", kind: "GOTO", goto: "w2_throne_018" },
 
@@ -643,6 +702,7 @@ w2_corridor_00865: {
       speaker: "王1",
       text:
         "「よろしく頼むぞ、イッチ」",
+      textEn: "\"I am counting on you, OP.\"",
       ui: { bg: "THRONE", right: "王1", centerRight: 1, rightScale:1.8, rightY:0, rightWidthPct:30},
     },
     "w2_throne_018:GOTO": { id: "w2_throne_018:GOTO", kind: "GOTO", goto: "w2_throne_021_choice" },
@@ -659,9 +719,10 @@ w2_throne_019: {
       kind: "CHOICE",
       convo: "throne",
       prompt: "王に言われた通りに魔王討伐に旅立ちますか？",
+      promptEn: "Will you follow the king’s command and set out to defeat the Demon Lord",
       options: [
-        { label: "はい", goto: "w1_after_b1_0060", gotoStoryId: "WEEK1"  }, 
-        { label: "いいえ", goto: "w2_throne_022" }, 
+        { label: "はい", labelEn: "Yes", goto: "w1_after_b1_0060", gotoStoryId: "WEEK1"  }, 
+        { label: "いいえ", labelEn: "No", goto: "w2_throne_022" }, 
       ],
       ui: { bg: "THRONE" },
 },
@@ -673,6 +734,7 @@ w2_throne_022: {
   convo: "throne",
   speaker: "てべ猫驚き",
   text: "「え？ イッチ？」",
+  textEn: "\"Huh? OP?\"",
   ui: { bg: "THRONE", left: "てべ猫驚き",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
   effects: [{ type: "PLAY_BGM", key: "BGM02" },],
@@ -686,6 +748,8 @@ w2_throne_023: {
   speaker: "王",
   text:
     "「なに？ 聞き間違いか。まさか勇者が行きたくないと言う訳が……」",
+  textEn:
+    "\"What? Did I mishear you? Surely a hero wouldn't refuse...\"",
   ui: { bg: "THRONE", left: "てべ猫驚き",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -698,6 +762,8 @@ w2_throne_0235: {
   speaker: "王",
   text:
     "「もう一度聞くぞ。勇者として魔王討伐へ旅立つな？」",
+  textEn:
+    "\"I'll ask you again. You will set out to defeat the Demon Lord...\nas a hero, correct?\"",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -709,6 +775,7 @@ w2_throne_024: {
   convo: "throne",
   speaker: "ナレーション",
   text: "いや、モンスターとか普通に無理！",
+  textEn: "No way—there's no way I can fight monsters!",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -720,6 +787,7 @@ w2_throne_025: {
   convo: "throne",
   speaker: "てべ猫慌て",
   text: "「え？ え？ これ、どうなってんの！？」",
+  textEn: "\"Wait, what? What's going on here!?\"",
   ui: { bg: "THRONE", left: "てべ猫慌て",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -732,6 +800,8 @@ w2_throne_026: {
   speaker: "王",
   text:
     "「貴様……！ もしや、勇者の偽物だな！？」",
+  textEn:
+    "\"You...! You're a fake hero, aren't you!?\"",
   ui: { bg: "THRONE", left: "てべ猫慌て",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -744,6 +814,8 @@ w2_throne_0265: {
   speaker: "王",
   text:
     "「おい、てべ猫。もう一度儀式だ！」",
+  textEn:
+    "\"Hey, TBcat. Do the ritual again!\"",
   ui: { bg: "THRONE", left: "てべ猫慌て",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -756,6 +828,8 @@ w2_throne_027: {
   speaker: "てべ猫",
   text:
     "「勇者がいるのに、次の儀式なんてできないよ？\n勇者が二人もいたら世界がバグっちゃうって！」",
+  textEn:
+    "\"We can't perform another ritual when there's already a hero here!\nIf there are two heroes, the world will bug out!\"",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -767,6 +841,7 @@ w2_throne_028: {
   convo: "throne",
   speaker: "王",
   text: "「なに？ ……ふむ……」",
+  textEn: "\"What? ...Hmm...\"",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -778,6 +853,7 @@ w2_throne_0285: {
   convo: "throne",
   speaker: "王",
   text: "「では、偽物の勇者を倒せば良いのだな？」",
+  textEn: "\"Then we just defeat the fake hero, correct?\"",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -789,6 +865,7 @@ w2_throne_029: {
   convo: "throne",
   speaker: "ナレーション",
   text: "ちょっと、そんな一方的に！",
+  textEn: "Hey, you can't just decide that!",
   ui: { bg: "THRONE", left: "てべ猫",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -800,6 +877,7 @@ w2_throne_030: {
   convo: "throne",
   speaker: "てべ猫慌て",
   text: "「ちょ、ちょっと待ってよ。こんなこと初めてで分からないよ！」",
+  textEn: "\"W-wait a second! I've never dealt with something like this before—\nI don't know what to do!\"",
   ui: { bg: "THRONE", left: "てべ猫慌て",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -811,6 +889,7 @@ w2_throne_031: {
   convo: "throne",
   speaker: "王",
   text: "「仕方あるまい。この世界には勇者が必要なのだ！」",
+  textEn: "\"There’s no other choice. This world needs a hero!\"",
   ui: { bg: "THRONE", left: "てべ猫慌て",centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, 
             right: "王", centerRight:0.2, rightScale:1, rightY:-10, rightWidthPct:40 },
     },
@@ -854,6 +933,7 @@ w2_defeat_001: {
   convo: "defeat_w2_b1",
   speaker: "ナレーション",
   text: "あなたは意識が遠のいた……",
+  textEn: "Your consciousness fades away…",
   ui: { bg: "BLACK" },
 },
 "w2_defeat_001:GOTO": { id: "w2_defeat_001:GOTO", kind: "GOTO", goto: "w2_end_title_001" },
@@ -874,6 +954,7 @@ w2_after_b1_002: {
   convo: "throne_after_b1",
   speaker: "てべ猫驚き",
   text: "「ええーーー！ イッチ！？ 王様！？」",
+  textEn: "\"Whaaaat!? OP!? Your Majesty!?\"",
   ui: {
     bg: "THRONE",
     left: "てべ猫驚き",
@@ -899,6 +980,7 @@ w2_after_b1_003: {
   convo: "throne_after_b1",
   speaker: "ナレーション",
   text: "いや、急に襲ってくるから！",
+  textEn: "Hey, he attacked me out of nowhere!",
   ui: {
     bg: "THRONE",
     left: "てべ猫驚き",
@@ -921,6 +1003,7 @@ w2_after_b1_004: {
   convo: "throne_after_b1",
   speaker: "兵士A",
   text: "「なんだ、何の音だ！？」",
+  textEn: "\"What was that noise!?\"",
   ui: {
     bg: "THRONE",
     left: "てべ猫",
@@ -946,6 +1029,7 @@ w2_after_b1_005: {
   convo: "throne_after_b1",
   speaker: "兵士A",
   text: "「王！？ どうなさいました、王！！\nい、息をしていない……」",
+  textEn: "\"Your Majesty!? What happened?!\nH-he's not breathing...\"",
   ui: {
     bg: "THRONE",
     left: "てべ猫",
@@ -968,6 +1052,7 @@ w2_after_b1_0053: {
   convo: "throne_after_b1",
   speaker: "兵士A",
   text: "「……なんてことだ！ 貴様ー！」",
+  textEn: "\"...No... What have you done, you bastard!\"",
   ui: {
     bg: "THRONE",
     left: "てべ猫",
@@ -990,6 +1075,7 @@ w2_after_b1_006: {
   convo: "throne_after_b1",
   speaker: "ナレーション",
   text: "やっば！",
+  textEn: "Oh crap!",
   ui: {
     bg: "THRONE",
     left: "てべ猫",
@@ -1012,6 +1098,7 @@ w2_after_b1_007: {
   convo: "throne_after_b1",
   speaker: "てべ猫慌て",
   text: "「逃げて、イッチ！」",
+  textEn: "\"Run, OP!\"",
   ui: {
     bg: "THRONE",
     left: "てべ猫慌て",
@@ -1034,6 +1121,7 @@ w2_after_b1_008: {
   convo: "throne_after_b1",
   speaker: "ナレーション",
   text: "えっ！？",
+  textEn: "What!?",
   ui: {
     bg: "THRONE",
     left: "てべ猫慌て",
@@ -1056,6 +1144,7 @@ w2_after_b1_009: {
   convo: "throne_after_b1",
   speaker: "てべ猫慌て",
   text: "「早く！！」",
+  textEn: "\"Hurry!!\"",
   ui: {
     bg: "THRONE",
     left: "てべ猫慌て",
@@ -1089,6 +1178,7 @@ w2_town_002: {
   convo: "town",
   speaker: "てべ猫慌て",
   text: "「ヤバいよ！ 追ってくる！」",
+  textEn: "\"We're in trouble! They're coming after us!\"",
   ui: {
     bg: "TOWN",
     left: "てべ猫慌て",
@@ -1106,6 +1196,7 @@ w2_town_0022: {
   convo: "town",
   speaker: "兵士B",
   text: "「逃がさんぞ、偽勇者！」",
+  textEn: "\"You won't escape, fake hero!\"",
   ui: {
     bg: "TOWN",
     left: "てべ猫",
@@ -1129,6 +1220,7 @@ w2_town_003: {
   convo: "town",
   speaker: "てべ猫",
   text: "「イッチ、危ない！」",
+  textEn: "\"OP, watch out!\"",
   ui: {
     bg: "TOWN",
     left: "てべ猫",
@@ -1186,6 +1278,7 @@ w2_after_b2_002: {
   convo: "after_b2",
   speaker: "てべ猫泣き2",
   text: "「もう、なんでこうなっちゃうんだよー！」",
+  textEn: "\"Why does this keep happening!?\"",
   ui: {
     bg: "TOWN",
     left: "てべ猫泣き2",
@@ -1203,6 +1296,7 @@ w2_after_b2_003: {
   convo: "after_b2",
   speaker: "ナレーション",
   text: "俺も分かんないって！\n魔王の討伐に行かないって言っただけじゃん！",
+  textEn: "How should I know!?\nAll I said was I wouldn't go defeat the Demon Lord!",
   ui: {
     bg: "TOWN",
     left: "てべ猫泣き2",
@@ -1220,6 +1314,7 @@ w2_after_b2_004: {
   convo: "after_b2",
   speaker: "てべ猫怒り",
   text: "「それがダメなんだよ、イッチ！」",
+  textEn: "\"That's exactly the problem, OP!\"",
   ui: {
     bg: "TOWN",
     left: "てべ猫怒り",
@@ -1237,6 +1332,7 @@ w2_after_b2_005: {
   convo: "after_b2",
   speaker: "ナレーション",
   text: "とりあえず脱出するぞ！",
+  textEn: "Let's just get out of here!",
   ui: {
     bg: "TOWN",
     left: "てべ猫怒り",
@@ -1279,6 +1375,7 @@ w2_outside_002: {
   convo: "outside",
   speaker: "てべ猫慌て",
   text: "「イッチ、城の外まで追いかけてきてる！」",
+  textEn: "\"OP, they're chasing us all the way outside the castle!\"",
   ui: {
     bg: "CASTLE_OUT",
     left: "てべ猫慌て",
@@ -1297,6 +1394,7 @@ w2_outside_003: {
   convo: "outside",
   speaker: "兵士C",
   text: "「逃がさん！」",
+  textEn: "\"You won't escape!\"",
   ui: {
     bg: "CASTLE_OUT",
     left: "てべ猫慌て",
@@ -1355,6 +1453,7 @@ w2_bridge_before_001: {
   convo: "bridge",
   speaker: "てべ猫慌て",
   text: "「あの橋を渡って森に逃げ込もう！」",
+  textEn: "\"Let's cross that bridge and run into the forest!\"",
   ui: {
     bg: "BRIDGE_FIXED", 
     left: "てべ猫慌て",
@@ -1373,6 +1472,7 @@ w2_bridge_before_002: {
   convo: "bridge",
   speaker: "ナレーション",
   text: "まだ来てるな……なんとか足止めできればいいんだけど……",
+  textEn: "They're still coming... If only we could hold them off somehow...",
   ui: {
     bg: "BRIDGE_FIXED",
     left: "てべ猫",
@@ -1391,6 +1491,7 @@ w2_bridge_before_003: {
   convo: "bridge",
   speaker: "てべ猫驚き",
   text: "「え、イッチ？」",
+  textEn: "\"Huh, OP?\"",
   ui: {
     bg: "BRIDGE_FIXED",
     left: "てべ猫驚き",
@@ -1450,6 +1551,7 @@ w2_bridge_after_002: {
   convo: "bridge_after",
   speaker: "てべ猫驚き",
   text: "「橋、壊しちゃったーーー！」",
+  textEn: "\"The bridge—We broke the bridge!!!\"",
   ui: {
     bg: "BRIDGE_BROKEN", 
     left: "てべ猫驚き",
@@ -1467,6 +1569,7 @@ w2_bridge_after_003: {
   convo: "bridge_after",
   speaker: "ナレーション",
   text: "これで追ってこれないだろ。",
+  textEn: "That should stop them from following us.",
   ui: {
     bg: "BRIDGE_BROKEN",
     left: "てべ猫驚き",
@@ -1484,6 +1587,7 @@ w2_bridge_after_004: {
   convo: "bridge_after",
   speaker: "てべ猫嫌味",
   text: "「そうだけど……」",
+  textEn: "\"Yeah, but...\"",
   ui: {
     bg: "BRIDGE_BROKEN",
     left: "てべ猫嫌味",
@@ -1523,6 +1627,7 @@ w2_forest_002: {
   convo: "forest",
   speaker: "ナレーション",
   text: "はぁ……はぁ……",
+  textEn: "Huff... huff...",
   ui: {
     bg: "FOREST_CAVE", 
     left: "てべ猫",
@@ -1540,6 +1645,7 @@ w2_forest_0025: {
   convo: "forest",
   speaker: "ナレーション",
   text: "ここまで来れば大丈夫だろ。",
+  textEn: "We should be safe now.",
   ui: {
     bg: "FOREST_CAVE", 
     left: "てべ猫",
@@ -1557,6 +1663,7 @@ w2_forest_003: {
   convo: "forest",
   speaker: "てべ猫怒り",
   text: "「もうめちゃくちゃだよ……\nイッチに魔王を倒させるシナリオが、どうしてくれんのさ！」",
+  textEn: "\"This is a complete mess...\nHow are we supposed to make you defeat the Demon Lord now!?\"",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫怒り",
@@ -1574,6 +1681,7 @@ w2_forest_004: {
   convo: "forest",
   speaker: "ナレーション",
   text: "倒させるって、お前……\n人を使ってなにさせるつもりだよ……",
+  textEn: "Make me do it? What are you talking about...\nWhat are you trying to make me do...?",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫怒り",
@@ -1591,6 +1699,7 @@ w2_forest_0045: {
   convo: "forest",
   speaker: "ナレーション",
   text: "あれ？ ちょっと待って。ここって……",
+  textEn: "Huh? Wait a second. This place...",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫",
@@ -1608,6 +1717,7 @@ w2_forest_005: {
   convo: "forest",
   speaker: "てべ猫",
   text: "「どうしたの、イッチ？」",
+  textEn: "\"What's wrong, OP?\"",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫",
@@ -1625,6 +1735,7 @@ w2_forest_006: {
   convo: "forest",
   speaker: "ナレーション",
   text: "盗賊のアジトだったって聞いた気がするんだけど……",
+  textEn: "I feel like I heard this used to be a bandit hideout...",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫",
@@ -1642,6 +1753,7 @@ w2_forest_007: {
   convo: "forest",
   speaker: "てべ猫",
   text: "「そうだよ。よく知ってるね。\nこんなとこにいたら盗賊に襲われちゃうよ」",
+  textEn: "\"Yeah. You know your stuff.\nIf we stay, they'll come for us.\"",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫",
@@ -1664,10 +1776,10 @@ w2_forest_bandit_enter_fx: {
     leftY: -250,
     leftWidthPct: 40,
     right: "盗賊",
-    centerRight: 0,
+    centerRight: 0.2,
     rightScale: 1.0,
     rightY: -5,
-    rightWidthPct: 45,
+    rightWidthPct: 40,
   },
   effects: [
     { type: "PLAY_SE", key: "SE21_THUD" }, 
@@ -1682,6 +1794,7 @@ w2_forest_008: {
   convo: "forest",
   speaker: "盗賊",
   text: "「おい、お前ら！ 何者だ！？」",
+  textEn: "\"Hey! You—who the hell are you!?\"",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫",
@@ -1704,6 +1817,7 @@ w2_forest_009: {
   convo: "forest",
   speaker: "てべ猫驚き",
   text: "「出たーーー！」",
+  textEn: "\"He's here!!!\"",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫驚き",
@@ -1766,6 +1880,7 @@ w2_after_b5_002: {
   convo: "after_b5",
   speaker: "ナレーション",
   text: "なぁ、盗賊ってモンスターに襲われたんじゃなかったっけ？",
+  textEn: "Wait, weren't the bandits attacked by monsters?",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫",
@@ -1783,6 +1898,7 @@ w2_after_b5_003: {
   convo: "after_b5",
   speaker: "てべ猫",
   text: "「え、そうなの？ 初耳だけど」",
+  textEn: "\"Huh, really? That's the first I've heard of it.\"",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫",
@@ -1800,6 +1916,7 @@ w2_after_b5_004: {
   convo: "after_b5",
   speaker: "ナレーション",
   text: "…………",
+  textEn: "...",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫",
@@ -1817,6 +1934,7 @@ w2_after_b5_005: {
   convo: "after_b5",
   speaker: "てべ猫",
   text: "「イッチ、これからどうするの？」",
+  textEn: "\"OP, what are you going to do now?\"",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫",
@@ -1834,6 +1952,7 @@ w2_after_b5_006: {
   convo: "after_b5",
   speaker: "ナレーション",
   text: "んーどうするかな。とりあえず魔王城に行ってみるか。",
+  textEn: "Hmm... guess I'll head to the Demon Lord's castle.",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫",
@@ -1851,6 +1970,7 @@ w2_after_b5_007: {
   convo: "after_b5",
   speaker: "てべ猫呆れ",
   text: "「結局、行くんじゃん」",
+  textEn: "\"So you're going after all.\"",
   ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫呆れ",
@@ -1868,6 +1988,7 @@ w2_after_b5_008: {
   convo: "after_b5",
   speaker: "ナレーション",
   text: "別に魔王を倒しに行くわけじゃないよ。\nとりあえず会ってみるさ。",
+  textEn: "I'm not going to defeat the Demon Lord.\nI just wanna meet him.",
  ui: {
     bg: "FOREST_CAVE",
     left: "てべ猫呆れ",
@@ -1898,6 +2019,7 @@ w2_wasteland_001: {
   convo: "wasteland",
   speaker: "てべ猫遠い目",
   text: "「やっぱ砂漠地帯は暑いなー」",
+  textEn: "\"Man, it's hot out here.\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫遠い目",
@@ -1915,6 +2037,7 @@ w2_wasteland_002: {
   convo: "wasteland",
   speaker: "ナレーション",
   text: "なんかこんな感じの景色、みたことある気がするなぁ……",
+  textEn: "I feel like I've seen scenery like this somewhere before...",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫遠い目",
@@ -1932,6 +2055,7 @@ w2_wasteland_003: {
   convo: "wasteland",
   speaker: "てべ猫遠い目",
   text: "「デジャブだね」",
+  textEn: "\"Déjà vu...\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫遠い目",
@@ -1949,6 +2073,7 @@ w2_wasteland_004: {
   convo: "wasteland",
   speaker: "ナレーション",
   text: "あれ？ あそこ、誰かいるぞ。",
+  textEn: "Huh? There's someone over there.",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫遠い目",
@@ -1971,6 +2096,7 @@ w2_wasteland_0045: {
   convo: "wasteland",
   speaker: "ナレーション",
   text: "すごいな、モンスター３匹捕まえてる。",
+  textEn: "Whoa... he has got three monsters.",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -1993,6 +2119,7 @@ w2_wasteland_005: {
   convo: "wasteland",
   speaker: "てべ猫",
   text: "「あれ？ もしかして……勇者じゃない？」",
+  textEn: "\"Wait... could that be a hero?\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2015,6 +2142,7 @@ w2_wasteland_006: {
   convo: "wasteland",
   speaker: "ナレーション",
   text: "え、勇者？ 俺以外の？",
+  textEn: "Wait, a hero? Someone other than me?",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2037,6 +2165,7 @@ w2_wasteland_007: {
   convo: "wasteland",
   speaker: "てべ猫",
   text: "「そう、１つ前の。行方不明になって、\n心配してたんだ」",
+  textEn: "\"Yeah, the previous one. They went missing, and I was worried about them.\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2059,6 +2188,7 @@ w2_wasteland_0075: {
   convo: "wasteland",
   speaker: "ナレーション",
   text: "マジか……生きてたんだ！",
+  textEn: "No way... they were alive!",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2081,6 +2211,7 @@ w2_wasteland_008: {
   convo: "wasteland",
   speaker: "てべ猫喜び",
   text: "「おーい、勇者！ こんなとこで何やってるの？」",
+  textEn: "\"Hey, hero! What are you doing out here?\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫喜び",
@@ -2103,6 +2234,7 @@ w2_wasteland_009: {
   convo: "wasteland",
   speaker: "勇者",
   text: "「て、てべ猫……！？」",
+  textEn: "\"T-TBcat...!?\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫喜び",
@@ -2125,6 +2257,7 @@ w2_wasteland_010: {
   convo: "wasteland",
   speaker: "ナレーション",
   text: "あの、それ、モンスターですよね？\n3匹も捕獲したんですか！",
+  textEn: "Um, those are monsters, right?\nYou captured three of them!?",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2148,6 +2281,7 @@ w2_wasteland_011: {
   convo: "wasteland",
   speaker: "勇者",
   text: "「くそっ！ お前ら、逃げろ！」",
+  textEn: "\"Damn it! Run!\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2202,6 +2336,7 @@ w2_wasteland_013: {
   convo: "wasteland",
   speaker: "てべ猫嫌味",
   text: "「ねぇ、勇者。どうしてモンスターを逃がしちゃうの？」",
+  textEn: "\"Hey, hero. Why did you let the monsters go?\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫嫌味",
@@ -2224,6 +2359,7 @@ w2_wasteland_014: {
   convo: "wasteland",
   speaker: "勇者",
   text: "「もう俺に……関わるな……」",
+  textEn: "\"Don't... get involved with me anymore...\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫嫌味",
@@ -2246,6 +2382,7 @@ w2_wasteland_0143: {
   convo: "wasteland",
   speaker: "ナレーション",
   text: "え？",
+  textEn: "Huh?",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2268,6 +2405,7 @@ w2_wasteland_0145: {
   convo: "wasteland",
   speaker: "勇者",
   text: "「もう、俺達に関わるんじゃねーーー！！」",
+  textEn: "\"Stay the hell away from us!!!\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2327,6 +2465,7 @@ w2_after_b6_002: {
   convo: "after_b6",
   speaker: "勇者",
   text: "「てべ猫、貴様………ぐっ…………」",
+  textEn: "\"TBcat... you... damn it...\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2390,6 +2529,7 @@ w2_after_b6_003: {
   convo: "after_b6",
   speaker: "てべ猫",
   text: "「急に襲ってくるから驚いちゃったね」",
+  textEn: "\"That was sudden... came out of nowhere.\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2407,6 +2547,7 @@ w2_after_b6_004: {
   convo: "after_b6",
   speaker: "ナレーション",
   text: "なんで前の勇者が攻撃してくんだよ？",
+  textEn: "Why is that guy attacking us?",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2424,6 +2565,7 @@ w2_after_b6_005: {
   convo: "after_b6",
   speaker: "てべ猫",
   text: "「ボクにも分かんないよ……もう何が何やら……」",
+  textEn: "\"I have no idea... nothing makes sense anymore...\"",
   ui: {
     bg: "WASTELAND",
     left: "てべ猫",
@@ -2453,6 +2595,7 @@ w2_desert_001: {
   convo: "desert",
   speaker: "てべ猫",
   text: "「この砂漠を超えたら港町だよ」",
+  textEn: "\"Cross this desert and we hit a port town.\"",
   ui: {
     bg: "DESERT",
     left: "てべ猫",
@@ -2471,6 +2614,7 @@ w2_desert_002: {
   convo: "desert",
   speaker: "ナレーション",
   text: "やっとだな。",
+  textEn: "Finally.",
   ui: {
     bg: "DESERT",
     left: "てべ猫",
@@ -2511,6 +2655,7 @@ w2_desert_003: {
   convo: "desert",
   speaker: "賞金稼ぎA",
   text: "「待ちな」",
+  textEn: "\"Hold it.\"",
   ui: {
     bg: "DESERT",
     left: "てべ猫",
@@ -2534,6 +2679,7 @@ w2_desert_0035: {
   convo: "desert",
   speaker: "賞金稼ぎA",
   text: "「お前だろ、勇者イッチってのは？」",
+  textEn: "\"You're OP... the hero, right?\"",
   ui: {
     bg: "DESERT",
     left: "てべ猫",
@@ -2556,6 +2702,7 @@ w2_desert_004: {
   convo: "desert",
   speaker: "ナレーション",
   text: "えっと、どちら様です？",
+  textEn: "Um... who are you?",
   ui: {
     bg: "DESERT",
     left: "てべ猫",
@@ -2578,6 +2725,7 @@ w2_desert_005: {
   convo: "desert",
   speaker: "賞金稼ぎA",
   text: "「お前の首に賞金かかってるんだわ。\n恨みはないが、大人しく捕まれや」",
+  textEn: "\"There's a bounty on your head.\nNo hard feelings, but come quietly.\"",
   ui: {
     bg: "DESERT",
     left: "てべ猫",
@@ -2600,6 +2748,7 @@ w2_desert_006: {
   convo: "desert",
   speaker: "ナレーション",
   text: "賞金！？ 何で俺に？",
+  textEn: "A bounty!? Why me?",
   ui: {
     bg: "DESERT",
     left: "てべ猫",
@@ -2622,6 +2771,7 @@ w2_desert_007: {
   convo: "desert",
   speaker: "てべ猫残念",
   text: "「王様を倒しちゃったから」",
+  textEn: "\"Because you killed the King.\"",
   ui: {
     bg: "DESERT",
     left: "てべ猫残念",
@@ -2644,6 +2794,7 @@ w2_desert_009: {
   convo: "desert",
   speaker: "ナレーション",
   text: "待ってください！ 俺は無実です！",
+  textEn: "Wait! I'm innocent!",
   ui: {
     bg: "DESERT",
     left: "てべ猫残念",
@@ -2666,6 +2817,7 @@ w2_desert_010: {
   convo: "desert",
   speaker: "賞金稼ぎA",
   text: "「へっへっへっ。そりゃ、俺には関係ねぇ話だ。\n覚悟しな！」",
+  textEn: "\"Heh... not my problem.\nGet ready.\"",
   ui: {
     bg: "DESERT",
     left: "てべ猫残念",
@@ -2725,6 +2877,7 @@ w2_after_b7_002: {
   convo: "after_b7",
   speaker: "賞金稼ぎA",
   text: "「くそぅ……腐っても勇者か……」",
+  textEn: "\"Damn it... guess a hero's still a hero...\"",
   ui: {
     bg: "DESERT",
     left: "てべ猫",
@@ -2747,6 +2900,7 @@ w2_after_b7_003: {
   convo: "after_b7",
   speaker: "ナレーション",
   text: "腐ってなんかないけどな。",
+  textEn: "I'm not washed up, you know",
   ui: {
     bg: "DESERT",
     left: "てべ猫",
@@ -2769,6 +2923,7 @@ w2_after_b7_004: {
   convo: "after_b7",
   speaker: "賞金稼ぎA",
   text: "「バカが……どこまで行ってもお前は賞金首だ……\n覚悟するんだな。刺客は俺達だけじゃない……」",
+  textEn: "\"Fool... no matter where you run, that bounty's still on your head...\nWe ain't the only ones coming for you...\"",
   ui: {
     bg: "DESERT",
     left: "てべ猫",
@@ -2803,6 +2958,7 @@ w2_port_001: {
   convo: "port",
   speaker: "ナレーション",
   text: "港町に着いたな。ここから船で魔王領へ行けるんだったっけ？",
+  textEn: "We're at the port town.\nWe can get to the Demon Lord's domain by ship from here, right?",
   ui: {
     bg: "PORT_DOCK",
     left: "てべ猫",
@@ -2821,6 +2977,7 @@ w2_port_002: {
   convo: "port",
   speaker: "てべ猫",
   text: "「そうだけど……イッチ、お金あるの？」",
+  textEn: "\"That's right, but... OP, do you have money?\"",
   ui: {
     bg: "PORT_DOCK",
     left: "てべ猫",
@@ -2838,6 +2995,7 @@ w2_port_003: {
   convo: "port",
   speaker: "ナレーション",
   text: "え？ お金？ ……お金かかるの！？",
+  textEn: "Huh? Money? ...It costs money!?",
   ui: {
     bg: "PORT_DOCK",
     left: "てべ猫",
@@ -2855,6 +3013,7 @@ w2_port_004: {
   convo: "port",
   speaker: "てべ猫",
   text: "「当たり前じゃん。タダで船乗せろって非常識でしょ」",
+  textEn: "\"Of course it does. Asking to ride a ship for free is just rude.\"",
   ui: {
     bg: "PORT_DOCK",
     left: "てべ猫",
@@ -2880,6 +3039,7 @@ w2_port_005: {
   convo: "port",
   speaker: "ナレーション",
   text: "…………？",
+  textEn: "...?",
   ui: {
     bg: "PORT_DOCK",
     left: "てべ猫",
@@ -2898,6 +3058,7 @@ w2_port_006: {
   convo: "port",
   speaker: "てべ猫",
   text: "「なに？ またデジャブってる？」",
+  textEn: "\"What? Having déjà vu again?\"",
   ui: {
     bg: "PORT_DOCK",
     left: "てべ猫",
@@ -2915,6 +3076,7 @@ w2_money_palm_001: {
   convo: "money",
   speaker: "ナレーション",
   text: "",
+  textEn: "",
   ui: { bg: "MONEY_IN_PALM2" },
   effects: [{ type: "PLAY_SE", key: "SE25_COINS" }], 
 },
@@ -2926,6 +3088,7 @@ w2_port_dock_001: {
   convo: "dock",
   speaker: "てべ猫",
   text: "「お金持ってるじゃん。どうしたのそれ？」",
+  textEn: "\"You do have money. Where did that come from?\"",
   ui: {
     bg: "PORT_DOCK",
     left: "てべ猫",
@@ -2943,6 +3106,7 @@ w2_port_dock_002: {
   convo: "dock",
   speaker: "ナレーション",
   text: "ポケットに入ってた……\nなんか、以前もらった気がする……",
+  textEn: "It was in my pocket...\nFeels like I got it from someone before...",
   ui: {
     bg: "PORT_DOCK",
     left: "てべ猫",
@@ -2960,6 +3124,7 @@ w2_port_dock_003: {
   convo: "dock",
   speaker: "てべ猫",
   text: "「前っていつよ？ こっちの世界に来てから、そんな暇なかったじゃん」",
+  textEn: "\"Before when? We've had no time for that since we got here.\"",
   ui: {
     bg: "PORT_DOCK",
     left: "てべ猫",
@@ -2977,6 +3142,7 @@ w2_port_dock_004: {
   convo: "dock",
   speaker: "水夫右",
   text: "「魔王領への船はこっちだぜ」",
+  textEn: "\"The ship to the Demon Lord's domain is this way.\"",
   ui: {
     bg: "PORT_DOCK",
     left: "てべ猫",
@@ -3002,6 +3168,7 @@ w2_port_dock_005: {
   convo: "dock",
   speaker: "てべ猫",
   text: "「え、船乗れちゃうんだ！」",
+  textEn: "\"Wait, we can actually board the ship!\"",
   ui: {
     bg: "PORT_DOCK",
     left: "てべ猫",
@@ -3035,6 +3202,7 @@ w2_sea_001: {
   convo: "sea",
   speaker: "てべ猫",
   text: "「ねぇ、イッチ。そろそろ教えてよ」",
+  textEn: "\"Hey, OP. Tell me already.\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3053,6 +3221,7 @@ w2_sea_002: {
   convo: "sea",
   speaker: "ナレーション",
   text: "何を？",
+  textEn: "Tell you what?",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3070,6 +3239,7 @@ w2_sea_003: {
   convo: "sea",
   speaker: "てべ猫",
   text: "「魔王討伐は拒否したのに、なんで魔王城に行くのさ？」",
+  textEn: "\"You said no to defeating the Demon Lord—so why go to his castle?\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3087,6 +3257,7 @@ w2_sea_004: {
   convo: "sea",
   speaker: "ナレーション",
   text: "本当に話を聞きに行くだけだよ。\n魔王が悪いって一方的に言われても、実際のとこわかんないじゃん。",
+  textEn: "I'm just going to hear his side.\nWe don't actually know the truth.",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3105,6 +3276,8 @@ w2_sea_005: {
   speaker: "てべ猫呆れ2",
   text:
     "「魔王はね、すごい悪いヤツなんだよ！\n100年前に突然現れて、大量のモンスターを解き放った」",
+  textEn:
+    "\"The Demon Lord is a really evil being.\nHe showed up a hundred years ago and unleashed a ton of monsters.\"",
   ui: {
     bg: "SEA",
     left: "てべ猫呆れ2",
@@ -3123,6 +3296,8 @@ w2_sea_0055: {
   speaker: "てべ猫呆れ2",
   text:
     "「モンスターはヒトを襲ってマナを穢して行くんだ。\n穢されたマナでは……」",
+  textEn:
+    "\"Monsters attack people and corrupt their mana.\nWith corrupted mana...\"",
   ui: {
     bg: "SEA",
     left: "てべ猫呆れ2",
@@ -3140,6 +3315,7 @@ w2_sea_006: {
   convo: "sea",
   speaker: "ナレーション",
   text: "だからさ、それって一方的な話じゃん。\n魔王側から見たら違うかもしれない。",
+  textEn: "That's exactly my point. That's only one side of the story.\nIt might look different from the Demon Lord's side.",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3157,6 +3333,7 @@ w2_sea_007: {
   convo: "sea",
   speaker: "てべ猫怒り",
   text: "「なに言ってんの、イッチ！ 魔王だよ？\n世界を侵略しようと企んでるんだよ！」",
+  textEn: "\"What are you talking about, OP? It's the Demon Lord!\nHe's plotting to invade the world!\"",
   ui: {
     bg: "SEA",
     left: "てべ猫怒り",
@@ -3174,6 +3351,7 @@ w2_sea_008: {
   convo: "sea",
   speaker: "水夫右",
   text: "「海賊船だーー！」",
+  textEn: "\"Pirate ship!!\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3197,6 +3375,7 @@ w2_sea_009: {
   convo: "sea",
   speaker: "てべ猫驚き",
   text: "「海賊！？」",
+  textEn: "\"Pirates!?\"",
   ui: {
     bg: "SEA",
     left: "てべ猫驚き",
@@ -3242,6 +3421,7 @@ w2_sea_010: {
   convo: "sea",
   speaker: "海賊",
   text: "「よーし、お前ら全員大人しくしろ！\n逆らったヤツは分かってるな？」",
+  textEn: "\"Alright, everyone—stay quiet!\nYou know what happens if you resist.\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3264,6 +3444,7 @@ w2_sea_011: {
   convo: "sea",
   speaker: "てべ猫",
   text: "「イッチ！ 出番だよ！」",
+  textEn: "\"OP! You're up!\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3286,6 +3467,7 @@ w2_sea_012: {
   convo: "sea",
   speaker: "ナレーション",
   text: "え、ちょっ……！",
+  textEn: "Wait, hold on...!",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3309,6 +3491,8 @@ w2_sea_013: {
   speaker: "てべ猫喜び",
   text:
     "「やいやいやい、海賊！ 残念、こっちには勇者イッチがいるぞ！\n逃げるなら今のうちだよ！」",
+  textEn:
+    "\"Hey, hey, hey, pirates! Too bad for you—we've got Hero OP on our side!\nIf you're going to run, now's your chance!\"",
   ui: {
     bg: "SEA",
     left: "てべ猫喜び",
@@ -3331,6 +3515,7 @@ w2_sea_014: {
   convo: "sea",
   speaker: "海賊",
   text: "「勇者だって！？ フン、例の王殺しか！\nちょうどいい。ついでに懸賞金もいただいちまおう！」",
+  textEn: "\"A hero!? Hmph, the infamous king-slayer!\nPerfect. I'll take the bounty while I'm at it!\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3353,6 +3538,7 @@ w2_sea_015: {
   convo: "sea",
   speaker: "てべ猫遠い目",
   text: "「あれぇ？」",
+  textEn: "\"Huh?\"",
   ui: {
     bg: "SEA",
     left: "てべ猫遠い目",
@@ -3375,6 +3561,7 @@ w2_sea_016: {
   convo: "sea",
   speaker: "ナレーション",
   text: "余計なことすんなー！",
+  textEn: "Stop making things worse!",
   ui: {
     bg: "SEA",
     left: "てべ猫遠い目",
@@ -3434,6 +3621,7 @@ w2_after_b8_002: {
   convo: "after_b8",
   speaker: "海賊手下",
   text: "「お、お、お頭がやられたーー！ 逃げろーー！」",
+  textEn: "\"T-the boss is down! Run!\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3492,6 +3680,7 @@ w2_after_b8_003: {
   convo: "after_b8",
   speaker: "水夫右",
   text: "「あ、ありがとうございました……」",
+  textEn: "\"T-thank you very much...\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3514,6 +3703,7 @@ w2_after_b8_004: {
   convo: "after_b8",
   speaker: "てべ猫",
   text: "「いいよ。大したことじゃないさ」",
+  textEn: "\"No problem. It was nothing.\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3536,6 +3726,7 @@ w2_after_b8_005: {
   convo: "after_b8",
   speaker: "ナレーション",
   text: "だから何でお前が……",
+  textEn: "Why are *you* saying that...?",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3558,6 +3749,7 @@ w2_after_b8_006: {
   convo: "after_b8",
   speaker: "水夫右",
   text: "「あの、俺、仕事がありますんで……」",
+  textEn: "\"Uh... I've got work to do...\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3598,6 +3790,7 @@ w2_after_b8_007: {
   convo: "after_b8",
   speaker: "てべ猫",
   text: "「なんか、よそよそしかったね」",
+  textEn: "\"He seemed kind of distant.\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3615,6 +3808,7 @@ w2_after_b8_008: {
   convo: "after_b8",
   speaker: "ナレーション",
   text: "やっぱ王様のこと、悪評だよな。",
+  textEn: "Yeah... killing the King really messed up my reputation.",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3632,6 +3826,7 @@ w2_after_b8_009: {
   convo: "after_b8",
   speaker: "てべ猫",
   text: "「気にすることないよ、イッチ」",
+  textEn: "\"Don't worry about it, OP.\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3649,6 +3844,7 @@ w2_after_b8_0095: {
   convo: "after_b8",
   speaker: "ナレーション",
   text: "いや、気にするだろ。",
+  textEn: "No, of course I worry about it.",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3666,6 +3862,7 @@ w2_after_b8_010: {
   convo: "after_b8",
   speaker: "てべ猫",
   text: "「あ、もう魔王領に着くみたいだよ」",
+  textEn: "\"Oh, looks like we're almost at the Demon Lord's domain.\"",
   ui: {
     bg: "SEA",
     left: "てべ猫",
@@ -3711,6 +3908,7 @@ w2_maou_area_001: {
   convo: "maou_area",
   speaker: "ナレーション",
   text: "船を降りたらすぐ魔王領なんだ。\nなんか、雰囲気あるなぁ……",
+  textEn: "So this is the Demon Lord's domain...\nFeels different...",
   ui: {
     bg: "MAOU_LAND",
     left: "てべ猫",
@@ -3729,6 +3927,7 @@ w2_maou_area_002: {
   convo: "maou_area",
   speaker: "てべ猫",
   text: "「魔王の居城は、もう目と鼻の先だよ」",
+  textEn: "\"The Demon Lord's castle is just a stone's throw away now.\"",
   ui: {
     bg: "MAOU_LAND",
     left: "てべ猫",
@@ -3746,6 +3945,7 @@ w2_maou_area_003: {
   convo: "maou_area",
   speaker: "ナレーション",
   text: "ん？ なんかあっちの方に人いないか？",
+  textEn: "Hm? Isn't there someone over there?",
   ui: {
     bg: "MAOU_LAND",
     left: "てべ猫",
@@ -3763,6 +3963,7 @@ w2_maou_area_004: {
   convo: "maou_area",
   speaker: "てべ猫",
   text: "「きっと冒険者パーティーだよ。行ってみよう」",
+  textEn: "\"Looks like an adventuring party. Let's check it out.\"",
   ui: {
     bg: "MAOU_LAND",
     left: "てべ猫",
@@ -3802,6 +4003,7 @@ w2_castle_front_001: {
   convo: "castle_front",
   speaker: "冒険者C",
   text: "「よう。こんなところで他の冒険者に会うとは珍しいな」",
+  textEn: "\"Hey. Not often you run into other adventurers out here.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -3825,6 +4027,7 @@ w2_castle_front_002: {
   convo: "castle_front",
   speaker: "てべ猫",
   text: "「ボクはてべ猫だよ。こっちは勇者イッチ」",
+  textEn: "\"I'm TBcat. This is Hero OP.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -3847,6 +4050,7 @@ w2_castle_front_003: {
   convo: "castle_front",
   speaker: "冒険者D",
   text: "「勇者だって？」",
+  textEn: "\"A hero?\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -3869,6 +4073,7 @@ w2_castle_front_004: {
   convo: "castle_front",
   speaker: "ナレーション",
   text: "はい、一応。\n皆さんも魔王を討伐にきたんですか？",
+  textEn: "Yeah, I guess.\nYou here to take down the Demon Lord too?",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -3891,6 +4096,7 @@ w2_castle_front_005: {
   convo: "castle_front",
   speaker: "冒険者C",
   text: "「まぁな」",
+  textEn: "\"Pretty much.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -3913,6 +4119,7 @@ w2_castle_front_006: {
   convo: "castle_front",
   speaker: "冒険者D",
   text: "「勇者召喚したって噂、マジだったんだね。\nやばいじゃん。手柄、全部持ってかれちゃうよ」",
+  textEn: "\"So the whole 'summoned hero' thing was real.\nGreat... he's gonna take all the credit.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -3935,6 +4142,7 @@ w2_castle_front_0065: {
   convo: "castle_front",
   speaker: "？？？",
   text: "\n「ふざけるな！！」",
+  textEn: "\n\"The hell are you talking about!!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -3957,6 +4165,7 @@ w2_castle_front_007: {
   convo: "castle_front",
   speaker: "冒険者B",
   text: "「だからいつも言ってるだろ！ お前のせいで死ぬとこだったんだ！」",
+  textEn: "\"That's what I keep telling you! I almost died because of you!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者B",
@@ -3979,6 +4188,7 @@ w2_castle_front_008: {
   convo: "castle_front",
   speaker: "冒険者A右",
   text: "「うるさい！ 小さいことでグチグチと！\nだいたい、お前が独断で先行したからだろ！」",
+  textEn: "\"Shut up! Stop whining over every little thing!\nBesides, this happened because you rushed ahead on your own!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者B",
@@ -4010,6 +4220,7 @@ w2_castle_front_009: {
   convo: "castle_front",
   speaker: "冒険者C",
   text: "「あいつら、またやってるのか」",
+  textEn: "\"They're at it again, huh.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4032,6 +4243,7 @@ w2_castle_front_0095: {
   convo: "castle_front",
   speaker: "てべ猫",
   text: "「ケンカしてるの？」",
+  textEn: "\"Are they fighting?\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4054,6 +4266,7 @@ w2_castle_front_0098: {
   convo: "castle_front",
   speaker: "冒険者C",
   text: "「いつものことだ。相性最悪なんだよ、アイツラ」",
+  textEn: "\"Same as always. Those two just don't get along.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4076,6 +4289,7 @@ w2_castle_front_010: {
   convo: "castle_front",
   speaker: "ナレーション",
   text: "（あれ？ あの二人……）",
+  textEn: "(Wait... those two...)",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4107,6 +4321,7 @@ w2_ab_duel_001: {
   convo: "ab_duel",
   speaker: "冒険者A右",
   text: "「もう頭来た！ 絶対に許さない！」",
+  textEn: "\"That's it! I'll never forgive you!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者B",
@@ -4129,6 +4344,7 @@ w2_ab_duel_002: {
   convo: "ab_duel",
   speaker: "冒険者B",
   text: "「それはこっちのセリフだ！」",
+  textEn: "\"That's my line!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者B",
@@ -4151,6 +4367,7 @@ w2_castle_front_011: {
   convo: "castle_front",
   speaker: "冒険者D",
   text: "「ねぇ、ちょっと！ あいつらカードバトル始めてない？」",
+  textEn: "\"Hey, wait! Aren't they starting a card battle?\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4173,6 +4390,7 @@ w2_castle_front_012: {
   convo: "castle_front",
   speaker: "冒険者C",
   text: "「おいおい。マジかよ。法律違反だぞ」",
+  textEn: "\"Whoa, seriously? That's illegal.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4195,6 +4413,7 @@ w2_castle_front_013: {
   convo: "castle_front",
   speaker: "冒険者D",
   text: "「もう、いい加減にしなさいよー」",
+  textEn: "\"Come on, knock it off already.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4226,6 +4445,7 @@ w2_ab_result_001: {
   convo: "ab_result",
   speaker: "冒険者B",
   text: "「ぐああああ！」",
+  textEn: "\"Gahhh!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者B",
@@ -4251,6 +4471,7 @@ w2_ab_result_002: {
   convo: "ab_result",
   speaker: "冒険者A右",
   text: "「私の勝ちね。これからは私の言うことを聞いて……」",
+  textEn: "\"I win. From now on, you do what I say...\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者B",
@@ -4273,6 +4494,7 @@ w2_ab_result_0025: {
   convo: "ab_result",
   speaker: "冒険者A右",
   text: "「……え？ ちょっと……？」",
+  textEn: "\"...Huh? Wait...?\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者B",
@@ -4345,6 +4567,7 @@ w2_ab_result_0035: {
   convo: "ab_result",
   speaker: "冒険者A右",
   text: "「嘘でしょ……変な冗談やめてよ……」",
+  textEn: "\"No way... This isn't funny...\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "モンスター（元冒険者２）",
@@ -4390,6 +4613,7 @@ w2_ab_result_0038: {
   convo: "ab_result",
   speaker: "冒険者A右",
   text: "「いや、こっちこないで！」",
+  textEn: "\"No—stay back!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "モンスター（元冒険者２）",
@@ -4412,6 +4636,7 @@ w2_ab_result_0039: {
   convo: "ab_result",
   speaker: "冒険者A右",
   text: "「きゃーーー！！」",
+  textEn: "\"Aaah!!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "モンスター（元冒険者２）",
@@ -4454,6 +4679,7 @@ w2_ab_result_0040: {
   convo: "ab_result",
   speaker: "ナレーション",
   text: "",
+  textEn: "",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "モンスター（元冒険者２）",
@@ -4480,6 +4706,7 @@ w2_cd_monsters_001: {
   convo: "cd_monsters",
   speaker: "冒険者D",
   text: "「ねぇ、なにあれ！？ どうなってるの！？」",
+  textEn: "\"Hey, what is that!? What's going on!?\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者D",
@@ -4502,6 +4729,7 @@ w2_cd_monsters_002: {
   convo: "cd_monsters",
   speaker: "冒険者C",
   text: "「あいつら……なのか？」",
+  textEn: "\"Is that... them?\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者C",
@@ -4524,6 +4752,7 @@ w2_cd_monsters_003: {
   convo: "cd_monsters",
   speaker: "ナレーション",
   text: "なんでモンスターになってるんですか！？",
+  textEn: "Why did they turn into monsters!?",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者C",
@@ -4546,6 +4775,7 @@ w2_cd_monsters_004: {
   convo: "cd_monsters",
   speaker: "冒険者D",
   text: "「知らないわよ！ 私達だってこんなの初めて見たわ！」",
+  textEn: "\"How should I know!? We've never seen anything like this before either!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者D",
@@ -4588,6 +4818,7 @@ w2_cd_monsters_005: {
   convo: "cd_monsters",
   speaker: "冒険者C",
   text: "「ダメだ、完全にモンスター化してる……」",
+  textEn: "\"It's no use... they've turned into monsters...\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者C",
@@ -4610,6 +4841,7 @@ w2_cd_monsters_006: {
   convo: "cd_monsters",
   speaker: "冒険者D",
   text: "「待って。何しようとしてるの？」",
+  textEn: "\"Wait. What are you trying to do?\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者C",
@@ -4632,6 +4864,7 @@ w2_cd_monsters_007: {
   convo: "cd_monsters",
   speaker: "冒険者C",
   text: "「倒すんだ！ このままじゃあいつら、\nモンスターのまま彷徨うことになる！」",
+  textEn: "\"We have to take them down! If we leave them like this,\nthey'll wander forever as monsters!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者C",
@@ -4654,6 +4887,7 @@ w2_cd_monsters_008: {
   convo: "cd_monsters",
   speaker: "冒険者D",
   text: "「そうだけど……そうだけど……！ 仲間なのに……！」",
+  textEn: "\"I know... I know, but...! They're our friends!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者C",
@@ -4694,6 +4928,7 @@ w2_cd_monsters_009: {
   convo: "cd_monsters",
   speaker: "冒険者C",
   text: "「やばい、勇者の方に！」",
+  textEn: "\"Shit—it's going for the hero!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者C",
@@ -4716,6 +4951,7 @@ w2_cd_monsters_010: {
   convo: "cd_monsters",
   speaker: "冒険者D",
   text: "「危ない、逃げて！」",
+  textEn: "\"Look out! Run!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "冒険者D",
@@ -4804,6 +5040,7 @@ w2_after_b10_001: {
   convo: "after_b10",
   speaker: "冒険者C",
   text: "「すまない、勇者。本来は俺たちがやるべきことを……」",
+  textEn: "\"I'm sorry... we should've handled that ourselves...\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4827,6 +5064,7 @@ w2_after_b10_002: {
   convo: "after_b10",
   speaker: "ナレーション",
   text: "いえ、俺も咄嗟のことで。\n仲間なのに……すいません……",
+  textEn: "No... I just reacted.\nThey were your friends... I'm sorry...",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4849,6 +5087,7 @@ w2_after_b10_003: {
   convo: "after_b10",
   speaker: "冒険者C",
   text: "「ああなってはもう救う手立てはない。\n誰か他の人を襲う前に止められて良かった」",
+  textEn: "\"Once they turn like that... there's no saving them.\nAt least we stopped them before they hurt anyone else.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4871,6 +5110,7 @@ w2_after_b10_004: {
   convo: "after_b10",
   speaker: "冒険者D",
   text: "「うん。これで彼らが他の誰かを不幸にすることはなくなったのね。\nつらい役目をさせて、ごめんね」",
+  textEn: "\"Yeah... at least they won't hurt anyone else.\nI'm sorry we put you through that.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4893,6 +5133,7 @@ w2_after_b10_005: {
   convo: "after_b10",
   speaker: "冒険者C",
   text: "「勇者、俺達はここでリタイアだ。\n君は魔王を倒しに行くのか？」",
+  textEn: "\"Hero... this is as far as we go.\nAre you going to face the Demon Lord?\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4915,6 +5156,7 @@ w2_after_b10_006: {
   convo: "after_b10",
   speaker: "ナレーション",
   text: "分かりません。ですが、会ってみようと思います。",
+  textEn: "I don't know.\nBut I want to meet him.",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4937,6 +5179,7 @@ w2_after_b10_007: {
   convo: "after_b10",
   speaker: "冒険者D",
   text: "「そう。力になれないけど、頑張って」",
+  textEn: "\"I see... we can't help, but good luck.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4959,6 +5202,7 @@ w2_after_b10_008: {
   convo: "after_b10",
   speaker: "冒険者C",
   text: "「気を付けて」",
+  textEn: "\"Be careful.\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -4993,6 +5237,7 @@ w2_after_b10_010: {
   convo: "after_b10",
   speaker: "てべ猫",
   text: "「じゃあ、ボク達も行こう。魔王城へ！」",
+  textEn: "\"Alright, let's go. To the Demon Lord's castle!\"",
   ui: {
     bg: "MAOU_CASTLE_FRONT",
     left: "てべ猫",
@@ -5023,6 +5268,7 @@ w2_maou_castle_1f_001: {
   convo: "maou_castle_1f",
   speaker: "執事",
   text: "「お待ちしておりました、イッチ様」",
+  textEn: "\"We've been expecting you, Sir OP.\"",
   ui: {
     bg: "MAOU_CASTLE_1F",
     left: "執事",
@@ -5049,6 +5295,7 @@ w2_maou_castle_1f_0015: {
   convo: "maou_castle_1f",
   speaker: "執事",
   text: "「お飲み物はいかがですか？」",
+  textEn: "\"Would you like something to drink?\"",
   ui: {
     bg: "MAOU_CASTLE_1F",
     left: "執事",
@@ -5071,6 +5318,7 @@ w2_maou_castle_1f_002: {
   convo: "maou_castle_1f",
   speaker: "ナレーション",
   text: "俺のこと知ってるんですか？",
+  textEn: "You know me?",
   ui: {
     bg: "MAOU_CASTLE_1F",
     left: "執事",
@@ -5093,6 +5341,7 @@ w2_maou_castle_1f_003: {
   convo: "maou_castle_1f",
   speaker: "執事",
   text: "「もちろんでございます。\n主人より丁重におもてなすよう申しつかっております」",
+  textEn: "\"Of course.\nOur master has instructed us to treat you with the utmost care.\"",
   ui: {
     bg: "MAOU_CASTLE_1F",
     left: "執事",
@@ -5115,6 +5364,7 @@ w2_maou_castle_1f_004: {
   convo: "maou_castle_1f",
   speaker: "ナレーション",
   text: "魔王はどこに？",
+  textEn: "Where is the Demon Lord?",
   ui: {
     bg: "MAOU_CASTLE_1F",
     left: "執事",
@@ -5137,6 +5387,7 @@ w2_maou_castle_1f_005: {
   convo: "maou_castle_1f",
   speaker: "執事",
   text: "「最上階の玉座の間でお待ちです。\nすぐにお会いになりますか？」",
+  textEn: "\"He awaits you in the throne room on the top floor.\nWould you like to see him now?\"",
   ui: {
     bg: "MAOU_CASTLE_1F",
     left: "執事",
@@ -5159,6 +5410,7 @@ w2_maou_castle_1f_0055: {
   convo: "maou_castle_1f",
   speaker: "ナレーション",
   text: "お願いします。",
+  textEn: "Yes, please.",
   ui: {
     bg: "MAOU_CASTLE_1F",
     left: "執事",
@@ -5181,6 +5433,7 @@ w2_maou_castle_1f_006: {
   convo: "maou_castle_1f",
   speaker: "メイド",
   text: "「ご案内いたします。こちらへ」",
+  textEn: "\"This way, please.\"",
   ui: {
     bg: "MAOU_CASTLE_1F",
     left: "執事",
@@ -5227,6 +5480,7 @@ w2_maou_throne_001: {
   convo: "maou_throne",
   speaker: "メイド",
   text: "「魔王様、イッチ様とてべ猫様をお連れ致しました」",
+  textEn: "\"My lord, I have brought Sir OP and Master TBcat.\"",
   ui: {
     bg: "throne_maou",
     left: "メイド",
@@ -5249,6 +5503,7 @@ w2_maou_throne_002: {
   convo: "maou_throne",
   speaker: "魔王",
   text: "「通せ」",
+  textEn: "\"Let them in.\"",
   ui: {
     bg: "throne_maou",
     left: "メイド",
@@ -5291,6 +5546,7 @@ w2_maou_throne_003: {
   convo: "maou_throne",
   speaker: "魔王",
   text: "「久しぶりだね、てべ猫。そして初めまして、勇者イッチ」",
+  textEn: "\"It's been a while, TBcat. And you must be Hero OP.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5313,6 +5569,7 @@ w2_maou_throne_004: {
   convo: "maou_throne",
   speaker: "てべ猫",
   text: "「イッチ、戦いの準備はいい？」",
+  textEn: "\"OP, are you ready to fight?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5335,6 +5592,7 @@ w2_maou_throne_005: {
   convo: "maou_throne",
   speaker: "魔王",
   text: "「勇者よ、我を倒しに来たのだろう？ さぁ来るがいい！」",
+  textEn: "\"Hero... you've come to defeat me, haven't you?\nThen come.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5358,6 +5616,7 @@ w2_maou_throne_006: {
   convo: "maou_throne",
   speaker: "ナレーション",
   text: "いや、戦うつもりはない。\n話をしにきた。",
+  textEn: "No, I did not come to fight.\nI came to talk.",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5380,6 +5639,7 @@ w2_maou_throne_0065: {
   convo: "maou_throne",
   speaker: "魔王",
   text: "「なに？」",
+  textEn: "\"...What?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5402,6 +5662,7 @@ w2_maou_throne_007: {
   convo: "maou_throne",
   speaker: "てべ猫",
   text: "「イッチ！？」",
+  textEn: "\"OP!?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5424,6 +5685,7 @@ w2_maou_throne_008: {
   convo: "maou_throne",
   speaker: "魔王",
   text: "「話だと？ 今さらなにを話すことがある？\n我は魔王で、そなたは勇者。他になにがある？」",
+  textEn: "\"Talk? What is there left to discuss?\nI am the Demon Lord. You are the hero. What more is there?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5446,6 +5708,7 @@ w2_maou_throne_009: {
   convo: "maou_throne",
   speaker: "ナレーション",
   text: "魔王、モンスターは本当にお前が作りだしてるのか？",
+  textEn: "Demon Lord...Are you the one creating the monsters?",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5468,6 +5731,7 @@ w2_maou_throne_0095: {
   convo: "maou_throne",
   speaker: "魔王",
   text: "「…………」",
+  textEn: "\"...\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5490,6 +5754,7 @@ w2_maou_throne_010: {
   convo: "maou_throne",
   speaker: "魔王",
   text: "「それを聞いてどうする？\n仮に違うと言ったところで、我の言葉を信じられるのか？」",
+  textEn: "\"And what would you do with that answer?\nEven if I denied it... would you believe me?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5512,6 +5777,7 @@ w2_maou_throne_011: {
   convo: "maou_throne",
   speaker: "てべ猫怒り",
   text: "「そうだよ、イッチ。魔王が元凶に決まってるじゃん！」",
+  textEn: "\"Exactly, OP! It has to be the Demon Lord!\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫怒り",
@@ -5534,6 +5800,7 @@ w2_maou_throne_014: {
   convo: "maou_throne",
   speaker: "魔王",
   text: "「逆に聞こう、勇者イッチよ。お前はどう思っている？」",
+  textEn: "\"Then let me ask you, Hero OP. What do you think?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5557,6 +5824,8 @@ w2_maou_throne_015: {
   speaker: "ナレーション",
   text:
     "分からない……",
+  textEn:
+    "I don't know...",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5580,6 +5849,8 @@ w2_maou_throne_0153: {
   speaker: "ナレーション",
   text:
     "ずっと頭の中で、違和感が渦巻いてるんだ。" ,
+  textEn:
+    "Something's been off this whole time...",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5603,6 +5874,8 @@ w2_maou_throne_01535: {
   speaker: "魔王",
   text:
     "「違和感？」" ,
+  textEn:
+    "\"Something's off?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5626,6 +5899,8 @@ w2_maou_throne_0154: {
   speaker: "ナレーション",
   text:
     "なぜ、わざわざ勇者を召喚しなければならないのか……？" ,
+  textEn:
+    "Why summon a hero at all...?",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5649,6 +5924,8 @@ w2_maou_throne_01545: {
   speaker: "ナレーション",
   text:
     "モンスターと人間が混在していることも、\n大陸が２つしかなく、周りを高い山で囲まれているという地形も……" ,
+  textEn:
+    "Monsters and humans living together...\nOnly two continents, ringed by mountains...",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5672,6 +5949,8 @@ w2_maou_throne_0155: {
   speaker: "ナレーション",
   text:
     "季節や文化がパッチワークのようにごちゃ混ぜなこの世界観も、\n全てが違和感だ……",
+  textEn:
+    "This patchwork world...Seasons and cultures all mixed together...\nNone of it feels right...",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5695,6 +5974,8 @@ w2_maou_throne_0157: {
   speaker: "ナレーション",
   text:
     "そして、100年前に突然現れた魔王の存在。\nどこから来たか分からないなんて変だ。人為的なものを感じる。",
+  textEn:
+    "And the Demon Lord who suddenly appeared a hundred years ago.\nNot knowing where he came from... that's strange. It feels artificial.",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5717,6 +5998,8 @@ w2_maou_throne_016: {
   convo: "maou_throne",
   speaker: "てべ猫驚き",
   text: "「イッチ……なんでそんなこと知ってるの？ まさか……バグ！？」",
+  textEn:
+    "\"OP... how do you even know all that? Wait... is this a bug!?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫驚き",
@@ -5739,6 +6022,8 @@ w2_maou_throne_017: {
   convo: "maou_throne",
   speaker: "魔王",
   text: "「だいぶ真実に近づいてるじゃないか、イッチ。\nそう、我は人為的に作られた存在。すべてはレギュレア王の陰謀だ」",
+  textEn:
+    "\"You're getting close, OP. Yes... I was created.\nEverything is part of King Regulea's scheme.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5781,6 +6066,8 @@ w2_maou_throne_019: {
   convo: "maou_throne",
   speaker: "ナレーション",
   text: "「全部バラすでないわ、魔王よ」",
+  textEn:
+    "\"Don't reveal everything so easily, Demon Lord.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5805,6 +6092,8 @@ w2_king_reappear_002: {
   convo: "king_reappear",
   speaker: "魔王",
   text: "「レギュレア王……！」",
+  textEn:
+    "\"King Regulea...!\"",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -5824,6 +6113,8 @@ w2_king_reappear_003: {
   convo: "king_reappear",
   speaker: "てべ猫驚き",
   text: "「なんで王様が！？ イッチが倒したはずじゃ……！？」",
+  textEn:
+    "\"Why is the king here!? OP should have defeated him...!?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫驚き",
@@ -5844,6 +6135,8 @@ w2_king_reappear_004: {
   speaker: "王",
   text:
     "「よくぞ気づいたな、勇者イッチよ。想像通り、我々は\n循環のためにウイルスで人をモンスター化させている」" ,
+  textEn:
+    "\"Well noticed, Hero OP. As you suspected,\nwe turn humans into monsters with a virus—to sustain the cycle.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5864,6 +6157,8 @@ w2_king_reappear_0045: {
   speaker: "王",
   text:
     "「しかし、同時に失望もした。魔王討伐をせず、人間と戦ってばかり。\n転生者を組み込むことで、より効率よくマナの循環を行う計画が台無しだ」",
+  textEn:
+    "\"Still... I'm disappointed. Instead of defeating the Demon Lord, you kept fighting humans. Our plan—to use reincarnated ones to optimize the mana cycle—is ruined.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5883,6 +6178,8 @@ w2_king_reappear_005: {
   convo: "king_reappear",
   speaker: "ナレーション",
   text: "………違うな。",
+  textEn:
+    "...No. That's not it.",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5902,6 +6199,8 @@ w2_king_reappear_006: {
   convo: "king_reappear",
   speaker: "王",
   text: "「なに？」",
+  textEn:
+    "\"What?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5921,6 +6220,8 @@ w2_king_reappear_007: {
   convo: "king_reappear",
   speaker: "ナレーション",
   text: "お前はまだ、全てを語ってない。",
+  textEn:
+    "You still haven't told the whole truth.",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5940,6 +6241,8 @@ w2_king_reappear_008: {
   convo: "king_reappear",
   speaker: "王",
   text: "「全てもなにも、これがこの世界の真実よ」",
+  textEn:
+    "\"Everything I said is the truth of this world.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5959,6 +6262,8 @@ w2_after_b11_001: {
   convo: "king_reappear",
   speaker: "ナレーション",
   text: "そうか、お前も全部を知らないのか……",
+  textEn:
+    "I see... so you don't know everything either...",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -5978,6 +6283,8 @@ w2_after_b11_002: {
   convo: "king_reappear",
   speaker: "魔王",
   text: "「どういう意味だ？」",
+  textEn:
+    "\"What do you mean?\"",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -5997,6 +6304,8 @@ w2_after_b11_003: {
   convo: "king_reappear",
   speaker: "ナレーション",
   text: "ウイルスが人間をモンスターに変えるっていうのは……ウソだ！",
+  textEn:
+    "The idea that a virus turns humans into monsters... is a lie!",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -6016,6 +6325,8 @@ w2_after_b11_004: {
   convo: "king_reappear",
   speaker: "魔王",
   text: "「ウソ、だと？」",
+  textEn:
+    "\"A lie...?\"",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -6035,6 +6346,8 @@ w2_after_b11_005: {
   convo: "king_reappear",
   speaker: "てべ猫",
   text: "「イッチ……じゃあなにが人をモンスターにするっていうのさ？」",
+  textEn:
+    "\"OP... then what actually turns people into monsters?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6054,6 +6367,8 @@ w2_after_b11_006: {
   convo: "king_reappear",
   speaker: "ナレーション",
   text: "人をモンスターに変える元凶は、このカード自体だ！",
+  textEn:
+    "What turns people into monsters...\nis the cards themselves!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6073,6 +6388,8 @@ w2_after_b11_007: {
   convo: "king_reappear",
   speaker: "王",
   text: "「な、なにを言うかと思えば……たわごとを。\nカードが人間をモンスターにする？ バカバカしい」",
+  textEn:
+    "\"W-what are you talking about...?\nCards turning humans into monsters? Ridiculous.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6092,6 +6409,8 @@ w2_after_b11_0075: {
   convo: "king_reappear",
   speaker: "王",
   text: "「そんな訳なかろう……うぐぅ……ぐああああ！」",
+  textEn:
+    "\"That's impossible... ngh... GRAAAAH!!\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6135,6 +6454,8 @@ w2_after_b11_008: {
   convo: "king_reappear",
   speaker: "てべ猫驚き",
   text: "「ええ！ 王様がモンスターになっちゃった！？」",
+  textEn:
+    "\"What!? The king turned into a monster!?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫驚き",
@@ -6155,6 +6476,8 @@ w2_after_b11_009: {
   convo: "king_reappear",
   speaker: "元王",
   text: "「いい気分だ……力が溢れてくる」",
+  textEn:
+    "\"This feels... incredible...\nPower's overflowing...\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6174,6 +6497,8 @@ w2_after_b11_0095: {
   convo: "king_reappear",
   speaker: "元王",
   text: "「ああ、そうか。私は勇者イッチに倒されて……」",
+  textEn:
+    "\"Ah... I see. I was defeated by Hero OP...\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6193,6 +6518,8 @@ w2_after_b11_0097: {
   convo: "king_reappear",
   speaker: "元王",
   text: "「はっはっはっ。これが私の使命だったとはな。それもいいだろう！\n来い、勇者イッチよ！」",
+  textEn:
+    "\"Hahaha! So this was my role all along. Very well!\nCome, Hero OP!\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6252,6 +6579,7 @@ w2_after_b11_win_002: {
   convo: "throne_after_b11",
   speaker: "元王",
   text: "「バカな……この私が負けるなど……」",
+  textEn: "\"Impossible... I can't lose...\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6271,6 +6599,7 @@ w2_after_b11_0015: {
   convo: "throne_after_b11",
   speaker: "元王",
   text: "「フハハ、だがなお前も元の世界に戻れないぞ。\nこの世界と共に朽ち果てるがいい……！」",
+  textEn: "\"Fahaha... you’ll never return to your world.\nRot away with this one...!\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6328,6 +6657,7 @@ w2_after_b115_004: {
   convo: "throne_after_b11",
   speaker: "てべ猫",
   text: "「やったね、イッチ！\nまさか王様が黒幕だったなんて……！」",
+  textEn: "\"We did it, OP!\nI can't believe the king was the mastermind...!\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6345,6 +6675,7 @@ w2_after_b115_005: {
   convo: "throne_after_b11",
   speaker: "ナレーション",
   text: "いや、まだだ。この世界の違和感は終わってない！",
+  textEn: "No, not yet. This world still doesn't add up!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6362,6 +6693,7 @@ w2_after_b115_0055: {
   convo: "throne_after_b11",
   speaker: "てべ猫呆れ",
   text: "「イッチ、まだそんな中二病みたいなこと言ってんの？」",
+  textEn: "\"OP, you're still on that chunibyo stuff?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫呆れ",
@@ -6379,6 +6711,7 @@ w2_after_b115_006: {
   convo: "throne_after_b11",
   speaker: "魔王",
   text: "「だから、その違和感とはなんだ？」",
+  textEn: "\"Then what do you mean by that?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫呆れ",
@@ -6401,6 +6734,7 @@ w2_after_b115_007: {
   convo: "throne_after_b11",
   speaker: "ナレーション",
   text: "ここに来る前に見たんだ。人間同士でカードバトルをやって、\n負けた方がモンスターになったところを。",
+  textEn: "I saw it before I got here.\nHumans fought... and the loser turned into a monster.",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6423,6 +6757,7 @@ w2_after_b115_008: {
   convo: "throne_after_b11",
   speaker: "魔王",
   text: "「人間同士でだと？ バカな……そんなこと、あり得ない！」",
+  textEn: "\"Between humans...?\nImpossible...\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6445,6 +6780,7 @@ w2_after_b115_009: {
   convo: "throne_after_b11",
   speaker: "ナレーション",
   text: "てべ猫、お前も見たはずだ。なぜ、カードバトルで人間が\nモンスターになるのか、説明がつかない。",
+  textEn: "TBcat, you saw it too. That doesn't make sense.\nWhy would a human turn into a monster?",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6467,6 +6803,7 @@ w2_after_b11_010: {
   convo: "throne_after_b11",
   speaker: "てべ猫",
   text: "「どういう意味？」",
+  textEn: "\"What do you mean?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6488,7 +6825,8 @@ w2_after_b11_011: {
   kind: "LINE",
   convo: "throne_after_b11",
   speaker: "ナレーション",
-  text: "「てべ猫、お前言ってたよな。このカードはマナを操り、\nモンスターの魔素を浄化すると」",
+  text: "てべ猫、お前言ってたよな。このカードはマナを操り、\nモンスターの魔素を浄化すると",
+  textEn: "\"TBcat, you said it yourself. These cards manipulate mana...\nand purify miasma from monsters.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6511,6 +6849,7 @@ w2_after_b11_012: {
   convo: "throne_after_b11",
   speaker: "てべ猫",
   text: "「そうだよ。だからこのカードでモンスターを倒す必要があるんだ」",
+  textEn: "\"That's right. That's why we have to defeat monsters with these cards.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6533,6 +6872,7 @@ w2_after_b11_013: {
   convo: "throne_after_b11",
   speaker: "ナレーション",
   text: "たぶんそれは、半分しか正解じゃない。",
+  textEn: "That's only half the truth.",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6555,6 +6895,7 @@ w2_after_b11_014: {
   convo: "throne_after_b11",
   speaker: "魔王",
   text: "「半分？」",
+  textEn: "\"Half?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6578,6 +6919,8 @@ w2_after_b11_015: {
   speaker: "ナレーション",
   text:
     "ああ。このカードバトルは人間同士でも同じことが起こる。\nこれは明らかな矛盾だ！",
+  textEn:
+    "Yeah. The same thing happens in card battles between humans.\nThat doesn't make sense!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6600,6 +6943,7 @@ w2_after_b11_0155: {
   convo: "throne_after_b11",
   speaker: "ナレーション",
   text:"魔素を浄化してマナにするのに、なぜ人がモンスターになるんだ？\nそんなのおかしいだろ！" ,
+  textEn:"If the cards purify miasma into mana, why would a human become a monster?\nThat makes no sense!" ,
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6622,6 +6966,7 @@ w2_after_b11_0157: {
   convo: "throne_after_b11",
   speaker: "ナレーション",
   text:"でも、魔素もマナも関係なくて、カードバトルで負けた方が\nエネルギーを変換されると考えれば腑に落ちる。",
+  textEn:"But if miasma and mana don't matter...\nand the loser just gets converted...then it makes sense.",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6644,6 +6989,7 @@ w2_after_b11_0158: {
   convo: "throne_after_b11",
   speaker: "ナレーション",
   text:"人はモンスターへ。モンスターは生命へ。\nそれがマナの循環の正体だ！",
+  textEn:"Humans become monsters. Monsters become life.\nThat's what the mana cycle really is!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6666,6 +7012,7 @@ w2_after_b11_016: {
   convo: "throne_after_b11",
   speaker: "魔王",
   text: "「そんな、まさか……！」",
+  textEn: "\"No... that cannot be...!\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6688,6 +7035,7 @@ w2_after_b11_017: {
   convo: "throne_after_b11",
   speaker: "ナレーション",
   text:"そもそも、なぜモンスターを倒すのにカードバトルが必要なんだ？\nその時点で矛盾している！",
+  textEn:"Why do we even need card battles to defeat monsters in the first place?\nThat alone is a contradiction!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6710,6 +7058,7 @@ w2_after_b11_0175: {
   convo: "throne_after_b11",
   speaker: "ナレーション",
   text:"つまり、この世界の矛盾は、このカード自体なんだ！",
+  textEn:"In other words, the contradiction in this world is the cards themselves!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -6766,6 +7115,7 @@ w2_card_spirit_002: {
   convo: "card_spirit",
   speaker: "魔王",
   text: "「カードから出てきた！？\nこれが、カードの精霊……！？」",
+  textEn: "\"It came out of the card!?\nIs that... the card's spirit!?\"",
   ui: {
     bg: "throne_maou",
     left: "魔王",
@@ -6788,6 +7138,7 @@ w2_card_spirit_003: {
   convo: "card_spirit",
   speaker: "てべ猫泣き2",
   text: "「これ以上はダメだよ、イッチ！ 世界の根源に触れちゃうよ！」",
+  textEn: "\"No more, OP! If you go any further... you'll break something!\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫泣き2",
@@ -6810,6 +7161,7 @@ w2_card_spirit_004: {
   convo: "card_spirit",
   speaker: "ナレーション",
   text: "大丈夫だ、てべ猫！ こいつを倒せば、\nこの世界はモンスターから解放されるはずだ！",
+  textEn: "It's okay, TBcat! If we defeat this thing,\nWe can end this!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫泣き2",
@@ -6832,6 +7184,7 @@ w2_card_spirit_005: {
   convo: "card_spirit",
   speaker: "ナレーション",
   text: "行くぞ！ これが最後の戦いだ！！",
+  textEn: "Let's go! This is the final battle!!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫泣き2",
@@ -6891,6 +7244,7 @@ w2_after_b12_002: {
   convo: "after_b12",
   speaker: "てべ猫喜び",
   text: "「やっつけちゃった……すごいよ、イッチ！」",
+  textEn: "\"You did it... that was insane, OP!\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫喜び",
@@ -6913,6 +7267,7 @@ w2_after_b12_003: {
   convo: "after_b12",
   speaker: "魔王",
   text: "「カードの精霊を倒すなんて……\nこの世界はどうなってしまうんだ？」",
+  textEn: "\"To think you defeated the spirit of the card...\nWhat happens to this world now...?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫喜び",
@@ -6935,6 +7290,7 @@ w2_after_b12_004: {
   convo: "after_b12",
   speaker: "てべ猫喜び",
   text: "「大丈夫だよ。全ての元凶はいなくなったんだ。\nこれで全部うまく行くさ！」",
+  textEn: "\"It'll be fine. It's fine. It's over now.\nEverything'll work out!\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫喜び",
@@ -6957,6 +7313,7 @@ w2_after_b12_005: {
   convo: "after_b12",
   speaker: "魔王",
   text: "「だといいが……」",
+  textEn: "\"I hope so...\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫喜び",
@@ -6979,6 +7336,7 @@ w2_after_b12_006: {
   convo: "after_b12",
   speaker: "てべ猫呆れ2",
   text: "「もう、魔王はボクの言うことが信じられないの？」",
+  textEn: "\"Come on, Demon Lord. You don't believe what I say anymore?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫呆れ2",
@@ -7001,6 +7359,7 @@ w2_after_b12_007: {
   convo: "after_b12",
   speaker: "魔王",
   text: "「フッ。てべ猫はいつも変わらないな」",
+  textEn: "\"Heh. TBcat, you never change.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫呆れ2",
@@ -7023,6 +7382,7 @@ w2_after_b12_008: {
   convo: "after_b12",
   speaker: "てべ猫",
   text: "「イッチはこれから、どうするの？」",
+  textEn: "\"OP, what are you going to do now?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7045,6 +7405,7 @@ w2_after_b12_009: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "どうするかな。元の世界の戻り方でも探してみるか……",
+  textEn: "What now...Maybe I should find a way back...",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7067,6 +7428,7 @@ w2_after_b12_010: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "「…………」",
+  textEn: "\"...\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫残念",
@@ -7089,6 +7451,7 @@ w2_after_b12_012: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "どうした？",
+  textEn: "What's wrong?",
   ui: {
     bg: "throne_maou",
     left: "てべ猫残念",
@@ -7111,6 +7474,7 @@ w2_after_b12_013: {
   convo: "after_b12",
   speaker: "てべ猫",
   text: "「イッチ……元の世界に戻る方法は、１つだけあるよ」",
+  textEn: "\"OP... there's only one way to return to your original world.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7133,6 +7497,7 @@ w2_after_b12_014: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "本当か！？ どうやるんだ？",
+  textEn: "Really!? How?",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7155,6 +7520,7 @@ w2_after_b12_015: {
   convo: "after_b12",
   speaker: "魔王",
   text: "「私を倒すことだ」",
+  textEn: "\"By defeating me.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7178,6 +7544,7 @@ w2_after_b12_016: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "え……？",
+  textEn: "Huh...?",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7201,6 +7568,7 @@ w2_after_b12_017: {
   speaker: "てべ猫残念",
   text:
     "「実は、それしかないんだ…………」",
+  textEn: "\"That's the only way...\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫残念",
@@ -7224,6 +7592,8 @@ w2_after_b12_0175: {
   speaker: "てべ猫残念",
   text:
     "「イッチは勇者でしょ。勇者の役割は魔王を倒すこと。\nその目的を達成したら、元の世界に戻れるはず」",
+  textEn: `"You're the hero, OP. You're meant to defeat the Demon Lord.
+Once you do that, you'll go back to your world."`,
   ui: {
     bg: "throne_maou",
     left: "てべ猫残念",
@@ -7247,6 +7617,7 @@ w2_after_b12_0177: {
   speaker: "てべ猫残念",
   text:
     "「逆に、魔王を倒したのにこの世界に留まるのは、不具合を起こすよ」",
+  textEn: "\"On the other hand, if you stay in this world after defeating the Demon Lord,\nit'll cause a glitch.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫残念",
@@ -7269,6 +7640,7 @@ w2_after_b12_018: {
   convo: "after_b12",
   speaker: "魔王",
   text: "「世界の理がお主を排除し、元の世界に戻すだろう」",
+  textEn: "\"The laws of the world will reject you and return you to your original world.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7292,6 +7664,8 @@ w2_after_b12_019: {
   speaker: "ナレーション",
   text:
     "いやいや、ちょっと待て。ダメだろ。悪い魔王ならいざ知らず、\n君は何もしていないのに倒すなんて……！",
+  textEn:
+    "No, wait a second. That's not right. If you were evil, maybe...\nBut you didn't do anything wrong...",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7314,6 +7688,8 @@ w2_after_b12_020: {
   convo: "after_b12",
   speaker: "魔王",
   text: "「我も王の真実を知りながら何もできなかった……\nいや、しなかった。同罪である」",
+  textEn: `"I knew the truth about the king, yet I did nothing...
+No—I chose to do nothing. I'm just as guilty."`,
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7345,6 +7721,7 @@ w2_after_b12_021: {
   convo: "after_b12",
   speaker: "ナレーション",
   text: "（……なんだ、この違和感は……？）",
+  textEn: "(...What is this...?)",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7367,6 +7744,7 @@ w2_after_b12_022: {
   convo: "after_b12",
   speaker: "魔王",
   text: "「よいのだ、イッチ。ありがとう。\nもう、このゲームを終わりにしよう」",
+  textEn: "\"It is all right, OP. Thank you.\nBut... it's time to end this game...\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫",
@@ -7389,9 +7767,10 @@ w2_choice_final_001: {
   kind: "CHOICE",
   convo: "final_choice",
   prompt: "どうする？",
+  promptEn: "What will you do?",
       options: [
-        { label: "てべ猫と戦う", goto: "w2_route_tebe_001" }, 
-        { label: "魔王と戦う", goto: "w1_after_b28_030", gotoStoryId: "WEEK1", carry: { fromWeek2FinalMaou: true }, }, 
+        { label: "てべ猫と戦う", labelEn: "Fight TBcat", goto: "w2_route_tebe_001" }, 
+        { label: "魔王と戦う", labelEn: "Fight the Demon Lord", goto: "w1_after_b28_030", gotoStoryId: "WEEK1", carry: { fromWeek2FinalMaou: true }, }, 
       ],
   ui: {
     bg: "throne_maou",
@@ -7413,6 +7792,7 @@ w2_route_tebe_002: {
   convo: "route_tebe",
   speaker: "ナレーション",
   text: "……待てよ、てべ猫。",
+  textEn: "...Wait, TBcat.",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_002:GOTO": { id: "w2_route_tebe_002:GOTO", kind: "GOTO", goto: "w2_route_tebe_003" },
@@ -7423,6 +7803,7 @@ w2_route_tebe_003: {
   convo: "route_tebe",
   speaker: "てべ猫",
   text: "「ん？」",
+  textEn: "\"Hm?\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_003:GOTO": { id: "w2_route_tebe_003:GOTO", kind: "GOTO", goto: "w2_route_tebe_004" },
@@ -7433,6 +7814,7 @@ w2_route_tebe_004: {
   convo: "route_tebe",
   speaker: "ナレーション",
   text: "どうして俺は、今まで気づかなかったんだ……",
+  textEn: "How did I miss this...?",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_004:GOTO": { id: "w2_route_tebe_004:GOTO", kind: "GOTO", goto: "w2_route_tebe_005" },
@@ -7443,6 +7825,7 @@ w2_route_tebe_005: {
   convo: "route_tebe",
   speaker: "てべ猫",
   text: "「どうしたの、イッチ。怖い顔してるよ？」",
+  textEn: "\"What's wrong, OP? You look scary.\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_005:GOTO": { id: "w2_route_tebe_005:GOTO", kind: "GOTO", goto: "w2_route_tebe_006" },
@@ -7453,6 +7836,7 @@ w2_route_tebe_006: {
   convo: "route_tebe",
   speaker: "ナレーション",
   text: "まだ、終わってないだろ。",
+  textEn: "This isn't over.",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_006:GOTO": { id: "w2_route_tebe_006:GOTO", kind: "GOTO", goto: "w2_route_tebe_007" },
@@ -7463,6 +7847,7 @@ w2_route_tebe_007: {
   convo: "route_tebe",
   speaker: "てべ猫",
   text: "「あれ？ もしかして、ばれちゃった？」",
+  textEn: "\"Huh? You figured it out?\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_007:GOTO": { id: "w2_route_tebe_007:GOTO", kind: "GOTO", goto: "w2_route_tebe_008" },
@@ -7473,6 +7858,7 @@ w2_route_tebe_008: {
   convo: "route_tebe",
   speaker: "魔王",
   text: "「なんだ？ 何の話をしてる？」",
+  textEn: "\"What? What are you talking about?\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_008:GOTO": { id: "w2_route_tebe_008:GOTO", kind: "GOTO", goto: "w2_route_tebe_009" },
@@ -7483,6 +7869,7 @@ w2_route_tebe_009: {
   convo: "route_tebe",
   speaker: "ナレーション",
   text: "魔王、ひとつ教えてくれ。\nてべ猫と君はどんな関係だ？",
+  textEn: "Demon Lord, tell me one thing.\nWhat is your relationship with TBcat?",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_009:GOTO": { id: "w2_route_tebe_009:GOTO", kind: "GOTO", goto: "w2_route_tebe_010" },
@@ -7493,6 +7880,7 @@ w2_route_tebe_010: {
   convo: "route_tebe",
   speaker: "魔王",
   text: "「どんなって……ただの知り合い……？」",
+  textEn: "\"Relationship...? Just acquaintances...?\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35},
 },
 "w2_route_tebe_010:GOTO": { id: "w2_route_tebe_010:GOTO", kind: "GOTO", goto: "w2_route_tebe_0105" },
@@ -7503,6 +7891,7 @@ w2_route_tebe_0105: {
   convo: "route_tebe",
   speaker: "魔王",
   text: "「あれ……？ 知り合い、だよな……？」",
+  textEn: "\"Wait...? We are acquaintances... right...?\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_0105:GOTO": { id: "w2_route_tebe_0105:GOTO", kind: "GOTO", goto: "w2_route_tebe_011" },
@@ -7513,6 +7902,7 @@ w2_route_tebe_011: {
   convo: "route_tebe",
   speaker: "ナレーション",
   text: "いつ、どこで会った？ 一緒に誰かいたか？\nどんな会話をした？ 時間は朝？昼？夜？",
+  textEn: "When did you meet? Where?\nWho was there? What did you talk about?",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_011:GOTO": { id: "w2_route_tebe_011:GOTO", kind: "GOTO", goto: "w2_route_tebe_012" },
@@ -7523,6 +7913,7 @@ w2_route_tebe_012: {
   convo: "route_tebe",
   speaker: "魔王",
   text: "「そんないっぺんに言われても……\nちょっと待て、今思い出すから」",
+  textEn: "\"Do not ask so many things at once...\nWait a moment. I am trying to remember...\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_012:GOTO": { id: "w2_route_tebe_012:GOTO", kind: "GOTO", goto: "w2_route_tebe_013" },
@@ -7533,6 +7924,7 @@ w2_route_tebe_013: {
   convo: "route_tebe",
   speaker: "ナレーション",
   text: "『てべ猫』とは、なんだ？",
+  textEn: "What are you, \"TBcat\"?",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_013:GOTO": { id: "w2_route_tebe_013:GOTO", kind: "GOTO", goto: "w2_route_tebe_014" },
@@ -7543,6 +7935,7 @@ w2_route_tebe_014: {
   convo: "route_tebe",
   speaker: "魔王",
   text: "「そりゃ……ただの猫だろ？」",
+  textEn: "\"Well... just a cat... right?\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_014:GOTO": { id: "w2_route_tebe_014:GOTO", kind: "GOTO", goto: "w2_route_tebe_015" },
@@ -7553,6 +7946,7 @@ w2_route_tebe_015: {
   convo: "route_tebe",
   speaker: "てべ猫",
   text: "「あーらら……」",
+  textEn: "\"Oh dear...\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35},
 },
 "w2_route_tebe_015:GOTO": { id: "w2_route_tebe_015:GOTO", kind: "GOTO", goto: "w2_route_tebe_016" },
@@ -7564,6 +7958,8 @@ w2_route_tebe_016: {
   speaker: "ナレーション",
   text:
     "そんな訳ないんだ。" ,
+  textEn:
+    "That cannot be true." ,
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_016:GOTO": { id: "w2_route_tebe_016:GOTO", kind: "GOTO", goto: "w2_route_tebe_0165" },
@@ -7575,6 +7971,8 @@ w2_route_tebe_0165: {
   speaker: "ナレーション",
   text:
     "王様と共に勇者を召喚するくせに、それと敵対している\n魔王とも知り合いなんて、あり得ない！",
+  textEn:
+    "You summon heroes together with the king, yet you also know\nthe Demon Lord who opposes him. That doesn't make sense...",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35},
 },
 "w2_route_tebe_0165:GOTO": { id: "w2_route_tebe_0165:GOTO", kind: "GOTO", goto: "w2_route_tebe_017" },
@@ -7585,6 +7983,7 @@ w2_route_tebe_017: {
   convo: "route_tebe",
   speaker: "魔王",
   text: "「それは……でも、我はウソなど言っておらんぞ！」",
+  textEn: "\"That is... but I have told no lies!\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_017:GOTO": { id: "w2_route_tebe_017:GOTO", kind: "GOTO", goto: "w2_route_tebe_018" },
@@ -7595,6 +7994,7 @@ w2_route_tebe_018: {
   convo: "route_tebe",
   speaker: "ナレーション",
   text: "ああ、だろうな。",
+  textEn: "Yeah, I figured.",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_018:GOTO": { id: "w2_route_tebe_018:GOTO", kind: "GOTO", goto: "w2_route_tebe_0185" },
@@ -7605,6 +8005,7 @@ w2_route_tebe_0185: {
   convo: "route_tebe",
   speaker: "魔王",
   text: "「……？」",
+  textEn: "\"...?\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_0185:GOTO": { id: "w2_route_tebe_0185:GOTO", kind: "GOTO", goto: "w2_route_tebe_019" },
@@ -7616,6 +8017,8 @@ w2_route_tebe_019: {
   speaker: "ナレーション",
   text:
     "決定的だったのは……この世界の人には名前がないことだ。\nてべ猫を除いてな。",
+  textEn:
+    "This was it...No one here has a name.\nExcept you.",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_019:GOTO": { id: "w2_route_tebe_019:GOTO", kind: "GOTO", goto: "w2_route_tebe_020" },
@@ -7626,6 +8029,7 @@ w2_route_tebe_020: {
   convo: "route_tebe",
   speaker: "魔王",
   text: "「名前……？」",
+  textEn: "\"Names...?\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35},
 },
 "w2_route_tebe_020:GOTO": { id: "w2_route_tebe_020:GOTO", kind: "GOTO", goto: "w2_route_tebe_021" },
@@ -7637,6 +8041,8 @@ w2_route_tebe_021: {
   speaker: "ナレーション",
   text:
     "俺の名前だって、イッチって仮名だ",
+  textEn:
+    "Even my name... it's just a placeholder.",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_021:GOTO": { id: "w2_route_tebe_021:GOTO", kind: "GOTO", goto: "w2_route_tebe_0215" },
@@ -7648,6 +8054,8 @@ w2_route_tebe_0215: {
   speaker: "ナレーション",
   text:
     "てべ猫、お前……まだ設定してないんだろ？",
+  textEn:
+    "TBcat... you haven't set them yet, have you?",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_0215:GOTO": { id: "w2_route_tebe_0215:GOTO", kind: "GOTO", goto: "w2_route_tebe_022" },
@@ -7658,6 +8066,7 @@ w2_route_tebe_022: {
   convo: "route_tebe",
   speaker: "てべ猫",
   text: "「……へぇ、面白いこと言うね、君。\n設定ってなんの話？」",
+  textEn: "\"...Huh. You say interesting things.\nWhat do you mean by settings?\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_022:GOTO": { id: "w2_route_tebe_022:GOTO", kind: "GOTO", goto: "w2_route_tebe_023" },
@@ -7668,6 +8077,7 @@ w2_route_tebe_023: {
   convo: "route_tebe",
   speaker: "ナレーション",
   text: "とぼける気か？",
+  textEn: "Are you playing dumb?",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_023:GOTO": { id: "w2_route_tebe_023:GOTO", kind: "GOTO", goto: "w2_route_tebe_0235" },
@@ -7678,6 +8088,7 @@ w2_route_tebe_0235: {
   convo: "route_tebe",
   speaker: "ナレーション",
   text: "ここは、お前が作ったゲームの世界なんだろ？",
+  textEn: "This is your game, isn't it?",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_0235:GOTO": { id: "w2_route_tebe_0235:GOTO", kind: "GOTO", goto: "w2_route_tebe_024" },
@@ -7688,6 +8099,7 @@ w2_route_tebe_024: {
   convo: "route_tebe",
   speaker: "魔王",
   text: "「てべ猫が作った、ゲーム……？」",
+  textEn: "\"A game... made by TBcat...?\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_024:GOTO": { id: "w2_route_tebe_024:GOTO", kind: "GOTO", goto: "w2_route_tebe_025" },
@@ -7698,6 +8110,7 @@ w2_route_tebe_025: {
   convo: "route_tebe",
   speaker: "てべ猫",
   text: "「続けてよ」",
+  textEn: "\"Go on.\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_025:GOTO": { id: "w2_route_tebe_025:GOTO", kind: "GOTO", goto: "w2_route_tebe_026" },
@@ -7709,6 +8122,8 @@ w2_route_tebe_026: {
   speaker: "ナレーション",
   text:
     "お前にとって、ここは遊びのために用意した箱庭……\nカードゲームで戦うための仮想現実だ！ 違うか！？",
+  textEn:
+    "To you, this place is a sandbox...\nA game world built for card battles! Am I wrong!?",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_026:GOTO": { id: "w2_route_tebe_026:GOTO", kind: "GOTO", goto: "w2_route_tebe_027" },
@@ -7720,6 +8135,8 @@ w2_route_tebe_027: {
   speaker: "てべ猫",
   text:
     "「あーあ、君を見くびってたなぁ……」",
+  textEn:
+    "\"Aww... I underestimated you...\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_route_tebe_027:GOTO": { id: "w2_route_tebe_027:GOTO", kind: "GOTO", goto: "w2_devreveal_001" },
@@ -7730,6 +8147,7 @@ w2_devreveal_001: {
   convo: "devreveal",
   speaker: "てべ猫",
   text: "「でもちょっと違うかなぁ。ここは紛れもなく本物の世界だよ。\nその証拠に、みんなちゃんとした実体だしね」",
+  textEn: "\"But that's not quite right. This is a real world.\nEveryone here has a real body, after all.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7743,6 +8161,7 @@ w2_devreveal_002: {
   convo: "devreveal",
   speaker: "ナレーション",
   text: "余計に胸糞じゃねーか！",
+  textEn: "That makes it even worse!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7757,6 +8176,8 @@ w2_devreveal_003: {
   speaker: "てべ猫",
   text:
     "「君が言う通り、この世界はボクがゲーム化したよ」",
+  textEn:
+    "\"Just as you said, I turned this world into a game.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7771,6 +8192,8 @@ w2_devreveal_0032: {
   speaker: "てべ猫",
   text:
     "「すごい良い設定でしょ？ 倒された人がモンスターになって、\nそのモンスターを倒すと人間への恩恵がある」" ,
+  textEn:
+    "\"Nice setting, right? People turn into monsters...\nand killing them benefits humans.\"" ,
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7785,6 +8208,8 @@ w2_devreveal_0033: {
   speaker: "てべ猫",
   text:
     "「お互いに相手を倒そうとすれば、ちゃんと循環してくれるんだ。」" ,
+  textEn:
+    "\"If both sides try to defeat each other, the cycle keeps running nicely.\"" ,
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7799,6 +8224,8 @@ w2_devreveal_0035: {
   speaker: "てべ猫",
   text:
     "「最終的には、プレイヤーが王国側と魔王側に分かれて戦うんだけど、\nなかなかバグが直らなくてさぁ。いまやっとプレイヤーを外から呼んで\nプレイできるレベルまできたのよ」",
+  textEn:
+    "\"Eventually, players split into two sides...kingdom and Demon Lord. and fight,\nbut the bugs just wouldn't go away. Now I've finally reached the point where I can call in\nplayers from the outside and make it playable.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7812,6 +8239,7 @@ w2_devreveal_004: {
   convo: "devreveal",
   speaker: "魔王",
   text: "「なにを……なにを言ってるんだ！？\nだったら、我はゲームの中のキャラクターだとでもいうのか！？」",
+  textEn: "\"What... what are you talking about!?\nAre you saying I am a character in a game!?\"",
  ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_devreveal_004:GOTO": { id: "w2_devreveal_004:GOTO", kind: "GOTO", goto: "w2_devreveal_005" },
@@ -7822,6 +8250,7 @@ w2_devreveal_005: {
   convo: "devreveal",
   speaker: "てべ猫",
   text: "「そうだよ」",
+  textEn: "\"That's right.\"",
  ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_devreveal_005:GOTO": { id: "w2_devreveal_005:GOTO", kind: "GOTO", goto: "w2_devreveal_0055" },
@@ -7832,6 +8261,7 @@ w2_devreveal_0055: {
   convo: "devreveal",
   speaker: "てべ猫",
   text: "「あ、でもAIとかじゃなく、本物だから大丈夫だよ」",
+  textEn: "\"Oh, You're real, so it's fine.\"",
  ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_devreveal_0055:GOTO": { id: "w2_devreveal_0055:GOTO", kind: "GOTO", goto: "w2_devreveal_006" },
@@ -7842,6 +8272,7 @@ w2_devreveal_006: {
   convo: "devreveal",
   speaker: "魔王",
   text: "「なにが大丈夫だ！ ふざけるな！」",
+  textEn: "\"How is that fine!? Do not mock me!\"",
   ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_devreveal_006:GOTO": { id: "w2_devreveal_006:GOTO", kind: "GOTO", goto: "w2_devreveal_007" },
@@ -7853,6 +8284,8 @@ w2_devreveal_007: {
   speaker: "てべ猫",
   text:
     "「あーもう、バグは嫌だなぁ」",
+  textEn:
+    "\"Ugh, I really hate bugs.\"",
  ui: { bg: "throne_maou", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_devreveal_007:GOTO": { id: "w2_devreveal_007:GOTO", kind: "GOTO", goto: "w2_devreveal_0075" },
@@ -7864,6 +8297,8 @@ w2_devreveal_0075: {
   speaker: "てべ猫",
   text:
     "「君さ、ループしてるでしょ？ 今、２週目かい？」",
+  textEn:
+    "\"You're looping, aren't you? Is this your second run?\"",
  ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7878,6 +8313,8 @@ w2_devreveal_0077: {
   speaker: "てべ猫",
   text:
     "「どうりでおかしいと思った。とんでもない不具合じゃん」",
+  textEn:
+    "\"No wonder things felt strange. This is one hell of a bug.\"",
  ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7891,6 +8328,7 @@ w2_devreveal_008: {
   convo: "devreveal",
   speaker: "ナレーション",
   text: "ふざけんな。お前が全ての元凶のくせに。この世界からお前が\nいなくなれば、戦う理由なんてなくなるんだ！",
+  textEn: "Don't mess with me. You're the root cause of all this. If you disappeared\nfrom this world, there would be no reason to fight anymore!",
  ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7904,6 +8342,7 @@ w2_devreveal_009: {
   convo: "devreveal",
   speaker: "てべ猫",
   text: "「意見の不一致だね」",
+  textEn: "\"Then we're done here.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7917,6 +8356,7 @@ w2_devreveal_0095: {
   convo: "devreveal",
   speaker: "てべ猫",
   text: "「デバックありがとう。おかげでとんでもないバグが見つかった。\nでも、もういらないから出てってよ」",
+  textEn: "\"Thanks for debugging. You helped me find one outrageous bug.\nBut I don't need you anymore, so get out.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7930,6 +8370,7 @@ w2_devreveal_010: {
   convo: "devreveal",
   speaker: "ナレーション",
   text: "ああ、出ていくよ。お前を倒してからな！",
+  textEn: "Yeah, I'll get out. After I defeat you!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7943,6 +8384,7 @@ w2_devreveal_0105: {
   convo: "devreveal",
   speaker: "ナレーション",
   text: "お前がいじくりまわしたせいで、大勢の人が苦しんでんのに、\n何も感じないのか！？",
+  textEn: "So many people are suffering because you kept messing with this world.\nDo you feel nothing at all!?",
  ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7956,6 +8398,7 @@ w2_devreveal_011: {
   convo: "devreveal",
   speaker: "てべ猫",
   text: "「うるさいなぁ、君には関係ないじゃん。\n忘れたの？ ここはボクのゲームだよ」",
+  textEn: "\"You're so noisy. This has nothing to do with you.\nDid you forget? This is my game.\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -7988,6 +8431,7 @@ w2_twistspace_001: {
   convo: "twistspace",
   speaker: "てべ猫",
   text: "「開発者権限を使うよ」",
+  textEn: "\"I'll use developer privileges.\"",
   ui: {
     bg: "TWIST_SPACE",
     left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 
@@ -8001,6 +8445,7 @@ w2_twistspace_002: {
   convo: "twistspace",
   speaker: "てべ猫",
   text: "「勇者イッチを、排除する！」",
+  textEn: "\"I will eliminate Hero OP!\"",
   ui: {
     bg: "TWIST_SPACE",
     left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 
@@ -8014,6 +8459,7 @@ w2_broken_throne_001: {
   convo: "broken_throne",
   speaker: "てべ猫",
   text: "「バイバイ、イッチ。もう会うこともないね」",
+  textEn: "\"Bye-bye, OP. We won't be seeing each other again.\"",
   ui: {
     bg: "TWIST_SPACE",
     left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 
@@ -8028,6 +8474,7 @@ w2_broken_throne_002: {
   convo: "broken_throne",
   speaker: "魔王",
   text: "「イッチ！！」",
+  textEn: "\"OP!!\"",
   ui: { bg: "TWIST_SPACE", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_broken_throne_002:GOTO": { id: "w2_broken_throne_002:GOTO", kind: "GOTO", goto: "w2_broken_throne_0025" },
@@ -8046,6 +8493,7 @@ w2_broken_throne_0027: {
   convo: "broken_throne",
   speaker: "ナレーション",
   text: "！？",
+  textEn: "!?",
   ui: { 
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 },
@@ -8063,6 +8511,7 @@ w2_broken_throne_003: {
   convo: "broken_throne",
   speaker: "てべ猫",
   text: "「な、なんで！？ 開発者権限が効かない！？」",
+  textEn: "\"W-why!? My dev privileges aren't working!?\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -8077,6 +8526,7 @@ w2_broken_throne_004: {
   convo: "broken_throne",
   speaker: "ナレーション",
   text: "全て思い出した……",
+  textEn: "I remember...  everything...",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -8090,6 +8540,7 @@ w2_broken_throne_0045: {
   convo: "broken_throne",
   speaker: "ナレーション",
   text: "確かに、俺はこの世界を繰り返している……",
+  textEn: "I've been looping this world...",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -8103,6 +8554,7 @@ w2_broken_throne_005: {
   convo: "broken_throne",
   speaker: "てべ猫",
   text: "「１周目に、この世界の免疫を獲得したっての！？\nそんなこと、できる訳がないよ！」",
+  textEn: "\"You became immune to this world on your first run!?\nThat's impossible!\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -8116,6 +8568,7 @@ w2_broken_throne_006: {
   convo: "broken_throne",
   speaker: "ナレーション",
   text: "お前も気づいてなかったんだな。循環は世界の中だけじゃない。\n世界自体が、循環の中にあるんだ！",
+  textEn: "You didn't notice either. The cycle isn't just inside this world...\nThis world is inside a cycle!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -8129,6 +8582,7 @@ w2_broken_throne_007: {
   convo: "broken_throne",
   speaker: "てべ猫",
   text: "「訳わかんないことばかり！ ボクのゲームで勝手なことしないでよ！」",
+  textEn: "\"None of this makes any sense!\nStop doing whatever you want in my game!\"",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -8142,6 +8596,7 @@ w2_broken_throne_008: {
   convo: "broken_throne",
   speaker: "ナレーション",
   text: "てべ猫、お前が書いたコードも全部分かるぞ！",
+  textEn: "TBcat... I can see your code!",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -8155,6 +8610,7 @@ w2_broken_throne_0085: {
   convo: "broken_throne",
   speaker: "ナレーション",
   text: "ーーここだ！ーー",
+  textEn: "--There it is!--",
   ui: {
     bg: "throne_maou",
     left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 
@@ -8168,6 +8624,7 @@ w2_broken_throne_009: {
   convo: "broken_throne",
   speaker: "てべ猫",
   text: "「！？」",
+  textEn: "\"!?\"",
   ui: { bg: "TWIST_SPACE1", left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 },
   effects: [
     { type: "PLAY_SE", key: "SE27_EXPLOSION" },
@@ -8183,6 +8640,7 @@ w2_broken_throne_0095: {
   convo: "broken_throne",
   speaker: "てべ猫",
   text: "「な、なにするんだ！？ ひどいじゃないか！」",
+  textEn: "\"W-what are you doing!?\nThat's messed up!\"",
   ui: { bg: "TWIST_SPACE1", left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 },
 },
 "w2_broken_throne_0095:GOTO": { id: "w2_broken_throne_0095:GOTO", kind: "GOTO", goto: "w2_broken_throne_010" },
@@ -8193,6 +8651,7 @@ w2_broken_throne_010: {
   convo: "broken_throne",
   speaker: "ナレーション",
   text: "「ひどいのはお前だ！ 人の命をもてあそびやがって！ \n俺が全部書き換えてやる！」",
+  textEn: "\"You're the one who messed up! You toyed with people's lives!\nI'll rewrite everything!\"",
   ui: { bg: "TWIST_SPACE1", left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 },
 },
 "w2_broken_throne_010:GOTO": { id: "w2_broken_throne_010:GOTO", kind: "GOTO", goto: "w2_broken_throne_011" },
@@ -8203,6 +8662,7 @@ w2_broken_throne_011: {
   convo: "broken_throne",
   speaker: "てべ猫",
   text: "「やめろ！ これ以上、やらせるもんか！」",
+  textEn: "\"Stop! I won't let you go any further!\"",
   ui: { bg: "TWIST_SPACE1", left: "てべ猫", centerLeft: 1.0, leftScale: 1.05, leftY: -230, leftWidthPct: 50 },
 },
 "w2_broken_throne_011:GOTO": { id: "w2_broken_throne_011:GOTO", kind: "GOTO", goto: "w2_prebattle_013" },
@@ -8254,6 +8714,7 @@ w2_after_b13_002: {
   convo: "after_b13",
   speaker: "てべ猫泣き2",
   text: "「ウソだウソだウソだ！ ボクが負けるなんて……。\nせっかく作ったのに……！」",
+  textEn: "\"No, no, no! No way... I lost...\nAfter I worked so hard to make this...!\"",
   ui: { bg: "TWIST_SPACE1", left: "てべ猫泣き2", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_after_b13_002:GOTO": { id: "w2_after_b13_002:GOTO", kind: "GOTO", goto: "w2_after_b13_003" },
@@ -8264,6 +8725,7 @@ w2_after_b13_003: {
   convo: "after_b13",
   speaker: "ナレーション",
   text: "てべ猫、お前はやりすぎた。",
+  textEn: "TBcat... you went too far.",
   ui: { bg: "TWIST_SPACE1", left: "てべ猫泣き2", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_after_b13_003:GOTO": { id: "w2_after_b13_003:GOTO", kind: "GOTO", goto: "w2_after_b13_004" },
@@ -8274,6 +8736,7 @@ w2_after_b13_004: {
   convo: "after_b13",
   speaker: "てべ猫泣き2",
   text: "「うるさい……！ こんなはずじゃ……\nボクは……ご主人様に喜んで欲しかっただけなのに……！」",
+  textEn: "\"Shut up...! This wasn't supposed to happen...\nI just... wanted my master to be happy...!\"",
   ui: { bg: "TWIST_SPACE1", left: "てべ猫泣き2", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_after_b13_004:GOTO": { id: "w2_after_b13_004:GOTO", kind: "GOTO", goto: "w2_after_b13_0045" },
@@ -8284,6 +8747,7 @@ w2_after_b13_0045: {
   convo: "after_b13",
   speaker: "てべ猫",
   text: "「でも、君たちも終わりだよ。\n管理者がいなくなった世界の歪みは直せない！」",
+  textEn: "\"But you're finished too.\nWithout an admin...this world can't fix itself!\"",
   ui: { bg: "TWIST_SPACE1", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_after_b13_0045:GOTO": { id: "w2_after_b13_0045:GOTO", kind: "GOTO", goto: "w2_after_b13_005" },
@@ -8294,6 +8758,7 @@ w2_after_b13_005: {
   convo: "after_b13",
   speaker: "魔王",
   text: "「イッチ！ 空間が！」",
+  textEn: "\"OP! The space is collapsing!\"",
   ui: { bg: "TWIST_SPACE2",left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35  },
   effects: [
     { type: "PLAY_SE", key: "SE27_EXPLOSION" },
@@ -8308,6 +8773,7 @@ w2_after_b13_006: {
   convo: "after_b13",
   speaker: "ナレーション",
   text: "大丈夫。きっとこの世界の異物がいなくなれば、\n元に戻るはずだ！",
+  textEn: "It'll be okay. If we’re gone...\nthis world should go back to normal!",
   ui: { bg: "TWIST_SPACE2",left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35  },
 },
 "w2_after_b13_006:GOTO": { id: "w2_after_b13_006:GOTO", kind: "GOTO", goto: "w2_after_b13_007" },
@@ -8318,6 +8784,7 @@ w2_after_b13_007: {
   convo: "after_b13",
   speaker: "魔王",
   text: "「異物って……？」",
+  textEn: "\"Foreign elements...?\"",
   ui: { bg: "TWIST_SPACE2",left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35  },
 },
 "w2_after_b13_007:GOTO": { id: "w2_after_b13_007:GOTO", kind: "GOTO", goto: "w2_after_b13_008" },
@@ -8328,6 +8795,7 @@ w2_after_b13_008: {
   convo: "after_b13",
   speaker: "ナレーション",
   text: "てべ猫と、俺だ。",
+  textEn: "TBcat... and me.",
   ui: { bg: "TWIST_SPACE2", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35  },
 },
 "w2_after_b13_008:GOTO": { id: "w2_after_b13_008:GOTO", kind: "GOTO", goto: "w2_vortex_fx_001" },
@@ -8352,6 +8820,7 @@ w2_vortex_002: {
   convo: "vortex",
   speaker: "魔王",
   text: "「イッチ……何するつもり？」",
+  textEn: "\"OP... what are you going to do?\"",
   ui: { bg: "TWIST_SPACE2", left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35  },
 },
 "w2_vortex_002:GOTO": { id: "w2_vortex_002:GOTO", kind: "GOTO", goto: "w2_vortex_003" },
@@ -8362,6 +8831,7 @@ w2_vortex_003: {
   convo: "vortex",
   speaker: "ナレーション",
   text: "じゃあな、魔王。元気で！",
+  textEn: "See you, Demon Lord.",
  ui: { bg: "TWIST_SPACE2",left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35  },
 },
 "w2_vortex_003:GOTO": { id: "w2_vortex_003:GOTO", kind: "GOTO", goto: "w2_vortex_0035" },
@@ -8372,6 +8842,7 @@ w2_vortex_0035: {
   convo: "vortex",
   speaker: "ナレーション",
   text: "行くぞ、てべ猫。お互い元の世界に戻ろう！",
+  textEn: "We’re going back, TBcat.",
  ui: { bg: "TWIST_SPACE2",left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40, right: "魔王", centerRight: 0.2, rightScale: 1.0, rightY: -5, rightWidthPct: 35 },
 },
 "w2_vortex_0035:GOTO": { id: "w2_vortex_0035:GOTO", kind: "GOTO", goto: "w2_vortex_fx_suction" },
@@ -8393,6 +8864,7 @@ w2_vortex_004: {
   convo: "vortex",
   speaker: "てべ猫",
   text: "「うわーーー！」",
+  textEn: "\"Uwaaaah!\"",
   ui: { bg: "TWIST_SPACE2", centerFx: "VORTEX", centerFxWidthPct: 60, centerFxScale: 1.0, left: "てべ猫", centerLeft: 0.1, leftScale: 1.05, leftY: -250, leftWidthPct: 40,},
 },
 "w2_vortex_004:GOTO": { id: "w2_vortex_004:GOTO", kind: "GOTO", goto: "w2_hand_fx_001" },
@@ -8428,6 +8900,7 @@ w2_black_001: {
   convo: "reality",
   speaker: "先輩",
   text: "「{playerName}先生…………」",
+  textEn: "\"Dr. {playerName}...\"",
   ui: { bg: "BLACK" },
   effects: [{ type: "FADE_IN", ms: 450 }],
 },
@@ -8446,6 +8919,7 @@ w2_ns_002: {
   convo: "ns",
   speaker: "ナレーション",
   text: "あ、お疲れ様です。",
+  textEn: "Hey, good work.",
   ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
 },
 "w2_ns_002:GOTO": { id: "w2_ns_002:GOTO", kind: "GOTO", goto: "w2_ns_004" },
@@ -8456,6 +8930,7 @@ w2_ns_004: {
   convo: "ns",
   speaker: "先輩",
   text: "「入院の指示入れた？」",
+  textEn: "\"Did you put in the admission orders?\"",
   ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
 },
 "w2_ns_004:GOTO": { id: "w2_ns_004:GOTO", kind: "GOTO", goto: "w2_ns_005" },
@@ -8466,6 +8941,7 @@ w2_ns_005: {
   convo: "ns",
   speaker: "ナレーション",
   text: "すいません、まだです。先に処置やろうと思ってます！",
+  textEn: "Sorry, not yet. I was gonna do the procedures first!",
   ui: { bg: "NURSE", right: "先輩", centerRight: 1, rightWidthPct: 50 },
 },
 "w2_ns_005:GOTO": { id: "w2_ns_005:GOTO", kind: "GOTO", goto: "w2_ns_006" },
@@ -8476,6 +8952,7 @@ w2_ns_006: {
   convo: "ns",
   speaker: "先輩",
   text: "「オッケー。じゃあ入院指示は私が入れとくよ」",
+  textEn: "\"Okay, I'll put them in.\"",
   ui: { bg: "NURSE", right: "先輩", centerRight: 1, rightWidthPct: 50},
 },
 "w2_ns_006:GOTO": { id: "w2_ns_006:GOTO", kind: "GOTO", goto: "w2_ns_007" },
@@ -8486,6 +8963,7 @@ w2_ns_007: {
   convo: "ns",
   speaker: "ナレーション",
   text: "いえ、自分でやります！",
+  textEn: "No, I'll do it myself!",
  ui: { bg: "NURSE", right: "先輩", centerRight: 1, rightWidthPct: 50 },
 },
 "w2_ns_007:GOTO": { id: "w2_ns_007:GOTO", kind: "GOTO", goto: "w2_ns_008" },
@@ -8496,6 +8974,7 @@ w2_ns_008: {
   convo: "ns",
   speaker: "先輩",
   text: "「いいんだよ。こういうのは手分けしてやるもんなの」",
+  textEn: "\"It's fine. That's how it works—we split things up.\"",
   ui: { bg: "NURSE", right: "先輩", centerRight: 1, rightWidthPct: 50 },
 },
 "w2_ns_008:GOTO": { id: "w2_ns_008:GOTO", kind: "GOTO", goto: "w2_ns_009" },
@@ -8506,6 +8985,7 @@ w2_ns_009: {
   convo: "ns",
   speaker: "ナレーション",
   text: "ありがとうございます！",
+  textEn: "Thank you!",
   ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
 },
 "w2_ns_009:GOTO": { id: "w2_ns_009:GOTO", kind: "GOTO", goto: "w2_ns_010" },
@@ -8516,6 +8996,7 @@ w2_ns_010: {
   convo: "ns",
   speaker: "先輩",
   text: "「カンファまであまり時間ないからね。一気に終わらせよう」",
+  textEn: "\"We don't have much time before rounds.\nLet's finish this up.\"",
   ui: { bg: "NURSE", right: "先輩", centerRight: 1 , rightWidthPct: 50},
 },
 "w2_ns_010:GOTO": { id: "w2_ns_010:GOTO", kind: "GOTO", goto: "w2_ns_011" },
@@ -8526,6 +9007,7 @@ w2_ns_011: {
   convo: "ns",
   speaker: "ナレーション",
   text: "了解です！",
+  textEn: "Got it!",
   ui: { bg: "NURSE", right: "先輩", centerRight: 1, rightWidthPct: 50 },
 },
 "w2_ns_011:GOTO": { id: "w2_ns_011:GOTO", kind: "GOTO", goto: "w2_ns_012" },
@@ -8554,7 +9036,8 @@ w2_rooftop_002: {
   kind: "LINE",
   convo: "rooftop",
   speaker: "先輩",
-  text: "「{playerName}先生さ、最近ちょっと変わったよね。何かあったの？」",
+  text: "「{playerName}先生さ、\n最近ちょっと変わったよね。何かあったの？」",
+  textEn: "\"Dr. {playerName},\nyou've been a bit different lately. Something happen?\"",
   ui: {
     bg: "ROOFTOP",
     right: "先輩", centerRight: 1, rightWidthPct: 50
@@ -8568,6 +9051,7 @@ w2_rooftop_003: {
   convo: "rooftop",
   speaker: "ナレーション",
   text: "いや、なにっていうか……\nその、自分でも信じられない感じで……",
+  textEn: "Well, it's just...\nI can hardly believe it myself...",
   ui: {
     bg: "ROOFTOP",
     right: "先輩", centerRight: 1, rightWidthPct: 50
@@ -8581,6 +9065,7 @@ w2_rooftop_0032: {
   convo: "rooftop",
   speaker: "先輩",
   text: "「なに、言えない感じのこと？」",
+  textEn: "\"What, something you can't talk about?\"",
   ui: {
     bg: "ROOFTOP",
     right: "先輩", centerRight: 1, rightWidthPct: 50
@@ -8594,6 +9079,7 @@ w2_rooftop_0035: {
   convo: "rooftop",
   speaker: "ナレーション",
   text: "まぁ……言っても信じられないっすよ、きっと。",
+  textEn: "Well... even if I told you, you probably wouldn't believe it.",
   ui: {
     bg: "ROOFTOP",
     right: "先輩", centerRight: 1, rightWidthPct: 50
@@ -8607,6 +9093,7 @@ w2_rooftop_004: {
   convo: "rooftop",
   speaker: "先輩",
   text: "「ふーん……」",
+  textEn: "\"Hmm...\"",
   ui: {
     bg: "ROOFTOP",
     right: "先輩", centerRight: 1, rightWidthPct: 50
@@ -8620,6 +9107,7 @@ w2_rooftop_0045: {
   convo: "rooftop",
   speaker: "先輩",
   text: "「なんか、いい感じだね」",
+  textEn: "\"You seem... brighter.\"",
   ui: {
     bg: "ROOFTOP",
     right: "先輩", centerRight: 1, rightWidthPct: 50
@@ -8633,6 +9121,7 @@ w2_rooftop_005: {
   convo: "rooftop",
   speaker: "ナレーション",
   text: "え……あ、ありがとうございます！",
+  textEn: "Oh... uh, thank you!",
   ui: {
     bg: "ROOFTOP",
     right: "先輩", centerRight: 1, rightWidthPct: 50
@@ -8666,6 +9155,7 @@ w2_rooftop_007: {
   convo: "rooftop",
   speaker: "ナレーション",
   text: "あ、お前っ！！！！",
+  textEn: "You!!!!",
   ui: {
     bg: "ROOFTOP",
     left: "てべ猫",
@@ -8688,6 +9178,7 @@ w2_rooftop_008: {
   convo: "rooftop",
   speaker: "先輩1",
   text: "「もう、ダメでしょー」",
+  textEn: "\"Come on, you can't be here.\"",
   ui: {
     bg: "ROOFTOP",
     left: "てべ猫",
@@ -8710,6 +9201,7 @@ w2_rooftop_009: {
   convo: "rooftop",
   speaker: "ナレーション",
   text: "先輩……そのネコ……！？",
+  textEn: "Senpai... that cat...!?",
   ui: {
     bg: "ROOFTOP",
     left: "てべ猫",
@@ -8732,6 +9224,7 @@ w2_rooftop_010: {
   convo: "rooftop",
   speaker: "先輩1",
   text: "「かわいいでしょ。てべ猫っていうの」",
+  textEn: "\"Cute, right? His name is TBcat.\"",
   ui: {
     bg: "ROOFTOP",
     left: "てべ猫",
@@ -8754,6 +9247,7 @@ w2_rooftop_0102: {
   convo: "rooftop",
   speaker: "先輩1",
   text: "「何度言っても入ってきちゃってねぇ」",
+  textEn: "\"No matter how many times I tell him, he keeps sneaking in.\"",
   ui: {
     bg: "ROOFTOP",
     left: "てべ猫",
@@ -8776,6 +9270,7 @@ w2_rooftop_0105: {
   convo: "rooftop",
   speaker: "先輩1",
   text: "「内緒だよ？」",
+  textEn: "\"This stays between us, okay?\"",
   ui: {
     bg: "ROOFTOP",
     left: "てべ猫",

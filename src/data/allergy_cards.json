@@ -2,6 +2,7 @@
   {
     "id": "ALLERGY_PCN",
     "name": "ペニシリン系薬アレルギー",
+    "name_en": "Penicillin Allergy",
     "type": "state",
     "subtype": "allergy",
     "cost": 0,
@@ -15,6 +16,7 @@
   {
     "id": "ALLERGY_CEPH",
     "name": "セファロスポリンアレルギー",
+    "name_en": "Cephalosporin Allergy",
     "type": "state",
     "subtype": "allergy",
     "cost": 0,
@@ -28,6 +30,7 @@
   {
     "id": "ALLERGY_CARB",
     "name": "カルバペネム系薬アレルギー",
+    "name_en": "Carbapenem Allergy",
     "type": "state",
     "subtype": "allergy",
     "cost": 0,
@@ -41,6 +44,7 @@
   {
     "id": "ALLERGY_FQ",
     "name": "ニューキノロン系薬アレルギー",
+    "name_en": "Fluoroquinolone Allergy",
     "type": "state",
     "subtype": "allergy",
     "cost": 0,
@@ -48,7 +52,7 @@
     "face_down": true,
     "once": true,
     "deckLimit": 1,
-    "cancel_abx": ["LVFX", "CTFX", "LSFX"],
+    "cancel_abx": ["LVFX", "CFPM", "LSFX"],
     "effect": "ニューキノロン系抗菌薬（レボフロキサシン、ガレノキサシン）を1度だけ無効化する。"
   }
 ]

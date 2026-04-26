@@ -3,6 +3,7 @@
     "id": "TB",
     "name": "結核菌",
     "category": "抗酸菌",
+    "name_en": "TB",
     "type": "infection",
     "cost": 3,
     "is": 1,
@@ -14,6 +15,7 @@
     {
     "id": "NTM",
     "name": "非結核性抗酸菌",
+    "name_en": "NTM",
     "category": "抗酸菌",
     "type": "infection",
     "cost": 1,
@@ -26,6 +28,7 @@
   {
   "id": "SPN",
   "name": "肺炎球菌",
+  "name_en": "S.pneumoniae",
   "category": "細菌",
   "type": "infection",
   "cost": 1,
@@ -40,6 +43,7 @@
 {
   "id": "HINF",
   "name": "インフルエンザ菌",
+  "name_en": "H.influenzae",
   "category": "細菌",
   "type": "infection",
   "cost": 1,
@@ -51,6 +55,7 @@
   {
     "id": "MCAT",
     "name": "モラクセラ",
+    "name_en": "Moraxella",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -61,6 +66,7 @@
   {
     "id": "ECOLI",
     "name": "大腸菌",
+    "name_en": "E.coli",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -71,6 +77,7 @@
   {
     "id": "KLEB",
     "name": "クレブシエラ",
+    "name_en": "Klebsiella",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -81,6 +88,7 @@
   {
   "id": "SAUR",
   "name": "黄色ブドウ球菌",
+  "name_en": "S.aureus",
   "category": "細菌",
   "type": "infection",
   "cost": 1,
@@ -101,6 +109,7 @@
   {
   "id": "CONS",
   "name": "コアグラーゼ陰性ブドウ球菌",
+  "name_en": "CNS",
   "category": "細菌",
   "type": "infection",
   "cost": 1,
@@ -117,6 +126,7 @@
   {
   "id": "ENTERO",
   "name": "腸球菌",
+  "name_en": "Enterococcus",
   "category": "細菌",
   "type": "infection",
   "cost": 1,
@@ -128,6 +138,7 @@
   {
     "id": "FUSO",
     "name": "フゾバクテリウム",
+    "name_en": "Fusobacterium",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -139,6 +150,7 @@
   {
   "id": "MYCO",
   "name": "マイコプラズマ",
+  "name_en": "Mycoplasma",
   "category": "細菌",
   "type": "infection",
   "cost": 1,
@@ -150,6 +162,7 @@
   {
   "id": "CHLAM",
   "name": "クラミジア",
+  "name_en": "Chlamydia",
   "category": "細菌",
   "type": "infection",
   "cost": 0,
@@ -162,6 +175,7 @@
   {
     "id": "LEGIO",
     "name": "レジオネラ",
+    "name_en": "Legionella",
     "category": "細菌",
     "type": "infection",
     "cost": 2,
@@ -173,6 +187,7 @@
   {
     "id": "PAE",
     "name": "緑膿菌",
+    "name_en": "P.aeruginosa",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -184,6 +199,7 @@
   {
     "id": "ENB",
     "name": "エンテロバクター",
+    "name_en": "Enterobacter",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -194,6 +210,7 @@
   {
     "id": "SERR",
     "name": "セラチア",
+    "name_en": "Serratia",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -204,6 +221,7 @@
   {
     "id": "ABAU",
     "name": "アシネトバクター",
+    "name_en": "Acinetobacter",
     "category": "細菌",
     "type": "infection",
     "cost": 0,
@@ -215,6 +233,7 @@
   {
     "id": "CFRE",
     "name": "シトロバクター",
+    "name_en": "Citrobacter",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -225,6 +244,7 @@
   {
     "id": "BFRAG",
     "name": "バクテロイデス",
+    "name_en": "Bacteroides",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -236,6 +256,7 @@
   {
     "id": "STREP",
     "name": "溶連菌",
+    "name_en": "Streptococcus",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -247,6 +268,7 @@
   {
     "id": "PEPTO",
     "name": "ペプトストレプトコッカス",
+    "name_en": "Peptostreptococcus",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -258,6 +280,7 @@
   {
   "id": "SALM",
   "name": "サルモネラ",
+  "name_en": "Salmonella",
   "category": "細菌",
   "type": "infection",
   "cost": 1,
@@ -272,6 +295,7 @@
   {
     "id": "NGON",
     "name": "淋菌",
+    "name_en": "N.gonorrhoeae",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -283,6 +307,7 @@
   {
     "id": "CAMP",
     "name": "カンピロバクター",
+    "name_en": "Campylobacter",
     "category": "細菌",
     "type": "infection",
     "cost": 0,
@@ -294,6 +319,7 @@
   {
     "id": "SYPH",
     "name": "梅毒",
+    "name_en": "Syphilis",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -305,6 +331,7 @@
   {
     "id": "BCER",
     "name": "バチルス",
+    "name_en": "Bacillus",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -316,6 +343,7 @@
   {
     "id": "NOC",
     "name": "ノカルジア",
+    "name_en": "Nocardia",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -326,6 +354,7 @@
   {
     "id": "ACTINO",
     "name": "アクチノマイセス",
+    "name_en": "Actinomyces",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -336,6 +365,7 @@
   {
     "id": "PERT",
     "name": "百日咳",
+    "name_en": "Pertussis",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -346,6 +376,7 @@
   {
     "id": "NMEN",
     "name": "髄膜炎菌",
+    "name_en": "N.meningitidis",
     "category": "細菌",
     "type": "infection",
     "cost": 2,
@@ -357,6 +388,7 @@
   {
     "id": "LIST",
     "name": "リステリア",
+    "name_en": "Listeria",
     "category": "細菌",
     "type": "infection",
     "cost": 3,
@@ -367,6 +399,7 @@
   {
     "id": "CORNY",
     "name": "コリネバクテリウム",
+    "name_en": "Corynebacterium",
     "category": "細菌",
     "type": "infection",
     "cost": 0,
@@ -378,6 +411,7 @@
   {
   "id": "CDI",
   "name": "クロストリジオイデス",
+  "name_en": "CDI",
   "category": "細菌",
   "type": "infection",
   "cost": 0,
@@ -390,6 +424,7 @@
 {
   "id": "CPERF",
   "name": "クロストリジウム",
+  "name_en": "Clostridium",
   "category": "細菌",
   "type": "infection",
   "cost": 1,
@@ -405,6 +440,7 @@
   {
     "id": "PROT",
     "name": "プロテウス",
+    "name_en": "Proteus",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -415,6 +451,7 @@
   {
     "id": "AERO",
     "name": "エロモナス",
+    "name_en": "Aeromonas",
     "category": "細菌",
     "type": "infection",
     "cost": 1,
@@ -426,6 +463,7 @@
   {
     "id": "PAST",
     "name": "パスツレラ",
+    "name_en": "Pasteurella",
     "category": "細菌",
     "type": "infection",
     "cost": 0,
@@ -437,6 +475,7 @@
   {
   "id": "CAND",
   "name": "カンジダ",
+  "name_en": "Candida",
   "category": "真菌",
   "type": "infection",
   "cost": 1,
@@ -456,6 +495,7 @@
   {
     "id": "ASPG",
     "name": "アスペルギルス",
+    "name_en": "Aspergillus",
     "category": "真菌",
     "type": "infection",
     "cost": 1,
@@ -467,6 +507,7 @@
   {
     "id": "CRYP",
     "name": "クリプトコッカス",
+    "name_en": "Cryptococcus",
     "category": "真菌",
     "type": "infection",
     "cost": 1,
@@ -477,6 +518,7 @@
   {
     "id": "PCP",
     "name": "ニューモシスチス",
+    "name_en": "Pneumocystis",
     "category": "真菌",
     "type": "infection",
     "cost": 1,
@@ -488,6 +530,7 @@
   {
     "id": "MUCOR",
     "name": "ムーコル",
+    "name_en": "Mucor",
     "category": "真菌",
     "type": "infection",
     "cost": 1,
@@ -499,6 +542,7 @@
   {
     "id": "FLU",
     "name": "インフルエンザウイルス",
+    "name_en": "Influenza Virus",
     "category": "ウイルス",
     "type": "infection",
     "cost": 1,
@@ -510,6 +554,7 @@
   {
     "id": "COVID",
     "name": "COVID-19",
+    "name_en": "COVID-19",
     "category": "ウイルス",
     "type": "infection",
     "cost": 1,
@@ -521,6 +566,7 @@
   {
     "id": "DENGUE",
     "name": "デング熱ウイルス",
+    "name_en": "Dengue Virus",
     "category": "ウイルス",
     "type": "infection",
     "cost": 0,
@@ -532,6 +578,7 @@
   {
     "id": "CMV",
     "name": "サイトメガロウイルス",
+    "name_en": "Cytomegalovirus",
     "category": "ウイルス",
     "type": "infection",
     "cost": 1,
@@ -543,6 +590,7 @@
   {
   "id": "INF_STENOTROPHOMONAS",
   "name": "マルトフィリア",
+  "name_en": "S.maltophilia",
   "category": "細菌",
   "type": "infection",
   "cost": 1,

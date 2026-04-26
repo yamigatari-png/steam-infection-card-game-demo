@@ -33,6 +33,30 @@ export type OrgCode = keyof typeof ORG_CODE_TO_JP;
 export const ORG_JP_TO_CODE: Record<Organ, OrgCode> =
   Object.fromEntries(Object.entries(ORG_CODE_TO_JP).map(([code, jp]) => [jp, code])) as any;
 
+export type Lang = "ja" | "en";
+
+export function getOrganLabel(org: Organ, lang: Lang): string {
+  if (lang === "ja") return org;
+
+  const map: Record<Organ, string> = {
+    "肺・気管支": "Lung / Bronchus",
+    "耳・鼻": "Ear / Nose",
+    "咽頭・頸部": "Pharynx / Neck",
+    "中枢神経": "CNS",
+    "心臓": "Heart",
+    "血液": "Blood",
+    "骨/関節/筋肉": "Bone / Joint / Muscle",
+    "皮膚": "Skin",
+    "眼": "Eye",
+    "腸管": "Intestine",
+    "肝胆道": "Hepatobiliary",
+    "尿路": "Urinary Tract",
+    "生殖器": "Genital Organs",
+  };
+
+  return map[org] ?? org;
+}
+
 /** ───────────────
  *  カード
  *  ─────────────── */
@@ -42,6 +66,7 @@ export type CardType = "infection" | "antibiotic" | "state" | "allergy" | "assis
 export type Card = {
   id: string;
   name: string;
+  name_en?: string;
   type: CardType;
   cost?: number;
   is?: number;                 // 重症化のスコア等
@@ -128,7 +153,9 @@ export type Winner =
   | { type: "CURE"; by: 0 | 1 }
   | { type: "DECKOUT_WIN"; by: 0 | 1 }
   | { type: "DECKOUT_DRAW" }
-  | { type: "ASSIST_DR"; by: 0 | 1 };
+  | { type: "HC_DRAW" }  
+  | { type: "ASSIST_DR"; by: 0 | 1 }
+  | { type: "RETIRE"; by: 1 };
 
 /** 初期感染フェーズの段階 */
 export type InitStep = "p0" | "p1" | "done";

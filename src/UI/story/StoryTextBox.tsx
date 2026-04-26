@@ -1,9 +1,12 @@
 // src/UI/story/StoryTextBox.tsx
 import React, { useMemo, useState, useEffect, useLayoutEffect, useRef } from "react";
 import type { Speaker } from "../../logic/story/storyTypes";
-import { SPEAKER_LABEL } from "./storyCast";
+import { getSpeakerLabel } from "./storyCast";
+
+type Lang = "ja" | "en";
 
 export function StoryTextBox(props: {
+  lang: Lang;
   speaker: Speaker;
   text: string;
   onNext: () => void;
@@ -29,7 +32,7 @@ export function StoryTextBox(props: {
   // ★追加：全文表示できているかを親へ通知
   onAllShownChange?: (allShown: boolean) => void;
 }) {
-  const label = SPEAKER_LABEL[props.speaker] ?? (props.speaker as any);
+  const label = getSpeakerLabel(props.speaker, props.lang);
 
   const fontSize = props.fontSize ?? 32;
   const lineHeight = props.lineHeight ?? 1.75;

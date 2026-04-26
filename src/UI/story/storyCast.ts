@@ -2,7 +2,9 @@
 import type { Speaker } from "../../logic/story/storyTypes";
 import { withBase } from "../assets";
 
-export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {  
+type Lang = "ja" | "en";
+
+export const SPEAKER_LABEL_JA: Partial<Record<Speaker, string>> = {
   "ナレーション": "",
   "てべ猫": "てべ猫",
   "王": "王",
@@ -84,6 +86,106 @@ export const SPEAKER_LABEL: Partial<Record<Speaker, string>> = {
   "てべ猫1":""
 };
 
+const SPEAKER_LABEL_EN: Partial<Record<Speaker, string>> = {
+  "ナレーション": "",
+  "てべ猫": "Tebeneko",
+  "てべ猫右": "Tebeneko",
+  "てべ猫喜び": "Tebeneko",
+  "てべ猫呆れ2": "Tebeneko",
+  "てべ猫喜び2": "Tebeneko",
+  "てべ猫嫌味": "Tebeneko",
+  "てべ猫驚き": "Tebeneko",
+  "てべ猫泣き": "Tebeneko",
+  "てべ猫残念": "Tebeneko",
+  "てべ猫怒り": "Tebeneko",
+  "てべ猫慌て": "Tebeneko",
+  "てべ猫遠い目": "Tebeneko",
+  "てべ猫呆れ": "Tebeneko",
+  "てべ猫呆れ3": "Tebeneko",
+  "てべ猫泣き2": "Tebeneko",
+  "てべ猫1": "",
+
+  "王": "King",
+  "王1": "King",
+  "王2": "King",
+  "元王": "King",
+
+  "先輩": "Senpai",
+  "先輩1": "Senpai",
+
+  "兵士A": "Soldier A",
+  "兵士B": "Soldier B",
+  "兵士C": "Soldier C",
+
+  "元兵士１": "Former Soldier 1",
+  "元兵士２": "Former Soldier 2",
+  "元兵士３": "Former Soldier 3",
+
+  "元傭兵１": "Former Mercenary 1",
+  "元僧侶": "Former Priest",
+  "元盗賊": "Former Thief",
+
+  "子供": "Kid",
+  "子供花": "Kid",
+
+  "鍛冶師": "Blacksmith",
+  "橋のモンスター": "Bridge Monster",
+  "ワーム": "Worm",
+  "商人": "Merchant",
+
+  "元砂漠の賞金稼ぎ": "Former Desert Bounty Hunter",
+  "元砂漠の民": "Former Desert Tribesman",
+  "元砂漠の冒険者": "Former Desert Adventurer",
+
+  "水夫": "Sailor",
+  "水夫右": "Sailor",
+  "元海賊": "Former Pirate",
+  "海賊": "Pirate",
+  "海賊手下": "Pirate Henchman",
+
+  "元修行僧1": "Former Monk 1",
+  "元修行僧2": "Former Monk 2",
+  "老師": "Master",
+
+  "元熱帯兵": "Former Tropical Soldier",
+  "元熱帯山賊2": "Former Tropical Bandit 2",
+
+  "怪鳥": "kind of giant bird",
+  "怪鳥+山賊": "kind of giant bird + Bandit",
+
+  "冒険者A": "Adventurer A",
+  "冒険者A右": "Adventurer A",
+  "冒険者B": "Adventurer B",
+  "冒険者C": "Adventurer C",
+  "冒険者D": "Adventurer D",
+
+  "元冒険者３": "Former Adventurer 3",
+  "元冒険者４": "Former Adventurer 4",
+  "元勇者": "Former Hero",
+
+  "執事": "Butler",
+  "メイド": "Maid",
+  "執事のモンスター": "Butler Monster",
+  "メイドのモンスター": "Maid Monster",
+
+  "魔王": "Demon Lord",
+  "勇者": "Hero",
+  "3匹のモンスター": "Three Monsters",
+  "勇者＋モンスター３匹": "Hero + Three Monsters",
+
+  "賞金稼ぎA": "Bounty Hunter A",
+  "賞金稼ぎB": "Bounty Hunter B",
+
+  "モンスター（元冒険者１）": "Monster (Former Adventurer 1)",
+  "モンスター（元冒険者２）": "Monster (Former Adventurer 2)",
+
+  "精霊": "Card Spirit",
+  "イッチ": "OP",
+  "？？？": "???",
+  "女A": "Woman A",
+  "女A左": "Woman A",
+};
+
 // public/ 配下は /assets/... で参照できる
 export const SPEAKER_PORTRAIT: Partial<Record<Speaker, string>> = {
   "てべ猫": "/assets/storyavatars/tebeneko_fix.webp",
@@ -162,6 +264,14 @@ export const SPEAKER_PORTRAIT: Partial<Record<Speaker, string>> = {
   "水夫右": "/assets/storyavatars/水夫右.webp",
   "勇者＋モンスター３匹": "/assets/storyavatars/勇者＋モンスター３匹.webp",
 };
+
+export const SPEAKER_LABEL = SPEAKER_LABEL_JA;
+
+export function getSpeakerLabel(s?: Speaker, lang: Lang = "ja"): string {
+  if (!s) return "";
+  const table = lang === "en" ? SPEAKER_LABEL_EN : SPEAKER_LABEL_JA;
+  return table[s] ?? String(s);
+}
 
 // ★追加：候補を複数返す（webp優先、png保険）
 export function getPortraitCandidates(s?: Speaker): string[] {

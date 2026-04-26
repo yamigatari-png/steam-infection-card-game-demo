@@ -25,20 +25,23 @@ export type StoryEffect =
 
 export type StoryNode =
   | {
-      id: string;
-      kind: "LINE";
-      convo?: string;
-      speaker: Speaker;
-      text: string;
-      ui?: StoryUI; 
-      effects?: StoryEffect[];
+    id: string;
+    kind: "LINE";
+    convo?: string;
+    speaker: Speaker;
+    speakerEn?: string;
+    text: string;
+    textEn?: string;
+    ui?: StoryUI; 
+    effects?: StoryEffect[];
     }
-  | {
+| {
     id: string;
     kind: "CHOICE";
     convo?: string;
     prompt: string;
-    options: StoryChoiceOption[]; // ★ここを統一
+    promptEn?: string;
+    options: StoryChoiceOption[];
     ui?: StoryUI;
   }
   | {
@@ -68,6 +71,7 @@ export type StoryJumpOptions = {
 
 export type StoryChoiceOption = {
   label: string;
+  labelEn?: string;
   goto: string;
   gotoStoryId?: "WEEK1" | "WEEK2";
   setFlags?: Record<string, boolean>;
@@ -166,6 +170,7 @@ export const BG_IMAGE = {
   ENDING_05: "/assets/bg/ENDING_05.webp",
   THRONE1: "/assets/bg/THRONE1.webp",
   THRONE2: "/assets/bg/THRONE2.webp",
+  THRONE3: "/assets/bg/THRONE3.webp",
   DECK: "/assets/bg/DECK.webp",
   DECK2: "/assets/bg/DECK2.webp",
   DECK3: "/assets/bg/DECK3.webp",

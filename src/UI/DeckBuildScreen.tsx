@@ -8,6 +8,7 @@ type DeckDef = { name: string; ids: string[] };
 type AnyCard = {
   id: string;
   name?: string;
+  name_en?: string;
   type?: string;
   subtype?: string;
   maxCopies?: number;
@@ -39,37 +40,33 @@ function isSeverityState(c?: AnyCard): boolean {
 }
 
 // Ctrl+F: getCardImageSrc_DECKBUILD
-function getCardImageSrc(c: AnyCard): string | null {
-  // ✅ 0) まずは「type→正規URL生成」を最優先（ここが安定の本体）
+function getCardImageSrc(c: AnyCard, lang: Lang): string | null {
   try {
-    const url = cardImagePathByType(c as any); // assets.ts 側で BASE_URL + v まで付いてる前提
+    const url = cardImagePathByType(c as any, lang);
     if (url) return url;
   } catch {
     // noop
   }
 
-  // ✅ 1) 明示指定がある場合は「必ず正規化」してから使う（相対事故を潰す）
   const pRaw = (c.img ?? (c as any).image ?? (c as any).imgSrc) as string | undefined;
   if (pRaw && typeof pRaw === "string") {
     let p = pRaw.trim();
 
-    // 先頭スラ無しの "cards/..." を "/cards/..." 相当に直す（BASE_URLも考慮）
-    // http(s) はそのまま、それ以外は withBase に通す
     if (!/^https?:\/\//i.test(p)) {
-      p = withBase(p); // 先頭 "/" があっても無くてもOK（assets.tsと同じ仕様）
+      p = withBase(p);
     }
 
-    // png指定が残っててもwebpを優先（webpが無い場合は assets.ts 側の missing に落ちる）
     p = p.replace(/\.png(\?.*)?$/i, ".webp$1");
-
     return p;
   }
 
-  // ✅ 2) 最後の保険
   return withBase(MISSING_REL);
 }
 
+type Lang = "ja" | "en";
+
 export function DeckBuildScreen(props: {
+  lang: Lang;
   allCardsById: Record<string, any>;
   loadOwned: () => OwnedMap;
   loadDecks: () => DeckDef[];
@@ -77,8 +74,6 @@ export function DeckBuildScreen(props: {
   defaultDeckName: string;
   onDone: () => void;
   onBattle?: (stageIdOrIndex?: number) => void;
-
-  // ✅ NEW（任意：渡せるなら渡す）
   isCardNew?: (id: string) => boolean;
   clearCardNew?: (id: string) => void;
   clearAllNew?: () => void;
@@ -207,17 +202,19 @@ function maxCopiesOf(id: string): number {
 
   // Ctrl+F: canAdd_owned_rule
 function canAdd(id: string): { ok: boolean; reason?: string } {
-  if (deckLen >= 40) return { ok: false, reason: "デッキは40枚までです" };
+  if (deckLen >= 40) return { ok: false, reason: props.lang === "en" ? "Deck can have up to 40 cards." : "デッキは40枚までです" };
   if (!props.allCardsById[id]) return { ok: false, reason: "不正なカードIDです" };
 
   const ownedN = Math.max(0, safeNum(owned[id] ?? 0, 0));
   const inDeck = safeNum(deckCountById[id] ?? 0, 0);
 
   // ✅ 所持チェックだけ（枚数の上限は「deckLimit / maxCopies / 3」で管理）
-  if (ownedN <= 0) return { ok: false, reason: "未所持です" };
+  if (ownedN <= 0) return { ok: false, reason: props.lang === "en" ? "Not owned." : "未所持です" };
 
   const lim = maxCopiesOf(id);
-  if (inDeck >= lim) return { ok: false, reason: `同一カードは最大${lim}枚までです` };
+  if (inDeck >= lim) return { ok: false, reason: props.lang === "en"
+  ? `Max ${lim} copies allowed`
+  : `同一カードは最大${lim}枚までです` };
 
   return { ok: true };
 }
@@ -285,7 +282,11 @@ function addToLimit(id: string) {
   // ✅ 新規デッキ（最大3）
   function createNewDeck() {
   if (decks.length >= MAX_DECKS) {
-    alert(`デッキは最大${MAX_DECKS}個までです`);
+    alert(
+  props.lang === "en"
+    ? `You can create up to ${MAX_DECKS} decks.`
+    : `デッキは最大${MAX_DECKS}個までです`
+);
     return;
   }
 
@@ -302,7 +303,11 @@ function addToLimit(id: string) {
 
   function deleteCurrentDeck() {
   if (decks.length <= 1) {
-    alert("最後のデッキは削除できません");
+    alert(
+  props.lang === "en"
+    ? "You cannot delete the last remaining deck."
+    : "最後のデッキは削除できません"
+);
     return;
   }
 
@@ -323,12 +328,20 @@ function addToLimit(id: string) {
   // Ctrl+F: function save()
 function save(): boolean {
   if (deckIds.length !== 40) {
-    alert(`デッキは40枚ちょうどにしてください（現在 ${deckIds.length} 枚）`);
+    alert(
+  props.lang === "en"
+    ? `Deck must contain exactly 40 cards (currently ${deckIds.length}).`
+    : `デッキは40枚ちょうどにしてください（現在 ${deckIds.length} 枚）`
+);
     return false;
   }
   for (const id of deckIds) {
     if (!props.allCardsById[id]) {
-      alert(`不正なカードIDが混入しています: ${id}`);
+      alert(
+  props.lang === "en"
+    ? `Invalid card ID is included: ${id}`
+    : `不正なカードIDが混入しています: ${id}`
+);
       return false;
     }
   }
@@ -546,7 +559,7 @@ const mainAreaStyle: React.CSSProperties = {
           </div>
 
           <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>
-            デッキ {p.inDeckN}
+            {props.lang === "en" ? `Deck ${p.inDeckN}` : `デッキ ${p.inDeckN}`}
           </div>
 
           {/* Ctrl+F: CardTile_buttons_inline */}
@@ -568,7 +581,7 @@ const mainAreaStyle: React.CSSProperties = {
               type="button"
               style={{ width: 64 }}
               disabled={p.addDisabled}
-              title={"上限まで一括追加"}
+              title={props.lang === "en" ? "Add up to limit" : "上限まで一括追加"}
               onClick={(e) => {
                 e.stopPropagation();
                 p.onAddMax();
@@ -600,7 +613,9 @@ const mainAreaStyle: React.CSSProperties = {
   const previewOwned = previewId ? Math.max(0, safeNum(owned[previewId] ?? 0, 0)) : 0;
   const previewLimit = previewId ? maxCopiesOf(previewId) : 0;
   const previewAddable = previewId ? canAdd(previewId) : { ok: false, reason: "" };
-  const previewImg = previewCard ? getCardImageSrc({ ...previewCard, id: previewId! }) : null;
+  const previewImg = previewCard
+  ? getCardImageSrc({ ...previewCard, id: previewId! }, props.lang)
+  : null;
 
   return (
     <div style={pageStyle}>
@@ -608,7 +623,7 @@ const mainAreaStyle: React.CSSProperties = {
 
            {/* Ctrl+F: header_title_only */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>デッキ構築</h2>
+        <h2 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>{props.lang === "en" ? "Deck Builder" : "デッキ構築"}</h2>
       </div>
 
             {/* Ctrl+F: deck_controls_big */}
@@ -621,7 +636,9 @@ const mainAreaStyle: React.CSSProperties = {
           flexWrap: "wrap",
         }}
       >
-        <div style={bigLabelStyle}>【デッキ】</div>
+        <div style={bigLabelStyle}>
+  {props.lang === "en" ? "[Deck]" : "【デッキ】"}
+</div>
 
         <select
           style={bigSelectStyle}
@@ -640,12 +657,12 @@ const mainAreaStyle: React.CSSProperties = {
           onClick={createNewDeck}
           disabled={decks.length >= MAX_DECKS}
         >
-          【新規】
+          {props.lang === "en" ? "[New]" : "【新規】"}
         </button>
 
         {/* ✅ 保存をここへ移動 */}
         <button style={bigButtonStyle} onClick={save}>
-          【保存】
+          {props.lang === "en" ? "Done" : "戻る"}
         </button>
 
         <button
@@ -653,10 +670,10 @@ const mainAreaStyle: React.CSSProperties = {
           onClick={deleteCurrentDeck}
           disabled={decks.length <= 1}
         >
-          【削除】
+          {props.lang === "en" ? "[Delete]" : "【削除】"}
         </button>
 
-        <div style={{ ...bigLabelStyle, marginLeft: 20 }}>【デッキ名】</div>
+        <div style={{ ...bigLabelStyle, marginLeft: 20 }}>{props.lang === "en" ? "[Deck Name]" : "【デッキ名】"}</div>
         <input
           style={bigInputStyle}
           value={deckName}
@@ -689,15 +706,19 @@ const mainAreaStyle: React.CSSProperties = {
       checked={showOnlyInDeck}
       onChange={(e) => setShowOnlyInDeck(e.target.checked)}
     />
-    デッキに入っているカードだけ表示
+    {props.lang === "en" ? "Show only cards in deck" : "デッキに入ってるカードだけ表示"}
   </label>
 
   <div style={{ fontSize: 22, fontWeight: 900, whiteSpace: "nowrap" }}>
-    デッキ枚数: <b>{deckLen}</b> / 40
+    {props.lang === "en"
+  ? <>Deck: <b>{deckLen}</b> / 40</>
+  : <>デッキ枚数: <b>{deckLen}</b> / 40</>}
   </div>
 
   <div style={{ fontSize: 22, fontWeight: 900, whiteSpace: "nowrap" }}>
-    カード種類: <b>{ownedCardTypes}</b> / {totalCardTypes}
+    {props.lang === "en"
+  ? <>Card Types: <b>{ownedCardTypes}</b> / {totalCardTypes}</>
+  : <>カード種類: <b>{ownedCardTypes}</b> / {totalCardTypes}</>}
   </div>
 
   {/* ✅ 右端：バトルへ（この行の一番右に来る） */}
@@ -713,7 +734,7 @@ const mainAreaStyle: React.CSSProperties = {
       }}
       onClick={() => setBattleConfirmOpen(true)}
     >
-      【バトルへ】
+      {props.lang === "en" ? "[To Battle]" : "【バトルへ】"}
     </button>
   ) : null}
 </div>
@@ -725,21 +746,27 @@ const mainAreaStyle: React.CSSProperties = {
 <div style={mainAreaStyle}>
   {/* 所持カード */}
   <div style={panelStyle} ref={ownedPanelRef}>
-    <div style={{ fontWeight: 900, marginBottom: 10 }}>所持カード</div>
+    <div style={{ fontWeight: 900, marginBottom: 10 }}>
+  {props.lang === "en" ? "Owned Cards" : "所持カード"}
+</div>
     <div style={gridStyle}>
       {ownedList.map(row => {
         const id = row.id;
         const inDeck = safeNum(deckCountById[id] ?? 0, 0);
         const addable = canAdd(id);
         const maxL = maxCopiesOf(id);
-        const img = getCardImageSrc(row.card);
+        const img = getCardImageSrc(row.card, props.lang);
         const isNew = props.isCardNew?.(id) ?? false;
 
         return (
           <CardTile
             key={id}
             id={id}
-            title={row.card?.name ?? id}
+            title={
+  props.lang === "en"
+    ? (row.card?.name_en ?? row.card?.name ?? id)
+    : (row.card?.name ?? id)
+}
             ownedN={row.n}
             inDeckN={inDeck}
             maxLimit={maxL}
@@ -756,7 +783,9 @@ const mainAreaStyle: React.CSSProperties = {
     </div>
   </div>
   <div style={{ fontSize: 12, opacity: 0.85 }}>
-    ※ 40枚ちょうどで「保存」してください。/ MAX は一括で追加します。
+    {props.lang === "en"
+  ? "※ Deck must contain exactly 40 cards. / MAX adds cards up to the limit."
+  : "※ 40枚ちょうどで「保存」してください。/ MAX は一括で追加します。"}
   </div>
 </div>
 
@@ -819,7 +848,7 @@ const mainAreaStyle: React.CSSProperties = {
     cursor: "pointer",
   }}
 >
-  閉じる
+  {props.lang === "en" ? "Close" : "閉じる"}
 </button>
 
         {/* ✅ スマホ用：右上に閉じるボタンを重ねる（カード名は出さない） */}
@@ -840,7 +869,7 @@ const mainAreaStyle: React.CSSProperties = {
               WebkitTapHighlightColor: "transparent",
             }}
           >
-            閉じる
+            {props.lang === "en" ? "Close" : "閉じる"}
           </button>
         ) : null}
 
@@ -873,7 +902,11 @@ const mainAreaStyle: React.CSSProperties = {
             {previewImg ? (
               <img
                 src={previewImg}
-                alt={previewCard?.name ?? previewId}
+                alt={
+  props.lang === "en"
+    ? (previewCard?.name_en ?? previewCard?.name ?? previewId)
+    : (previewCard?.name ?? previewId)
+}
                 style={{
                   width: "100%",
                   height: "100%",
@@ -889,28 +922,30 @@ const mainAreaStyle: React.CSSProperties = {
             )}
           </div>
 
-          {/* ✅ 画像の上に情報（左下）を重ねる：PC/横幅あり時だけ */}
-{!isNarrow ? (
-  <div
-    onClick={(e) => e.stopPropagation()}
-    style={{
-      position: "absolute",
-      left: 12,
-      bottom: 12,
-      zIndex: 4,
-      padding: "6px 10px",
-      borderRadius: 12,
-      background: "rgba(0,0,0,0.55)",
-      border: "1px solid rgba(255,255,255,0.18)",
-      fontSize: 16,
-      fontWeight: 800,
-      color: "#fff",
-      pointerEvents: "auto",
-    }}
-  >
-    デッキ <b>{previewInDeck}</b> / 上限 <b>{previewLimit}</b>
-  </div>
-) : null}
+          {/* ✅ 画像の上に情報（左下）を重ねる：常時表示（スマホでも消さない） */}
+<div
+  onClick={(e) => e.stopPropagation()}
+  style={{
+    position: "absolute",
+    left: "calc(env(safe-area-inset-left) + 12px)",
+    bottom: "calc(env(safe-area-inset-bottom) + 12px)",
+    zIndex: 4,
+    padding: "6px 10px",
+    borderRadius: 12,
+    background: "rgba(0,0,0,0.55)",
+    border: "1px solid rgba(255,255,255,0.18)",
+    fontSize: 16,
+    fontWeight: 800,
+    color: "#fff",
+    pointerEvents: "auto",
+    userSelect: "none",
+    WebkitTapHighlightColor: "transparent",
+  }}
+>
+  {props.lang === "en"
+  ? <>Deck <b>{previewInDeck}</b> / Limit <b>{previewLimit}</b></>
+  : <>デッキ <b>{previewInDeck}</b> / 上限 <b>{previewLimit}</b></>}
+</div>
 
 {/* ✅ 画像の上に操作ボタン（右下）を重ねる：スマホでも常時 */}
 <div
@@ -1031,7 +1066,9 @@ const mainAreaStyle: React.CSSProperties = {
       }}
     >
       <div style={{ fontSize: 25, fontWeight: 900, marginBottom: 10 }}>
-        バトルへ移動します。よろしいですか？
+        {props.lang === "en"
+  ? "Move to battle. Continue?"
+  : "バトルへ移動します。よろしいですか？"}
       </div>
 
       <div style={{ display: "flex", gap: 10 }}>
@@ -1040,7 +1077,7 @@ const mainAreaStyle: React.CSSProperties = {
     disabled={battleConfirmBusy}
     onClick={() => setBattleConfirmOpen(false)}
   >
-    いいえ
+    {props.lang === "en" ? "No" : "いいえ"}
   </button>
 
   <button
@@ -1062,7 +1099,7 @@ const mainAreaStyle: React.CSSProperties = {
       setBattleConfirmBusy(false);
     }}
   >
-    はい（バトルへ）
+    {props.lang === "en" ? "Yes (Start Battle)" : "はい（バトルへ）"}
   </button>
 </div>
     </div>

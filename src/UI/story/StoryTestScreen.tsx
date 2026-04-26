@@ -1,7 +1,10 @@
 import React, { useState } from "react";
 import { StoryPlayer } from "./StoryPlayer";
 
+type Lang = "ja" | "en";
+
 export function StoryTestScreen() {
+const [lang, setLang] = useState<Lang>("ja");
   // ===== Ctrl+F: const [mode, setMode] =====
 const [mode, setMode] = useState<"STORY" | "BATTLE" | "REWARD">("STORY");
 
@@ -44,7 +47,9 @@ const playerName = "あなた";
         }}
         onClick={unlockAudio}
       >
-        画面をタップして開始（音声有効化）
+        {lang === "en"
+  ? "Tap to start (enable audio)"
+  : "画面をタップして開始（音声有効化）"}
       </div>
     );
   }
@@ -53,6 +58,7 @@ const playerName = "あなた";
     <div style={{ width: "100%", height: "100%", background: "#000" }}>
 {mode === "STORY" ? (
   <StoryPlayer
+  lang={lang}
     storyId="WEEK1"
     loopCount={1}
     onStartBattle={(req, onResult) => {
@@ -93,7 +99,7 @@ const playerName = "あなた";
   // ===== REWARD =====
   <div style={{ color: "#fff", padding: 24 }}>
     <div style={{ fontSize: 28, fontWeight: 900, marginBottom: 16 }}>
-      カード獲得
+      {lang === "en" ? "Card Rewards" : "カード獲得"}
     </div>
 
     <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
@@ -150,7 +156,7 @@ const playerName = "あなた";
           setMode("STORY");
         }}
       >
-        受け取る
+        {lang === "en" ? "Claim" : "受け取る"}
       </button>
     </div>
   </div>

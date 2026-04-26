@@ -7,6 +7,7 @@ import type {
   Speaker,
   StoryUI,
   BattleRequest,
+  StoryChoiceOption,
 } from "../../logic/story/storyTypes";
 import { advance, applyChoice, createInitialState, resolveBattleOutcome } from "../../logic/story/storyEngine";
 import { loadStoryState, saveStoryState, clearStoryState } from "../../logic/story/storyStorage";
@@ -16,7 +17,7 @@ import { SE_MAP, BGM_MAP } from "./soundMap";
 import type { StoryEffect } from "../../logic/story/storyTypes";
 import { BG_IMAGE, type BgKey } from "../../logic/story/storyTypes";
 import type { StoryJumpOptions } from "../../logic/story/storyTypes";
-import { SPEAKER_LABEL } from "./storyCast";
+import { SPEAKER_LABEL, getSpeakerLabel } from "./storyCast";
 
 // ✅ BGMはStoryPlayerを跨いで同じ実体を使う（最重要）
 const GLOBAL_BGM_REF: { current: HTMLAudioElement | null } = { current: null };
@@ -291,15 +292,11 @@ function StoryStage(props: {
   twistOn?: boolean;
   blinkLeft?: boolean;
   blinkRight?: boolean;
+  lang: Lang;
 
-  // ★追加：画面フェード（0=透明, 1=黒）
   screenFade?: number;
-
-  // ★追加：フェード時間（ms）
   screenFadeMs?: number;
 }) {
-
-    // ★ ui を使えるノードだけ抽出（EFFECTも含める）
   const ui: StoryUI | undefined =
     props.node.kind === "LINE" ||
     props.node.kind === "CHOICE" ||
@@ -309,16 +306,52 @@ function StoryStage(props: {
       : undefined;
 
   const bgKey = ui?.bg as BgKey | undefined;
-  const bgImg = bgKey ? BG_IMAGE[bgKey] : undefined;
+  const baseBgImg = bgKey ? BG_IMAGE[bgKey] : undefined;
+
+    // =========================
+  // 背景画像ローカライズ（英語版があれば使う。なければ元画像）
+  // =========================
+const preferredBgImg =
+  props.lang === "en" && baseBgImg
+    ? baseBgImg.includes("/assets/bg/")
+      ? baseBgImg.replace("/assets/bg/", "/assets/bg/en/")
+      : baseBgImg.includes("/help/")
+      ? baseBgImg.replace("/help/", "/help/en/")
+      : baseBgImg.replace("/assets/", "/assets/en/")
+    : baseBgImg;
+  const [resolvedBgImg, setResolvedBgImg] = useState<string | undefined>(baseBgImg);
+
+  useEffect(() => {
+    if (!baseBgImg) {
+      setResolvedBgImg(undefined);
+      return;
+    }
+
+    if (props.lang !== "en") {
+      setResolvedBgImg(baseBgImg);
+      return;
+    }
+
+    if (!preferredBgImg || preferredBgImg === baseBgImg) {
+      setResolvedBgImg(baseBgImg);
+      return;
+    }
+
+    const img = new Image();
+    img.decoding = "async";
+
+    img.onload = () => setResolvedBgImg(preferredBgImg);
+    img.onerror = () => setResolvedBgImg(baseBgImg);
+
+    img.src = preferredBgImg;
+  }, [props.lang, baseBgImg, preferredBgImg]);
 
   const leftWho = ui?.left;
   const rightWho = ui?.right;
 
-    const portraitGroup = (w?: Speaker) => {
+  const portraitGroup = (w?: Speaker) => {
     const s = String(w ?? "");
-    // ✅ てべ猫 / てべ猫喜び / てべ猫呆れ2 ... を全部まとめる
     if (s.startsWith("てべ猫")) return "TEBENEKO";
-    // その他は個別（＝今まで通り）
     return s;
   };
 
@@ -326,8 +359,6 @@ function StoryStage(props: {
   const rightGroup = portraitGroup(rightWho);
 
   const activeSpeaker = props.speaker;
-
-  // ✅ speaker が無い（EFFECT等） or ナレーションなら「暗くする処理自体」を無効化
   const dimEnabled = !!activeSpeaker && activeSpeaker !== "ナレーション";
 
   const toBias = (v?: number) =>
@@ -337,274 +368,298 @@ function StoryStage(props: {
   const centerRight = toBias(ui?.centerRight);
 
   // =========================
-// Ctrl+F: VIDEO_READY_STATE
-// 背景動画の「再生マーク一瞬表示」を潰すための表示ゲート
-// =========================
-const [videoReady, setVideoReady] = useState(false);
+  // Ctrl+F: VIDEO_READY_STATE
+  // =========================
+  const [videoReady, setVideoReady] = useState(false);
 
-useEffect(() => {
-  const src = String(((ui as any)?.video?.src ?? "")).trim();
-  // src が切り替わったら毎回「未準備」に戻す
-  setVideoReady(false);
-}, [((ui as any)?.video?.src)]);
+  // ui.video.src が切り替わったら毎回隠す
+  useEffect(() => {
+    const src = String(((ui as any)?.video?.src ?? "")).trim();
+    setVideoReady(false);
+  }, [((ui as any)?.video?.src), props.lang]);
 
-// =========================
-// Ctrl+F: STORYSTAGE_TAP_HANDLER_IOS
-// =========================
-// =========================
-// Ctrl+F: STORYSTAGE_TAP_HANDLER_IOS
-// =========================
-const lastTapRef = useRef(0);
+  // =========================
+  // 背景動画ローカライズ（英語版があれば使う。なければ元動画）
+  // =========================
+  const rawVideoSrc = String(((ui as any)?.video?.src ?? "")).trim();
 
-const shouldIgnoreTap = (e: any) => {
-  const t = e.target as HTMLElement | null;
-  if (!t) return false;
+  const preferredVideoSrc =
+    props.lang === "en" && rawVideoSrc
+      ? rawVideoSrc.replace("/help/", "/help/en/")
+      : rawVideoSrc;
 
-  // ✅ 「タップ進行を止めたい領域」は data-stop-tap で完全ブロック（capture対策の本丸）
-  if (t.closest?.('[data-stop-tap="1"]')) return true;
+  const [resolvedVideoSrc, setResolvedVideoSrc] = useState<string | undefined>(
+    rawVideoSrc || undefined
+  );
 
-  // ✅ 操作UIは従来通りブロック
-  return !!t.closest?.("button, a, input, textarea, select, label");
-};
+  useEffect(() => {
+    if (!rawVideoSrc) {
+      setResolvedVideoSrc(undefined);
+      return;
+    }
 
-// 「押した瞬間」で進める（iOS安定）
-const handleStagePointerDown = (e: any) => {
-  if (!props.onTap) return;
+    if (props.lang !== "en") {
+      setResolvedVideoSrc(rawVideoSrc);
+      return;
+    }
 
-  // マウス右クリック等を除外
-  if (e.pointerType === "mouse" && e.button != null && e.button !== 0) return;
+    if (!preferredVideoSrc || preferredVideoSrc === rawVideoSrc) {
+      setResolvedVideoSrc(rawVideoSrc);
+      return;
+    }
 
-  // ✅ ここで UI / data-stop-tap を確実に除外
-  if (shouldIgnoreTap(e)) return;
+    const probe = document.createElement("video");
 
-  const now = Date.now();
-  if (now - lastTapRef.current < 250) return;
-  lastTapRef.current = now;
+    const cleanup = () => {
+      probe.onloadeddata = null;
+      probe.onerror = null;
+    };
 
-  props.onTap();
-};
+    probe.onloadeddata = () => {
+      cleanup();
+      setResolvedVideoSrc(preferredVideoSrc);
+    };
 
-return (
-  <div
-    style={{
-      position: "relative",
-      width: "100%",
-      height: "100%",
-      overflow: "hidden",
-      cursor: props.onTap ? "pointer" : "default",
+    probe.onerror = () => {
+      cleanup();
+      setResolvedVideoSrc(rawVideoSrc);
+    };
 
-      // ✅ iOSでタップを安定させる
-      touchAction: "manipulation",
-      WebkitTapHighlightColor: "transparent",
-      WebkitUserSelect: "none",
-      userSelect: "none",
-      overscrollBehavior: "none",
+    probe.preload = "metadata";
+    probe.src = preferredVideoSrc;
+  }, [props.lang, rawVideoSrc, preferredVideoSrc]);
 
-      filter: props.glitchOn ? "contrast(1.12) saturate(1.25)" : undefined,
-      animation: props.glitchOn ? "glitchShake 90ms infinite" : undefined,
-      willChange: props.glitchOn ? "transform, filter" : undefined,
-    }}
+  // =========================
+  // Ctrl+F: STORYSTAGE_TAP_HANDLER_IOS
+  // =========================
+  const lastTapRef = useRef(0);
 
-    onPointerDownCapture={(e) => {
-  handleStagePointerDown(e);
-}}
-  >
+  const shouldIgnoreTap = (e: any) => {
+    const t = e.target as HTMLElement | null;
+    if (!t) return false;
 
-        {/* ★ グリッチ用CSS（StoryStage内で1回定義） */}
-    <style>
-      {`
-        @keyframes glitchShake {
-          0% { transform: translate(0px,0px); }
-          20% { transform: translate(2px,-1px); }
-          40% { transform: translate(-2px,1px); }
-          60% { transform: translate(1px,2px); }
-          80% { transform: translate(-1px,-2px); }
-          100% { transform: translate(0px,0px); }
-        }
-        @keyframes blink {
-          0% { opacity: 1; }
-          50% { opacity: 0; }
-          100% { opacity: 1; }
-        }
-      `}
-    </style>
+    if (t.closest?.('[data-stop-tap="1"]')) return true;
+    return !!t.closest?.("button, a, input, textarea, select, label");
+  };
 
-    {/* ★追加：背景ねじれ用 SVG filter defs（ここに1回だけ置く） */}
-    <svg width="0" height="0" style={{ position: "absolute" }}>
-      <filter id="twistFilter">
-        <feTurbulence
-          type="fractalNoise"
-          baseFrequency="0.012"
-          numOctaves="2"
-          seed="2"
-          result="noise"
-        />
-        <feDisplacementMap
-          in="SourceGraphic"
-          in2="noise"
-          scale="35"
-          xChannelSelector="R"
-          yChannelSelector="G"
-        />
-      </filter>
-    </svg>
+  const handleStagePointerDown = (e: any) => {
+    if (!props.onTap) return;
 
-    {/* 背景 */}
+    if (e.pointerType === "mouse" && e.button != null && e.button !== 0) return;
+    if (shouldIgnoreTap(e)) return;
+
+    const now = Date.now();
+    if (now - lastTapRef.current < 250) return;
+    lastTapRef.current = now;
+
+    props.onTap();
+  };
+
+  return (
     <div
       style={{
-        position: "absolute",
-        inset: 0,
-        zIndex: 0,
-        background: bgImg
-          ? `url(${bgImg}) center/cover no-repeat`
-          : bgKey === "WHITE"
-            ? "#fff"
-          : bgKey === "BLACK"
-            ? "#000"
-            : "#111",
-        filter: props.twistOn ? "url(#twistFilter)" : undefined,
-        transform: props.twistOn ? "scale(1.03)" : undefined,
+        position: "relative",
+        width: "100%",
+        height: "100%",
+        overflow: "hidden",
+        cursor: props.onTap ? "pointer" : "default",
+        touchAction: "manipulation",
+        WebkitTapHighlightColor: "transparent",
+        WebkitUserSelect: "none",
+        userSelect: "none",
+        overscrollBehavior: "none",
+        filter: props.glitchOn ? "contrast(1.12) saturate(1.25)" : undefined,
+        animation: props.glitchOn ? "glitchShake 90ms infinite" : undefined,
+        willChange: props.glitchOn ? "transform, filter" : undefined,
       }}
-    />
-
-    {/* ★ 背景動画（ui.video があるときだけ） */}
-    {(() => {
-      const v = (ui as any)?.video as
-        | {
-            src: string;
-            opacity?: number;
-            fit?: "cover" | "contain";
-            loop?: boolean;
-            muted?: boolean;
-            playbackRate?: number;
+      onPointerDownCapture={(e) => {
+        handleStagePointerDown(e);
+      }}
+    >
+      <style>
+        {`
+          @keyframes glitchShake {
+            0% { transform: translate(0px,0px); }
+            20% { transform: translate(2px,-1px); }
+            40% { transform: translate(-2px,1px); }
+            60% { transform: translate(1px,2px); }
+            80% { transform: translate(-1px,-2px); }
+            100% { transform: translate(0px,0px); }
           }
-        | undefined;
+          @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0; }
+            100% { opacity: 1; }
+          }
+        `}
+      </style>
 
-      if (!v?.src) return null;
+      <svg width="0" height="0" style={{ position: "absolute" }}>
+        <filter id="twistFilter">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.012"
+            numOctaves="2"
+            seed="2"
+            result="noise"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="35"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </svg>
 
-      return (
-  <video
-    src={v.src}
-    autoPlay
-    loop={v.loop !== false}
-    muted={v.muted !== false}
-    playsInline
-    preload="auto"
-
-    // ✅ ネイティブUIを出さない
-    controls={false}
-    disablePictureInPicture
-    controlsList="nodownload nofullscreen noremoteplayback"
-    // @ts-ignore
-    webkit-playsinline="true"
-
-    style={{
-      position: "absolute",
-      inset: 0,
-      zIndex: 1, // 背景(0)と立ち絵(2)の間
-      width: "100%",
-      height: "100%",
-      objectFit: v.fit ?? "cover",
-
-      // ✅ ここが本丸：準備できるまで透明（再生マークのチラ見え対策）
-      opacity: videoReady ? (typeof v.opacity === "number" ? v.opacity : 1) : 0,
-      transition: "opacity 120ms linear",
-
-      pointerEvents: "none",
-      background: "#000",
-
-      filter: props.twistOn ? "url(#twistFilter)" : undefined,
-      transform: props.twistOn ? "scale(1.03)" : undefined,
-    }}
-
-    // ✅ フレームが来たら表示して、念のため play を1回だけ試す
-    onLoadedData={(e) => {
-      if (typeof v.playbackRate === "number") {
-        e.currentTarget.playbackRate = v.playbackRate;
-      }
-      setVideoReady(true);
-      e.currentTarget.play().catch(() => {});
-    }}
-  />
-);
-    })()}
-
-    {/* ★ 中央FX（渦/手） ←★ここが正しい場所（returnの中！） */}
-    {((ui as any)?.centerFx && CENTER_FX_IMAGE[(ui as any).centerFx]) ? (
+      {/* 背景 */}
       <div
         style={{
           position: "absolute",
           inset: 0,
-          zIndex: 5, // 立ち絵(2)より前に出すなら 5 / 後ろなら 1
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          pointerEvents: "none",
+          zIndex: 0,
+          background: resolvedBgImg
+            ? `url(${resolvedBgImg}) center/cover no-repeat`
+            : bgKey === "WHITE"
+              ? "#fff"
+              : bgKey === "BLACK"
+                ? "#000"
+                : "#111",
+          filter: props.twistOn ? "url(#twistFilter)" : undefined,
+          transform: props.twistOn ? "scale(1.03)" : undefined,
         }}
-      >
-        <img
-          src={CENTER_FX_IMAGE[(ui as any).centerFx]}
-          alt={(ui as any).centerFx}
+      />
+
+      {/* 背景動画 */}
+      {(() => {
+        const v = (ui as any)?.video as
+          | {
+              src: string;
+              opacity?: number;
+              fit?: "cover" | "contain";
+              loop?: boolean;
+              muted?: boolean;
+              playbackRate?: number;
+            }
+          | undefined;
+
+        if (!v?.src) return null;
+        if (!resolvedVideoSrc) return null;
+
+        return (
+          <video
+            src={resolvedVideoSrc}
+            autoPlay
+            loop={v.loop !== false}
+            muted={v.muted !== false}
+            playsInline
+            preload="auto"
+            controls={false}
+            disablePictureInPicture
+            controlsList="nodownload nofullscreen noremoteplayback"
+            // @ts-ignore
+            webkit-playsinline="true"
+            style={{
+              position: "absolute",
+              inset: 0,
+              zIndex: 1,
+              width: "100%",
+              height: "100%",
+              objectFit: v.fit ?? "cover",
+              opacity: videoReady ? (typeof v.opacity === "number" ? v.opacity : 1) : 0,
+              transition: "opacity 120ms linear",
+              pointerEvents: "none",
+              background: "#000",
+              filter: props.twistOn ? "url(#twistFilter)" : undefined,
+              transform: props.twistOn ? "scale(1.03)" : undefined,
+            }}
+            onLoadedData={(e) => {
+              if (typeof v.playbackRate === "number") {
+                e.currentTarget.playbackRate = v.playbackRate;
+              }
+              setVideoReady(true);
+              e.currentTarget.play().catch(() => {});
+            }}
+          />
+        );
+      })()}
+
+      {/* 中央FX */}
+      {((ui as any)?.centerFx && CENTER_FX_IMAGE[(ui as any).centerFx]) ? (
+        <div
           style={{
-            width: `${(ui as any).centerFxWidthPct ?? 55}%`,
-            height: "auto",
-            objectFit: "contain",
-            opacity: (ui as any).centerFxOpacity ?? 1,
-            transform: `translateY(${(ui as any).centerFxY ?? 0}px) scale(${(ui as any).centerFxScale ?? 1})`,
-            filter: "drop-shadow(0 10px 24px rgba(0,0,0,0.55))",
+            position: "absolute",
+            inset: 0,
+            zIndex: 5,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            pointerEvents: "none",
+          }}
+        >
+          <img
+            src={CENTER_FX_IMAGE[(ui as any).centerFx]}
+            alt={(ui as any).centerFx}
+            style={{
+              width: `${(ui as any).centerFxWidthPct ?? 55}%`,
+              height: "auto",
+              objectFit: "contain",
+              opacity: (ui as any).centerFxOpacity ?? 1,
+              transform: `translateY(${(ui as any).centerFxY ?? 0}px) scale(${(ui as any).centerFxScale ?? 1})`,
+              filter: "drop-shadow(0 10px 24px rgba(0,0,0,0.55))",
+            }}
+          />
+        </div>
+      ) : null}
+
+      {/* 立ち絵 */}
+      <Portrait
+        key={`L:${leftGroup ?? "none"}`}
+        groupKey={leftGroup}
+        who={leftWho}
+        side="left"
+        centerBias={centerLeft}
+        y={(ui?.leftY ?? ui?.offsetLeftY ?? 0) as number}
+        scale={(ui?.leftScale ?? ui?.scaleLeft ?? 1) as number}
+        widthPct={(ui?.leftWidthPct ?? 62) as number}
+        dimEnabled={dimEnabled}
+        isSpeaking={dimEnabled && leftWho === activeSpeaker}
+        blink={!!props.blinkLeft}
+      />
+
+      <Portrait
+        key={`R:${rightGroup ?? "none"}`}
+        groupKey={rightGroup}
+        who={rightWho}
+        side="right"
+        centerBias={centerRight}
+        y={(ui?.rightY ?? ui?.offsetRightY ?? 0) as number}
+        scale={(ui?.rightScale ?? ui?.scaleRight ?? 1) as number}
+        widthPct={(ui?.rightWidthPct ?? 62) as number}
+        dimEnabled={dimEnabled}
+        isSpeaking={dimEnabled && rightWho === activeSpeaker}
+        blink={!!props.blinkRight}
+      />
+
+      {/* 前景 */}
+      <div style={{ position: "absolute", inset: 0, zIndex: 10 }}>
+        {props.children}
+
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 999,
+            background: "#000",
+            opacity: props.screenFade ?? 0,
+            transition: `opacity ${props.screenFadeMs ?? 350}ms ease`,
+            pointerEvents: "none",
           }}
         />
       </div>
-    ) : null}
-
-    {/* 立ち絵 */}
- <Portrait
-  key={`L:${leftGroup ?? "none"}`}   // ✅ 変更
-  groupKey={leftGroup}              // ✅ 追加
-  who={leftWho}
-  side="left"
-  centerBias={centerLeft}
-  y={(ui?.leftY ?? ui?.offsetLeftY ?? 0) as number}
-  scale={(ui?.leftScale ?? ui?.scaleLeft ?? 1) as number}
-  widthPct={(ui?.leftWidthPct ?? 62) as number}
-  dimEnabled={dimEnabled}
-  isSpeaking={dimEnabled && leftWho === activeSpeaker}
-  blink={!!props.blinkLeft}
-/>
-
-<Portrait
-  key={`R:${rightGroup ?? "none"}`}  // ✅ 変更
-  groupKey={rightGroup}             // ✅ 追加
-  who={rightWho}
-  side="right"
-  centerBias={centerRight}
-  y={(ui?.rightY ?? ui?.offsetRightY ?? 0) as number}
-  scale={(ui?.rightScale ?? ui?.scaleRight ?? 1) as number}
-  widthPct={(ui?.rightWidthPct ?? 62) as number}
-  dimEnabled={dimEnabled}
-  isSpeaking={dimEnabled && rightWho === activeSpeaker}
-  blink={!!props.blinkRight}
-/>
-
-    {/* 前景（ログ等） */}
-    <div style={{ position: "absolute", inset: 0, zIndex: 10 }}>
-      {props.children}
-
-      {/* 黒オーバーレイ（画面全体のフェード） */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 999,
-          background: "#000",
-          opacity: props.screenFade ?? 0,
-          transition: `opacity ${props.screenFadeMs ?? 350}ms ease`,
-          pointerEvents: "none",
-        }}
-      />
     </div>
-  </div>
-);
+  );
 }
 
 function stepUntilRenderable(graph: StoryGraph, start: StoryState, run: (n?: StoryNode) => void): StoryState {
@@ -636,7 +691,10 @@ function stepUntilRenderable(graph: StoryGraph, start: StoryState, run: (n?: Sto
   return s;
 }
 
+type Lang = "ja" | "en";
+
 export function StoryPlayer(props: {
+  lang: Lang;
   storyId: "WEEK1" | "WEEK2";
   loopCount: number;
   active?: boolean;
@@ -680,6 +738,36 @@ export function StoryPlayer(props: {
 
     return s;
   }
+
+  function getLocalizedSpeaker(node: StoryNode): Speaker {
+  if (node.kind !== "LINE") {
+    return "ナレーション";
+  }
+
+  const raw =
+    props.lang === "en"
+      ? ((node as any).speakerEn ?? node.speaker)
+      : node.speaker;
+
+  return (raw ?? "ナレーション") as Speaker;
+}
+
+function getLocalizedText(node: StoryNode): string {
+  if (node.kind !== "LINE") return "";
+
+  const raw =
+    props.lang === "en"
+      ? ((node as any).textEn ?? node.text)
+      : node.text;
+
+  return resolveStoryText(raw ?? "");
+}
+
+function getLocalizedChoiceLabel(opt: StoryChoiceOption): string {
+  return props.lang === "en"
+    ? (opt.labelEn ?? opt.label)
+    : opt.label;
+}
 
 // =========================
 // Ctrl+F: SE_AUDIO_POOL_IOS
@@ -1137,7 +1225,7 @@ const stopAllAudio = () => {
 // =========================
 const resumeBgmIfNeeded = (reason: string) => {
   // ✅ gesture以外では絶対に再生しない（表に戻っただけでは鳴らさない）
-  if (reason !== "gesture") {
+  if (reason !== "gesture" && reason !== "force") {
     needResumeBgmRef.current = true;
     return;
   }
@@ -1151,7 +1239,7 @@ const resumeBgmIfNeeded = (reason: string) => {
   } catch {}
 
   // ✅ unlockがまだなら、ここでは再生せず「必要フラグ」だけ維持
-  if (!audioUnlocked) {
+  if (!audioUnlockedRef.current) {
     needResumeBgmRef.current = true;
     return;
   }
@@ -1228,12 +1316,25 @@ useEffect(() => {
   const onPageHide = () => stopOnlyAudio();
 
   // ✅ 追加：BFCache復帰 / iOSの復帰で効く
-  const onPageShow = () => { needResumeBgmRef.current = true; };
+  const onPageShow = () => {
+  if (!activeRef.current) return;
 
-  const onWindowBlur = () => stopOnlyAudio();
+  needResumeBgmRef.current = true;
+  resumeBgmIfNeeded("force");
+};
+
+  const onWindowBlur = () => {
+  stopOnlyAudio();
+  needResumeBgmRef.current = true;
+};
 
   // ✅ 追加：focusで戻る端末がある
-  const onWindowFocus = () => { needResumeBgmRef.current = true; };
+const onWindowFocus = () => {
+  if (!activeRef.current) return;
+
+  needResumeBgmRef.current = true;
+  resumeBgmIfNeeded("force");
+};
 
   document.addEventListener("visibilitychange", onVisibilityChange);
   document.addEventListener("webkitvisibilitychange", onWebkitVisibilityChange as any);
@@ -1314,6 +1415,17 @@ useEffect(() => {
   const [audioUnlocked, setAudioUnlocked] = useState(() => {
   return !!GLOBAL_AUDIO_UNLOCKED_REF.current || !!window.__ICG_AUDIO_UNLOCKED__;
 });
+
+const audioUnlockedRef = useRef(audioUnlocked);
+const activeRef = useRef(active);
+
+useEffect(() => {
+  audioUnlockedRef.current = audioUnlocked;
+}, [audioUnlocked]);
+
+useEffect(() => {
+  activeRef.current = active;
+}, [active]);
 
 // =========================
 // Ctrl+F: AUDIO_UNLOCK_GATE_STATE
@@ -1738,7 +1850,6 @@ useEffect(() => {
   if (!active) return;
   if (!currentNode) return;
 
-  // ui を取れるノードだけ（StoryStage と同条件に合わせる）
   const ui: StoryUI | undefined =
     currentNode.kind === "LINE" ||
     currentNode.kind === "CHOICE" ||
@@ -1747,13 +1858,22 @@ useEffect(() => {
       ? ((currentNode as any).ui as any)
       : undefined;
 
-  // 1) 背景
+  // 1) 背景画像の先読みだけする。Hookは絶対に使わない。
   const bgKey = ui?.bg as BgKey | undefined;
-  const bgSrc = bgKey ? BG_IMAGE[bgKey] : undefined;
-  if (bgSrc) {
+  const baseBgImg = bgKey ? BG_IMAGE[bgKey] : undefined;
+const preferredBgImg =
+  props.lang === "en" && baseBgImg
+    ? baseBgImg.includes("/assets/bg/")
+      ? baseBgImg.replace("/assets/bg/", "/assets/bg/en/")
+      : baseBgImg.includes("/help/")
+      ? baseBgImg.replace("/help/", "/help/en/")
+      : baseBgImg.replace("/assets/", "/assets/en/")
+    : baseBgImg;
+
+  if (preferredBgImg) {
     const img = new Image();
     img.decoding = "async";
-    img.src = bgSrc;
+    img.src = preferredBgImg;
   }
 
   // 2) 中央FX
@@ -1764,7 +1884,7 @@ useEffect(() => {
     img.src = CENTER_FX_IMAGE[fxKey];
   }
 
-  // 3) 立ち絵（候補の先頭だけ先読みでOK）
+  // 3) 立ち絵
   const preloadPortraitFirst = (who?: Speaker) => {
     if (!who) return;
     try {
@@ -1781,18 +1901,18 @@ useEffect(() => {
   preloadPortraitFirst(ui?.left as Speaker | undefined);
   preloadPortraitFirst(ui?.right as Speaker | undefined);
 
-  // 4) SE（このノード内の PLAY_SE を warm）
+  // 4) SE
   const effects = (currentNode as any).effects as StoryEffect[] | undefined;
   if (Array.isArray(effects)) {
     for (const ef of effects) {
       if (ef?.type === "PLAY_SE" && (ef as any).key) {
         try {
-          warmSe(String((ef as any).key));
+          void warmSe(String((ef as any).key));
         } catch {}
       }
     }
   }
-}, [active, currentNode?.id]);
+}, [active, currentNode?.id, props.lang]);
 
 // =========================
 // Ctrl+F: PREFETCH_BG_HELPERS
@@ -2051,8 +2171,16 @@ const isNoAutosaveNode = (n?: StoryNode, nodeId?: string) => {
     if (lastLoggedNodeIdRef.current === currentNode.id) return;
     lastLoggedNodeIdRef.current = currentNode.id;
 
-    const text = resolveStoryText(currentNode.text ?? "");
-    const sp = (currentNode.speaker ?? "ナレーション") as Speaker;
+    const text = resolveStoryText(
+  props.lang === "en"
+    ? (((currentNode as any).textEn ?? currentNode.text) ?? "")
+    : (currentNode.text ?? "")
+);
+
+const sp =
+  props.lang === "en"
+    ? ((((currentNode as any).speakerEn ?? currentNode.speaker) ?? "ナレーション") as Speaker)
+    : ((currentNode.speaker ?? "ナレーション") as Speaker);
 
     const item: StoryLogItem = {
       t: Date.now(),
@@ -2448,6 +2576,7 @@ if (currentNode.kind === "CHOICE") {
   return (
     <StoryStage
       node={currentNode}
+      lang={props.lang}
       screenFade={screenFade}
       screenFadeMs={screenFadeMs}
       glitchOn={glitchOn}
@@ -2475,7 +2604,9 @@ if (currentNode.kind === "CHOICE") {
           pointerEvents: "none",
         }}
       >
-        {currentNode.prompt}
+        {props.lang === "en"
+  ? ((currentNode as any).promptEn ?? currentNode.prompt)
+  : currentNode.prompt}
       </div>
 
       {/* ★選択肢ボタン（必ず前面に出す） */}
@@ -2565,7 +2696,7 @@ setState(stepped);
               boxShadow: "0 10px 24px rgba(0,0,0,0.30)",
             }}
           >
-            {o.label}
+            {getLocalizedChoiceLabel(o)}
           </button>
         ))}
       </div>
@@ -2585,6 +2716,7 @@ if (currentNode.kind === "EFFECT") {
   return (
     <StoryStage
       node={currentNode}
+      lang={props.lang}
       screenFade={screenFade}
       screenFadeMs={screenFadeMs}
       glitchOn={glitchOn}
@@ -2608,8 +2740,13 @@ if (currentNode.kind === "LINE") {
   const isOpeningTitle = currentNode.convo === "opening_title";
   const uiAny = (currentNode as any).ui as any | undefined;
 
+  const logTitleText = props.lang === "en" ? "Conversation Log" : "会話ログ";
+const noLogText = props.lang === "en" ? "(No log)" : "（ログなし）";
+const goTitleText = props.lang === "en" ? "[Back to Title]" : "【タイトル画面へ】";
+
   return (
     <StoryStage
+      lang={props.lang}
       node={currentNode}
       speaker={currentNode.speaker}
       onTap={goNext}
@@ -2649,16 +2786,16 @@ if (currentNode.kind === "LINE") {
           }}
         >
           <div style={{ fontWeight: 900, fontSize: 20, marginBottom: 10, opacity: 0.95 }}>
-            会話ログ
+            {logTitleText}
           </div>
 
           {storyLog.length === 0 ? (
-            <div style={{ opacity: 0.85, fontSize: 20 }}>（ログなし）</div>
+            <div style={{ opacity: 0.85, fontSize: 20 }}>{noLogText}</div>
           ) : (
             storyLog.map((it, idx) => (
   <div key={idx} style={{ marginBottom: 10, lineHeight: 1.55 }}>
     {(() => {
-      const label = SPEAKER_LABEL[it.speaker] ?? it.speaker;
+      const label = getSpeakerLabel(it.speaker, props.lang)
       return label ? (
         <div style={{ fontWeight: 900, fontSize: 20, opacity: 0.95 }}>
           {label}
@@ -2696,7 +2833,7 @@ if (currentNode.kind === "LINE") {
       border: "1px solid rgba(255,255,255,0.35)", 
           }}
         >
-          【タイトル画面へ】
+          {goTitleText}
         </button>
       </div>
 
@@ -2753,7 +2890,7 @@ if (currentNode.kind === "LINE") {
               maxWidth: "90%",
             }}
           >
-            {resolveStoryText(currentNode.text)}
+            {getLocalizedText(currentNode)}
           </div>
         </div>
       ) : (
@@ -2765,21 +2902,26 @@ if (currentNode.kind === "LINE") {
   style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 20 }}
 >
   <StoryTextBox
-    speaker={currentNode.speaker}
-    text={resolveStoryText(currentNode.text)}
-    onNext={goNext}
-    onSkipConvo={skipConvo}
-    canSkip={canSkip}
-
-    // ✅ ここがポイント：Tap SEをStoryTextBox側からは鳴らさない
-    // （goNext/skipConvo側だけで鳴らして統一する）
-    onTapSE={playTapSE}
-
-    typeMs={40}
-    revealSignal={revealSignal}
-    onAllShownChange={(all) => {
-      lineAllShownRef.current = all;
-    }}
+  lang={props.lang}
+  speaker={
+    props.lang === "en"
+      ? (((currentNode as any).speakerEn ?? currentNode.speaker) as Speaker)
+      : currentNode.speaker
+  }
+  text={resolveStoryText(
+    props.lang === "en"
+      ? ((currentNode as any).textEn ?? currentNode.text)
+      : currentNode.text
+  )}
+  onNext={goNext}
+  onSkipConvo={skipConvo}
+  canSkip={canSkip}
+  onTapSE={playTapSE}
+  typeMs={40}
+  revealSignal={revealSignal}
+  onAllShownChange={(all) => {
+    lineAllShownRef.current = all;
+  }}
             topRightSlot={
               <div style={{ display: "flex", gap: 8 }}>
                 <button
@@ -2796,7 +2938,7 @@ if (currentNode.kind === "LINE") {
                     cursor: "pointer",
                   }}
                 >
-                  【会話ログ】
+                  {props.lang === "en" ? "【Dialogue Log】" : "【会話ログ】"}
                 </button>
               </div>
             }

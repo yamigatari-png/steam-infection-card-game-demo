@@ -52,8 +52,15 @@ function baseRelByType(card: any): string {
 }
 
 // ✅ 従来互換：1本だけ返す（完成URLを返す）
-export function cardImagePathByType(card: any): string {
-  return toUrl(baseRelByType(card));
+export function cardImagePathByType(card: any, lang: "ja" | "en"): string {
+  const baseRel = baseRelByType(card);
+
+  if (lang === "en") {
+    const rel = baseRel.replace(/^cards\//, "cards/en/");
+    return toUrl(rel);
+  }
+
+  return toUrl(baseRel);
 }
 
 /**
@@ -61,7 +68,7 @@ export function cardImagePathByType(card: any): string {
  * - 大小文字違い（ECOLI / ecoli / ECOLI）救済
  * - webpがないならpngも試す
  */
-export function cardImageCandidatesByType(card: any): string[] {
+export function cardImageCandidatesByType(card: any, lang: "ja" | "en"): string[] {
   if (!card) return [toUrl(MISSING_REL)];
 
   const id = String(card.id ?? "").trim();
@@ -82,12 +89,17 @@ export function cardImageCandidatesByType(card: any): string[] {
   const relsPng  = relsWebp.map(p => swapExt(p, "png"));
 
   const rels = uniq([
-    ...relsWebp,
-    ...relsPng,
-    MISSING_REL,
-  ]);
+  ...relsWebp,
+  ...relsPng,
+  MISSING_REL,
+]).map(rel => {
+  if (lang === "en") {
+    return rel.replace(/^cards\//, "cards/en/");
+  }
+  return rel;
+});
 
-  return rels.map(toUrl);
+return rels.map(toUrl);
 }
 
 /**

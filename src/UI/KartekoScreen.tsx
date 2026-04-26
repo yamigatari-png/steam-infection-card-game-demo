@@ -4,6 +4,8 @@ import { STAGES } from "../config/stages";
 
 const LS_KARTEKO_UNLOCKED = "regulea_karteko_unlocked_v1";
 
+type Lang = "ja" | "en";
+
 function safeJsonParse<T>(raw: string | null, fallback: T): T {
   try {
     if (!raw) return fallback;
@@ -16,6 +18,7 @@ function safeJsonParse<T>(raw: string | null, fallback: T): T {
 const baseUrl = (p: string) => import.meta.env.BASE_URL + p.replace(/^\//, "");
 
 export function KartekoScreen(props: {
+  lang: Lang;
   onBack: () => void;
   onSelectStage: (stageId: number) => void;
 }) {
@@ -23,23 +26,18 @@ export function KartekoScreen(props: {
     return safeJsonParse<number[]>(localStorage.getItem(LS_KARTEKO_UNLOCKED), []);
   }, []);
 
-    const list = useMemo(() => {
-    // unlocked 自体も Set で安定化
+  const list = useMemo(() => {
     const unlockedSet = new Set(unlocked);
-
-    // ✅ STAGES 側が壊れて id が重複していても、ここで必ず一意化する
     const byId = new Map<number, (typeof STAGES)[number]>();
 
     for (const s of STAGES) {
       if (!unlockedSet.has(s.id)) continue;
 
       if (byId.has(s.id)) {
-        // 同じ id が複数いる＝STAGESが壊れている
         console.warn("[KARTEKO] duplicate stage id in STAGES:", s.id, {
           first: byId.get(s.id),
           dup: s,
         });
-        // どちらを採用するか：基本は「最初を生かす」方が事故りにくいので上書きしない
         continue;
       }
       byId.set(s.id, s);
@@ -51,7 +49,9 @@ export function KartekoScreen(props: {
   return (
     <div style={{ position: "absolute", inset: 0, padding: 24, overflow: "auto" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ fontSize: 28, fontWeight: 900 }}>カルテ庫</div>
+        <div style={{ fontSize: 28, fontWeight: 900 }}>
+          {props.lang === "en" ? "Chart Room" : "カルテ庫"}
+        </div>
         <button
           onClick={props.onBack}
           style={{
@@ -64,17 +64,21 @@ export function KartekoScreen(props: {
             cursor: "pointer",
           }}
         >
-          戻る
+          {props.lang === "en" ? "Back" : "戻る"}
         </button>
       </div>
 
       <div style={{ opacity: 0.8, marginTop: 8, marginBottom: 18 }}>
-        倒した相手と再戦できます（立ち絵をクリック）
+        {props.lang === "en"
+          ? "You can rematch defeated opponents (click their portrait)."
+          : "倒した相手と再戦できます（立ち絵をクリック）"}
       </div>
 
       {list.length === 0 ? (
         <div style={{ marginTop: 40, opacity: 0.85 }}>
-          まだ再戦できる相手がいません。
+          {props.lang === "en"
+            ? "There are no opponents available for rematch yet."
+            : "まだ再戦できる相手がいません。"}
         </div>
       ) : (
         <div
@@ -86,7 +90,10 @@ export function KartekoScreen(props: {
         >
           {list.map((st) => {
             const img = baseUrl(st.oppAvatar);
-            const name = st.oppName ?? st.name ?? `Stage ${st.id}`;
+            const name =
+  props.lang === "en"
+    ? (st.oppNameEn ?? st.oppName ?? st.name ?? `Stage ${st.id}`)
+    : (st.oppName ?? st.name ?? `Stage ${st.id}`);
             return (
               <button
                 key={st.id}

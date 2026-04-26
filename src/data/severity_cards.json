@@ -2,6 +2,7 @@
   {
   "id": "SEV_ABSCESS",
   "name": "膿瘍化",
+  "name_en": "Abscess",
   "type": "state",
   "subtype": "severity",
   "cost": 2,
@@ -12,6 +13,7 @@
   {
     "id": "SEV_ESBL",
     "name": "ESBL産生",
+    "name_en": "ESBL Production",
     "type": "state",
     "subtype": "resistance",
     "cost": 1,
@@ -24,6 +26,7 @@
   {
     "id": "SEV_PERITONITIS",
     "name": "腹膜炎",
+    "name_en": "Peritonitis",
     "type": "state",
     "subtype": "severity",
     "cost": 1,
@@ -35,6 +38,7 @@
   {
     "id": "SEV_BACTEREMIA_SIMPLE",
     "name": "菌血症",
+    "name_en": "Bacteremia",
     "type": "state",
     "subtype": "severity",
     "cost": 1,
@@ -45,6 +49,7 @@
  {
   "id": "SEV_SEPSIS",
   "name": "敗血症",
+  "name_en": "Sepsis",
   "type": "state",
   "subtype": "severity",
   "cost": 1,
@@ -56,6 +61,7 @@
  {
   "id": "STATE_MIX",
   "name": "混合感染",
+  "name_en": "Mixed Infection",
   "type": "state",
   "subtype": "severity",
   "cost": 1,
@@ -65,6 +71,7 @@
  {
   "id": "SEV_ASPIRATION",
   "name": "誤嚥性肺炎",
+  "name_en": "Aspiration Pneumonia",
   "type": "state",
   "subtype": "severity",
   "cost": 3,
@@ -76,6 +83,7 @@
  {
   "id": "SEV_STRING_TEST",
   "name": "String test",
+  "name_en": "String Test",
   "type": "state",
   "subtype": "severity",
   "cost": 3,
@@ -85,6 +93,7 @@
  {
   "id": "SEV_PROSTATITIS",
   "name": "前立腺炎",
+  "name_en": "Prostatitis",
   "type": "state",
   "subtype": "severity",
   "cost": 1,
@@ -96,6 +105,7 @@
  {
   "id": "SEV_PLEURITIS",
   "name": "胸膜炎",
+  "name_en": "Pleuritis",
   "type": "state",
   "subtype": "severity",
   "cost": 1,
@@ -107,6 +117,7 @@
  {
     "id": "STATE_HIV",
     "name": "HIV",
+    "name_en": "HIV",
     "type": "state",
     "subtype": "severity",
     "cost": 2,
@@ -118,6 +129,7 @@
   {
     "id": "immunodeficiency",
     "name": "免疫不全",
+    "name_en": "Immunodeficiency",
     "type": "state",
     "subtype": "severity",
     "cost": 2,
@@ -129,6 +141,7 @@
   {
     "id": "STATE_CVC",
     "name": "血管内カテーテル",
+    "name_en": "Intravascular Catheter",
     "type": "state",
     "subtype": "severity",
     "cost": 1,
@@ -140,6 +153,7 @@
   {
     "id": "STATE_POST_OP",
     "name": "外科手術",
+    "name_en": "Surgery",
     "type": "state",
     "subtype": "severity",
     "cost": 1,
@@ -151,6 +165,7 @@
   {
     "id": "STATE_TRAVEL_ABROAD",
     "name": "海外渡航歴",
+    "name_en": "History of Overseas Travel",
     "type": "state",
     "subtype": "severity",
     "cost": 1,
@@ -162,6 +177,7 @@
   {
     "id": "STATE_STD",
     "name": "性感染症",
+    "name_en": "Sexually Transmitted Infection",
     "type": "state",
     "subtype": "severity",
     "cost": 1,
@@ -173,6 +189,7 @@
   {
     "id": "STATE_ANIMAL_EXPOSURE",
     "name": "動物接触歴",
+    "name_en": "History of Animal Exposure",
     "type": "state",
     "subtype": "severity",
     "cost": 1,
@@ -184,6 +201,7 @@
   {
   "id": "SEV_ASPLENIA",
   "name": "脾臓摘出歴",
+  "name_en": "History of Splenectomy",
   "type": "state",
   "subtype": "severity",
   "cost": 1,
@@ -193,6 +211,7 @@
   {
     "id": "STATE_RAW_FOOD",
     "name": "生もの摂取歴",
+    "name_en": "History of Raw Food Consumption",
     "type": "state",
     "subtype": "severity",
     "cost": 2,
@@ -204,6 +223,7 @@
   {
     "id": "STATE_HCAP",
     "name": "医療ケア関連肺炎",
+    "name_en": "Healthcare-Associated Pneumonia",
     "type": "state",
     "subtype": "severity",
     "cost": 1,

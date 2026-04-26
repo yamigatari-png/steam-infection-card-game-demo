@@ -2,6 +2,7 @@
   {
     "id": "AMP",
     "name": "アンピシリン(ABPC)",
+    "name_en": "Ampicillin (ABPC)",
     "type": "antibiotic",
     "cost": 0,
     "deckLimit": 1,
@@ -17,6 +18,7 @@
   {
     "id": "SBT_ABPC",
     "name": "スルバクタム/アンピシリン(SBT/ABPC)",
+    "name_en": "Sulbactam/Ampicillin (SBT/ABPC)",
     "type": "antibiotic",
     "cost": 1,
     "deckLimit": 1,
@@ -40,6 +42,7 @@
   {
     "id": "TAZ_PIPC",
     "name": "タゾバクタム/ピペラシリン(TAZ/PIPC)",
+    "name_en": "Tazobactam/Piperacillin (TAZ/PIPC)",
     "type": "antibiotic",
     "cost": 1,
     "deckLimit": 1,
@@ -56,6 +59,7 @@
   {
     "id": "CEZ",
     "name": "セファゾリン(CEZ)",
+    "name_en": "Cefazolin (CEZ)",
     "type": "antibiotic",
     "cost": 0,
     "deckLimit": 1,
@@ -75,6 +79,7 @@
   {
     "id": "CMZ",
     "name": "セフメタゾール(CMZ)",
+    "name_en": "Cefmetazole (CMZ)",
     "type": "antibiotic",
     "cost": 0,
     "deckLimit": 1,
@@ -93,6 +98,7 @@
   {
     "id": "CTRX",
     "name": "セフトリアキソン(CTRX)",
+    "name_en": "Ceftriaxone (CTRX)",
     "type": "antibiotic",
     "cost": 1,
     "deckLimit": 1,
@@ -112,6 +118,7 @@
   {
     "id": "CAZ",
     "name": "セフタジジム(CAZ)",
+    "name_en": "Ceftazidime (CAZ)",
     "type": "antibiotic",
     "cost": 0,
     "deckLimit": 3,
@@ -130,6 +137,7 @@
   {
     "id": "CFPM",
     "name": "セフェピム(CFPM)",
+    "name_en": "Cefepime (CFPM)",
     "type": "antibiotic",
     "cost": 0,
     "deckLimit": 1,
@@ -151,6 +159,7 @@
   {
   "id": "MEPM",
   "name": "メロペネム(MEPM)",
+  "name_en": "Meropenem (MEPM)",
   "type": "antibiotic",
   "cost": 2,
   "deckLimit": 1,
@@ -176,6 +185,7 @@
   {
     "id": "LVFX",
     "name": "レボフロキサシン(LVFX)",
+    "name_en": "Levofloxacin (LVFX)",
     "type": "antibiotic",
     "cost": 1,
     "deckLimit": 1,
@@ -198,6 +208,7 @@
   {
     "id": "CPFX",
     "name": "シプロフロキサシン(CPFX)",
+    "name_en": "Ciprofloxacin (CPFX)",
     "type": "antibiotic",
     "cost": 1,
     "deckLimit": 1,
@@ -220,6 +231,7 @@
   {
     "id": "VCM",
     "name": "バンコマイシン(VCM)",
+    "name_en": "Vancomycin (VCM)",
     "type": "antibiotic",
     "cost": 1,
     "deckLimit": 3,
@@ -236,6 +248,7 @@
   {
   "id": "MAC",
   "name": "クラリスロマイシン(CAM)/アジスロマイシン(AZM)",
+  "name_en": "Clarithromycin (CAM) / Azithromycin (AZM)",
   "type": "antibiotic",
   "cost": 0,
   "deckLimit": 3,
@@ -249,6 +262,7 @@
   {
     "id": "ST",
     "name": "ST合剤",
+    "name_en": "Sulfamethoxazole/Trimethoprim (TMP-SMX)",
     "type": "antibiotic",
     "cost": 0,
     "deckLimit": 3,
@@ -270,6 +284,7 @@
   {
     "id": "MINO",
     "name": "ミノマイシン(MINO)",
+    "name_en": "Minocycline (MINO)",
     "type": "antibiotic",
     "cost": 0,
     "deckLimit": 3,
@@ -282,6 +297,7 @@
   {
     "id": "CLDM",
     "name": "クリンダマイシン(CLDM)",
+    "name_en": "Clindamycin (CLDM)",
     "type": "antibiotic",
     "cost": 0,
     "deckLimit": 3,
@@ -291,10 +307,11 @@
     "unless": {"SAUR": ["MRSA"] }
     }
   },
-  { "id": "MNZ", "name": "メトロニダゾール", "type": "antibiotic", "cost": 1, "deckLimit": 3, "face_down": true, "spectrum": { "allow": ["CDI","FUSO","BFRAG"] } },
+  { "id": "MNZ", "name": "メトロニダゾール","name_en": "Metronidazole", "type": "antibiotic", "cost": 1, "deckLimit": 3, "face_down": true, "spectrum": { "allow": ["CDI","FUSO","BFRAG"] } },
   {
   "id": "AG",
   "name": "アミノグリコシド系抗菌薬(AG)",
+  "name_en": "Aminoglycoside (AG)",
   "type": "antibiotic",
   "cost": 1,
   "deckLimit": 1,
@@ -302,10 +319,10 @@
   "notes": "βラクタム系と同一ターンに併用した場合、相手の手札にある感染カードを全てメディカルペールに捨てさせる（場は除菌しない）",
   "spectrum": { "allow": ["*"] }
 },
-  { "id": "ANTI_TB", "name": "抗結核薬", "type": "antibiotic", "cost": 3, "deckLimit": 3, "face_down": true, "notes": "全臓器の TB を全除去。発動時に自手札1枚捨て", "spectrum": { "allow": ["TB"] } },
-  { "id": "ANTI_NTM", "name": "抗非結核性抗酸菌薬", "type": "antibiotic", "cost": 3, "deckLimit": 3, "face_down": true, "notes": "全臓器の NTM を全除去。発動時に自手札1枚捨て", "spectrum": { "allow": ["NTM"] } },
-  { "id": "FLCZ", "name": "フルコナゾール(FLCZ)", "type": "antibiotic", "cost": 1, "deckLimit": 3, "face_down": true, "spectrum": { "allow": ["CAND","CRYP"]} },
-  { "id": "MCFG", "name": "ミカファンギン(MCFG)", "type": "antibiotic", "cost": 2, "deckLimit": 1, "face_down": true, "notes": "発動時に自手札1枚捨て", "spectrum": { "allow": ["CAND","ASPG"]} },
-  { "id": "VRCZ", "name": "ボリコナゾール(VRCZ)", "type": "antibiotic", "cost": 2, "deckLimit": 1, "face_down": true, "notes": "発動時に自手札1枚捨て", "spectrum": { "allow": ["CAND","ASPG"]} },
-  { "id": "AMPHB", "name": "アムホテリシンB(AMPH-B)", "type": "antibiotic", "cost": 2, "deckLimit": 1, "face_down": true, "notes": "発動時に自手札1枚捨て", "spectrum": { "allow": ["CAND","CRYP","ASPG","MUCOR"] } }
+  { "id": "ANTI_TB", "name": "抗結核薬", "name_en": "Anti-Tuberculosis Drugs","type": "antibiotic", "cost": 3, "deckLimit": 3, "face_down": true, "notes": "全臓器の TB を全除去。発動時に自手札1枚捨て", "spectrum": { "allow": ["TB"] } },
+  { "id": "ANTI_NTM", "name": "抗非結核性抗酸菌薬","name_en": "Anti-NTM Drugs", "type": "antibiotic", "cost": 3, "deckLimit": 3, "face_down": true, "notes": "全臓器の NTM を全除去。発動時に自手札1枚捨て", "spectrum": { "allow": ["NTM"] } },
+  { "id": "FLCZ", "name": "フルコナゾール(FLCZ)", "name_en": "Fluconazole (FLCZ)","type": "antibiotic", "cost": 1, "deckLimit": 3, "face_down": true, "spectrum": { "allow": ["CAND","CRYP"]} },
+  { "id": "MCFG", "name": "ミカファンギン(MCFG)","name_en": "Micafungin (MCFG)", "type": "antibiotic", "cost": 2, "deckLimit": 1, "face_down": true, "notes": "発動時に自手札1枚捨て", "spectrum": { "allow": ["CAND","ASPG"]} },
+  { "id": "VRCZ", "name": "ボリコナゾール(VRCZ)","name_en": "Voriconazole (VRCZ)", "type": "antibiotic", "cost": 2, "deckLimit": 1, "face_down": true, "notes": "発動時に自手札1枚捨て", "spectrum": { "allow": ["CAND","ASPG"]} },
+  { "id": "AMPHB", "name": "アムホテリシンB(AMPH-B)","name_en": "Amphotericin B (AMPH-B)", "type": "antibiotic", "cost": 2, "deckLimit": 1, "face_down": true, "notes": "発動時に自手札1枚捨て", "spectrum": { "allow": ["CAND","CRYP","ASPG","MUCOR"] } }
 ]
