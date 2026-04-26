@@ -353,14 +353,17 @@ const safeAlt = faceDown ? "facedown card" : (displayName ?? "card");
 
   return (
     <img
-      src={src}
-      style={style}
-      title={safeTitle}
-      alt={safeAlt}
-      onError={(e) => {
-        (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
-      }}
-    />
+  src={src}
+  style={style}
+  title={safeTitle}
+  alt={safeAlt}
+  loading="lazy"
+  decoding="async"
+  draggable={false}
+  onError={(e) => {
+    (e.currentTarget as HTMLImageElement).src = withBase(MISSING_REL);
+  }}
+/>
   );
 };
 
@@ -1423,17 +1426,6 @@ const alcoholTargetPlayer = game.players[alcoholTargetIdx];
 // ==============================
 const stage = useMemo(() => getStage(stageId), [stageId]);
 
-useEffect(() => {
-  console.log(
-    "[STAGE DEBUG]",
-    "stage.id =", stage?.id,
-    "stage.name =", stage?.name,
-    "stage.bg =", stage?.bg,
-    "stage.meAvatar =", stage?.meAvatar,
-    "stage.oppAvatar =", stage?.oppAvatar
-  );
-}, [stage]);
-
   // ★ 先攻（左側表示）の名前は固定で「イッチ」
   const FIRST_PLAYER_NAME = "イッチ";
   // ★ 追加：敵名（表示だけ。ゲーム状態は弄らない）
@@ -1615,7 +1607,6 @@ const trimGrid = (grid: Grid): string[][] => {
 };
 
 const readXlsxAsGrid = async (url: string): Promise<string[][]> => {
-  console.log("[XLSX LOAD]", url);
 
   const res = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
   if (!res.ok) throw new Error(`fetch failed: ${res.status} ${res.statusText}`);

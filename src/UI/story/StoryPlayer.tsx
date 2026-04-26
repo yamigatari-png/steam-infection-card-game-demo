@@ -947,26 +947,17 @@ const pickEffects = (node?: StoryNode): StoryEffect[] => {
 // ★ 音系EFFECTが含まれるか
 const hasAnyAudioEffect = (node?: StoryNode) => {
   const effects = pickEffects(node);
-  const typesArr = effects.map(e => String((e as any)?.type ?? "").trim());
-console.log("[AUDIO] runAudioEffectsNow", {
-  active,
-  nodeId: (node as any)?.id ?? state.nodeId,
-  effectsCount: effects.length,
-  typesText: typesArr.join("|"),              // ✅ 確定で見える（本命）
-  typesJson: JSON.stringify(typesArr),        // ✅ これも確定で見える
-});
-
-// ✅ ついでに「生配列」も別ログで吐く（consoleの癖対策）
-console.log("[AUDIO] typesArr =", typesArr);
-
-
   if (!effects.length) return false;
-  return effects.some(e =>
-    e.type === "PLAY_BGM" ||
-    e.type === "PLAY_SE" ||
-    e.type === "STOP_BGM" ||
-    e.type === "STOP_SE"
-  );
+
+  return effects.some(e => {
+    const t = String((e as any)?.type ?? "").trim();
+    return (
+      t === "PLAY_BGM" ||
+      t === "PLAY_SE" ||
+      t === "STOP_BGM" ||
+      t === "STOP_SE"
+    );
+  });
 };
 
 // =========================
@@ -1846,6 +1837,18 @@ const resetToStart = () => {
 // =========================
 // ノード入場時：背景/立ち絵/中央FX/SE を先読みして遅延を減らす
 // =========================
+const preloadedAssetsRef = useRef<Set<string>>(new Set());
+
+const preloadOnce = (src?: string) => {
+  if (!src) return;
+  if (preloadedAssetsRef.current.has(src)) return;
+  preloadedAssetsRef.current.add(src);
+
+  const img = new Image();
+  img.decoding = "async";
+  img.src = src;
+};
+
 useEffect(() => {
   if (!active) return;
   if (!currentNode) return;
@@ -1871,17 +1874,13 @@ const preferredBgImg =
     : baseBgImg;
 
   if (preferredBgImg) {
-    const img = new Image();
-    img.decoding = "async";
-    img.src = preferredBgImg;
+preloadOnce(preferredBgImg);
   }
 
   // 2) 中央FX
   const fxKey = (ui as any)?.centerFx as string | undefined;
   if (fxKey && CENTER_FX_IMAGE[fxKey]) {
-    const img = new Image();
-    img.decoding = "async";
-    img.src = CENTER_FX_IMAGE[fxKey];
+preloadOnce(CENTER_FX_IMAGE[fxKey]);
   }
 
   // 3) 立ち絵
@@ -1891,10 +1890,8 @@ const preferredBgImg =
       const cands = getPortraitCandidates(who);
       const first = Array.isArray(cands) ? cands[0] : undefined;
       if (first) {
-        const img = new Image();
-        img.decoding = "async";
-        img.src = first;
-      }
+  preloadOnce(first);
+}
     } catch {}
   };
 
@@ -1983,7 +1980,6 @@ useEffect(() => {
 // =========================
 const fireAudioInGesture = (node?: StoryNode) => {
   if (!node) return;
-  if (!hasAnyAudioEffect(node)) return;
 
   // 「このnodeの一意キー」
   const key = getNodeKey(node, (node as any)?.id ?? state.nodeId);
@@ -2107,7 +2103,6 @@ const skipConvo = () => {
 
     // 音は「unlock済みなら」その場で1回だけ
     if (audioUnlocked) runAudioEffectsOnce(n, stepped.nodeId);
-    else if (hasAnyAudioEffect(n)) pendingAudioNodeRef.current = n;
 
     const r = advance(graph, stepped, { type: "NEXT" } as any) as any;
     stepped = stepUntilRenderable(graph, (r?.state ?? stepped) as StoryState, runVisualEffectsNow);
@@ -2118,7 +2113,7 @@ const skipConvo = () => {
   if (nextNode) {
     runVisualEffectsNow(nextNode);
     if (audioUnlocked) runAudioEffectsOnce(nextNode, stepped.nodeId);
-    else if (hasAnyAudioEffect(nextNode)) pendingAudioNodeRef.current = nextNode;
+
   }
 
   setState(stepped);
@@ -2244,10 +2239,7 @@ useEffect(() => {
     } else {
       runAudioEffectsOnce(currentNode, state.nodeId);
     }
-  } else if (hasAnyAudioEffect(currentNode)) {
-    pendingAudioNodeRef.current = currentNode;
   }
-
 }, [currentNode?.id, audioUnlocked, active]);
 
 useEffect(() => {
@@ -2373,15 +2365,6 @@ useEffect(() => {
     return;
   }
 
-  // ✅ active時だけログ
-  if (currentNode.kind === "BATTLE") {
-    console.log("[Story] ENTER BATTLE node", {
-      storyId: props.storyId,
-      nodeId: currentNode.id,
-      active,
-    });
-  }
-
   function pickSpecialRewardFromNode(graph: StoryGraph, nodeId: string) {
   // 例: "w1_xxx:GOTO" / "WEEK1:w1_xxx" など混在対策
   const raw = String(nodeId ?? "");
@@ -2458,8 +2441,6 @@ useEffect(() => {
     pre: ((currentNode as any).pre ?? "none") as BattleRequest["pre"],
   };
 
-  console.log("[Story] CALL onStartBattle", req);
-
   props.onStartBattle(req, (didWin) => {
     const afterState = resolveBattleOutcome(state, currentNode as any, didWin);
 
@@ -2494,10 +2475,6 @@ const targetNodeId = didWin
 
 if (targetNodeId) {
   const r = pickSpecialRewardFromNode(graph, targetNodeId);
-  if (r) {
-    console.log("[Story] GIVE_SPECIAL_CARD detected from", targetNodeId, r);
-    props.onStoryReward?.(r);
-  }
 }
 
     clearLog();
