@@ -1280,6 +1280,11 @@ const flashSize = useMemo(() => {
     applyAssistTarget,
     lang,
   }) => {
+    const pendingABXCards: Card[] = Array.isArray(
+  (game as any)?.players?.[ownerSide]?.pendingABX
+)
+  ? ((game as any).players[ownerSide].pendingABX as Card[])
+  : [];
     if (rows.length === 0) {
       return (
         <div className="text-sm opacity-60">
@@ -1289,8 +1294,57 @@ const flashSize = useMemo(() => {
     }
 
     return (
-      <div className="space-y-1">
-        {rows.map((r, i) => {
+      <div className="relative space-y-1">
+        {pendingABXCards.length > 0 && (
+  <div
+    className="absolute left-1 top-1 z-20 flex gap-1"
+    title={
+      lang === "en"
+        ? "Antibiotic effect pending"
+        : "抗菌薬の効果発現待ち"
+    }
+  >
+    {pendingABXCards.map((abx: Card, idx: number) => (
+      <button
+        key={`${abx?.id ?? "abx"}-${idx}`}
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onClickCard?.(abx);
+        }}
+        className="
+          rounded-full
+          border
+          border-black
+          bg-sky-100
+          px-2
+          py-1
+          shadow
+          text-black
+          font-bold
+          hover:bg-sky-200
+          hover:scale-105
+          transition
+          max-w-[120px]
+          truncate
+        "
+        title={
+          lang === "en"
+            ? `Pending: ${abx?.name_en ?? abx?.name ?? "Antibiotic"}`
+            : `効果待ち：${abx?.name ?? "抗菌薬"}`
+        }
+      >
+        <span className="text-[10px] font-black leading-none tracking-tight">
+          {lang === "en"
+            ? (abx?.name_en ?? abx?.name ?? "ABX")
+            : (abx?.name ?? "抗菌薬")}
+        </span>
+      </button>
+    ))}
+  </div>
+)}
+        <div className={pendingABXCards.length > 0 ? "pt-12" : ""}>
+  {rows.map((r, i) => {
           const organSevCards: Card[] = (r.states ?? []).filter((s: any) =>
           ["SEV_ABSCESS", "SEV_ESBL", "SEV_CARBAPENEMASE"].includes(s?.id)
         );
@@ -1409,6 +1463,7 @@ const handleRowClick = () => {
             </div>
           );
         })}
+        </div>
       </div>
     );
   };
